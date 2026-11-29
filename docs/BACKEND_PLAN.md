@@ -22,7 +22,9 @@
 | Allergy Checking | د روان ملاقات لپاره simulated exact ingredient ID preview، warning/unknown/محدود clear، versions او coverage | معتبر clinical knowledge، cross-reaction، معتبر clinical prescription check او عمومي audit |
 | Drug Interaction Checking | ثابت simulated ingredient-pair قواعد، مجاز ثبت/کتنه او د روان ملاقات read-only preview | معتبر provider، clinical evidence، rule correction/version management، معتبر clinical prescription check او audit |
 | Medicine Catalog | simulated Ingredient او Medicine، ثبت/کتنه، search/filter/pagination، فعال حالت، allergy ته اختیاري reference او version لرونکی سمون | معتبر knowledge provider، Rx mapping، له نسخې سره ثابت safety check او عمومي audit |
-| نور required modules | لا نه دي جوړ شوي | لاندې Roadmap ته مراجعه وکړئ |
+| Hospital Dashboard | د role له مخې summary، د کابل ورځې appointment counters او خپل unread notifications | patient/pharmacy relationship dashboards، charts او trends لا پاتې دي |
+| Notifications | د admin اداري announcement، recipient-only inbox/detail، pagination/read filter، atomic mark-read او send retry protection | د ملاقات/نسخې اتومات events، clinical references، email/SMS/push پاتې دي |
+| نور required modules | transmission، pharmacy processing، inventory، patient portal، reports/analytics او audit/settings لا نه دي جوړ شوي | لاندې Roadmap ته مراجعه وکړئ |
 
 فرض: لومړۍ نسخه د یوه روغتون ده او څو داخلي/تایید شوي بهرني درملتونونه
 لري. بشپړ multi-hospital tenancy اوس په ساحه کې نشته. Timestamps په UTC
@@ -76,7 +78,7 @@ flowchart LR
 
 ## ۳. د MongoDB Collections
 
-`User`، `AuthSession`، `Patient`، `Prescription`، `Doctor`، `Appointment`، `MedicalRecord`، `PatientAllergy`، `Ingredient`، `Medicine` او `KnowledgeRule` اوس موجود models دي. د هغوی
+`User`، `AuthSession`، `Patient`، `Prescription`، `Doctor`، `Appointment`، `MedicalRecord`، `PatientAllergy`، `Ingredient`، `Medicine`، `KnowledgeRule`، `SafetyCheck` او `Notification` اوس موجود models دي. د هغوی
 لاندې نوي fields او نور models لا پلان دي.
 
 | Model / Collection | مهم fields او اړیکې | قاعده |
@@ -100,7 +102,7 @@ flowchart LR
 | `DispenseRecord` / dispenserecords | transmission، pharmacist، pharmacy، batch lines، quantities، reason | append-only ثبوت؛ partial dispensing هم ساتي |
 | `InventoryBatch` / inventorybatches | pharmacy، medicine، batchNumber، expiresAt، onHand، unit | stock د pharmacy او batch له مخې جلا دی |
 | `InventoryMovement` / inventorymovements | batch، delta، type، reference، actor، reason | stock-in، dispense او adjustment تاریخ |
-| `Notification` / notifications | recipient، type، entity reference، createdAt، readAt | لومړۍ نسخه in-app؛ په preview کې محدود معلومات |
+| `Notification` / notifications | موجود recipient، createdBy، requestId، type:announcement، title، message، createdAt، readAt؛ clinical entity reference لا پلان دی | admin send؛ recipient-only inbox/read؛ unique sender/requestId او ثابت لومړی readAt |
 | `AuditLog` / auditlogs | actor، action، targetType، targetId، outcome، reason، requestId، createdAt | append-only؛ password/token یا بشپړ medical body نه ساتي |
 | `HospitalSettings` / hospitalsettings | hospital info، timezone، slot policy، safety source/mode، notification policy | یوازې مجاز admin؛ د حساسو بدلونونو audit |
 
@@ -163,7 +165,7 @@ validation، عملیات او audit. Role د ټولو ریکارډونو عمو
 | `doctor` | خپل profile، ملاقاتونه، medical records، allergy review او prescriptions | خپل medical/prescription ریکارډونه؛ ګډ allergies یوازې د خپل روان ملاقات پر مهال؛ نور ګډ history د راتلونکي CareAssignment له مخې |
 | `hospital_pharmacist` | دریافت شوې نسخې، inventory او dispensing | یوازې د خپل approved pharmacy membership scope |
 | `external_pharmacist` | د تایید شوي بهرني pharmacy نسخې او dispensing | یوازې هماغه recipient pharmacy؛ د روغتون عمومي patient لېست نه ویني |
-| `patient` | خپل portal، ملاقاتونه، signed نسخې، self-reports او notifications | یوازې د تایید شوي `Patient.user` لینک له مخې |
+| `patient` | خپل portal، ملاقاتونه، signed نسخې او self-reports پلان دي؛ خپل account announcements اوس لولي | clinical معلومات verified `Patient.user` لینک غواړي؛ عمومي notifications د User recipient له مخې دي |
 
 اوس doctor په prescription GET کې یوازې خپل لیکلي ریکارډونه ویني. د بل
 doctor تاریخ ته د درملنې پر بنسټ لاسرسی راتلونکی کار دی. Patient portal
@@ -467,7 +469,7 @@ Base: `/api`. لاندې `{id}` د حقیقي ID ځای دی. Role د پورته
 | POST | `/inventory-batches/{id}/adjustments` | مجاز manager؛ delta/reason/audit |
 | GET | `/pharmacies/{id}/inventory/movements` | هماغه pharmacy یا admin |
 
-### Portal، dashboard، notifications، reports او settings — پلان
+### Portal، dashboard، notifications، reports او settings — موجودې برخې او پلان
 
 | Method | Endpoint | موخه / لاسرسی |
 | --- | --- | --- |
@@ -478,9 +480,11 @@ Base: `/api`. لاندې `{id}` د حقیقي ID ځای دی. Role د پورته
 | GET | `/me/history` | patient خپل portal ته مجاز finalized معلومات |
 | GET | `/me/prescriptions` | patient خپلې signed نسخې او cancellations |
 | POST | `/me/allergy-reports` | patient self-report؛ confirmed نه دی |
-| GET | `/notifications` | د ننوتلي recipient خپل ریکارډونه |
-| PATCH | `/notifications/{id}/read` | یوازې recipient |
-| GET | `/dashboard/summary` | د role/relationship له مخې counters |
+| POST | `/notifications` | موجود؛ یوازې admin، عمومي اداري announcement او UUID v4 requestId |
+| GET | `/notifications` | موجود؛ د ننوتلي recipient خپل inbox، page/limit/read filter او unreadCount |
+| GET | `/notifications/{id}` | موجود؛ یوازې recipient، د نورو لپاره 404 |
+| PATCH | `/notifications/{id}/read` | موجود؛ یوازې recipient، لومړی readAt په atomic update ساتي |
+| GET | `/dashboard/summary` | موجود؛ admin/receptionist اداري، doctor خپل، patient/pharmacist یوازې account؛ date د کابل ورځ ده |
 | GET | `/reports/appointments` | admin یا محدود خپل scope |
 | GET | `/reports/prescriptions` | admin؛ doctor خپل؛ pharmacy خپل محدود metrics |
 | GET | `/reports/inventory` | admin یا هماغه pharmacy |
@@ -525,7 +529,7 @@ Export د response له لارې ورکول کېږي؛ نوی filesystem فول�
 | ۶ — یوه برخه جوړه | catalog Draft، snapshots او revision خوندي PATCH شته؛ simulated SafetyCheck شته؛ sign، correction او cancellation پاتې دي | Draft scope، legacy compatibility، snapshot refresh او concurrent edit ازمویل شوي؛ signed immutability او audit لا پلان دي |
 | ۷ | Pharmacies، memberships، signed transmission او receipt/verification | approved recipient؛ د بل pharmacy لاسرسی منع؛ cancellation ښکاره |
 | ۸ | Inventory او Pharmacy Processing: batches، partial dispensing او transactions | منفي stock نشته؛ expired batch منع؛ retry stock بیا نه کموي |
-| ۹ | Patient Portal، Hospital Dashboard، notifications، reports، analytics، audit کتنه او settings | API او counters/exports ټول relationship scope مراعاتوي |
+| ۹ — یوه برخه جوړه | Hospital Dashboard summary او account announcements شته؛ patient portal، clinical event notifications، reports/analytics، audit او settings پاتې دي | اوسني counters او inbox خپل role/recipient scope ساتي؛ راتلونکي clinical counters verified links غواړي |
 | ۱۰ | پاتې امنیت، migrations، permanent tests او بشپړ Postman اسناد | د Backend checklist بشپړ؛ وروسته Frontend |
 
 د `Doctor Management` لومړۍ برخه په موجود `models/Doctor.js`،
@@ -627,3 +631,11 @@ Migration کې explicit defaults او د unique index تر جوړولو مخکې
 د catalog Draft لپاره `SafetyCheck` collection اوس شته: revision، contentHash، inputHash، ثابت محتوا/input snapshots، algorithm/source version، actor/time او د دواړو محاسبو پایلې ساتي. پخوانۍ previews هماغه ګډ evaluator کاروي او لا read-only دي. POST یوازې تازه revision مني؛ snapshot refresh د doctor څرګند PATCH غواړي. GET current/incomplete/stale د اوس لوستل شوو معلوماتو له مخې ښيي، پخوانی record نه بدلوي. له ۲۰۰ پورته allergy coverage incomplete ده. څو reads atomic transaction نه دي؛ signing ته اجازه نه ورکوي. معتبر clinical source، signed immutable revisions، correction/cancellation او عمومي audit پاتې دي. قرارداد او محدودیتونه په `PRESCRIPTION_SAFETY_API.md` کې دي.
 
 د Draft/SafetyCheck، allergy/interaction او catalog درې focused suites ټولې ۱۶۷ ازموینې بریالۍ تېرې کړې: ۴۷، ۹۳ او ۲۷؛ ۱۸ نوې SafetyCheck cases. نور suites بیا نه دي چلول شوي.
+
+### د ۲۰۲۶-۱۱-۲۹ Dashboard او Notifications
+
+د دوو modules لومړي Backend APIs جوړ شول. Dashboard یوازې مجاز counters ښيي؛ د کابل date filter یوازې appointments محدودوي، نور totals د ټولو وختونو دي. Doctor یوازې خپل ریکارډونه شمېري؛ admin/receptionist د موجودو اداري اجازو شمېرې ویني. Patient او pharmacists تر verified link/membership پورې clinical/pharmacy counters نه ترلاسه کوي؛ خپل unread announcements ویني. Counters څو queries دي، atomic snapshot نه دي.
+
+Notification نوی collection دی: admin عمومي اداري پیغام یوه User حساب ته لېږي، recipient خپل inbox/detail لولي او readAt نښه کوي. د sender/requestId unique index تکراري send بندوي؛ لومړی readAt د concurrent retry پر مهال ساتل کېږي. اعلانونه د طبي معلوماتو بدیل نه دي؛ اتومات appointment/prescription events او email/SMS/push لا پاتې دي. بشپړ قراردادونه په `DASHBOARD_API.md` او `NOTIFICATION_API.md` کې دي.
+
+Focused suite `node --test controller/dashboardNotificationController.test.js`: ۲۷ بریالۍ، صفر ناکامې، جلا موقتي DB. پخواني controllers/auth نه دي بدل شوي او نور suites بیا نه دي چلول شوي. اوس د ۱۶ required modules له ډلې ۱۰ بنسټیز Backend APIs لري؛ شپږ modules لا نه دي پیل شوي، او په پخوانیو برخو کې signing، clinical provider، اړیکې او نور مستند gaps پاتې دي. Frontend لا نه دی پیل شوی.

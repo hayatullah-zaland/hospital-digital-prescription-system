@@ -10,6 +10,8 @@ import medicalRecordRoutes from './routes/medicalRecordRoutes.js';
 import ingredientRoutes from './routes/ingredientRoutes.js';
 import medicineRoutes from './routes/medicineRoutes.js';
 import interactionRuleRoutes from './routes/interactionRuleRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { handleJsonErrors } from './middleware/jsonErrorHandler.js';
 
 dotenv.config();
@@ -27,6 +29,8 @@ app.use('/api/medical-records', medicalRecordRoutes);
 app.use('/api/ingredients', ingredientRoutes);
 app.use('/api/medicines', medicineRoutes);
 app.use('/api/interaction-rules', interactionRuleRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 app.get('/', (req, res) => res.send('Server is running'));
 

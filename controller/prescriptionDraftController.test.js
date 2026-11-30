@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
@@ -21,13 +22,20 @@ import Prescription from '../models/Prescription.js';
 import SafetyCheck from '../models/SafetyCheck.js';
 import PatientAllergy from '../models/PatientAllergy.js';
 import KnowledgeRule from '../models/KnowledgeRule.js';
+import AuditLog from '../models/AuditLog.js';
+import HospitalSettings from '../models/HospitalSettings.js';
+import { signatureAttemptLimiter } from '../middleware/prescriptionSigningValidation.js';
 import { hashSafetyValue, prescriptionSafetyContent } from './prescriptionSafetyData.js';
 import authRoutes from '../routes/authRoutes.js';
 import prescriptionRoutes from '../routes/prescriptionRoutes.js';
+import auditRoutes from '../routes/auditRoutes.js';
+import reportRoutes from '../routes/reportRoutes.js';
 import { handleJsonErrors } from '../middleware/jsonErrorHandler.js';
 
 // دا suite یوازې خپل موقتي MongoDB کاروي؛ .env او عادي DB نه لولي.
 const previousSecret = process.env.JWT_SECRET;
+const previousSigningKey = process.env.PRESCRIPTION_SIGNING_KEY_V1;
+const testSigningKey = randomBytes(32).toString('hex');
 const password = 'ExamplePassphrase123!';
 const users = {};
 const tokens = {};
@@ -75,12 +83,14 @@ before(async () => {
   mongoProcess = spawn(process.env.MONGOD_BINARY || 'mongod', ['--dbpath', databaseDirectory, '--bind_ip', '127.0.0.1', '--port', String(mongoPort), '--quiet', '--logpath', path.join(databaseDirectory, 'mongod.log')], { windowsHide: true, stdio: 'ignore' });
   await once(mongoProcess, 'spawn');
   await mongoose.connect(`mongodb://127.0.0.1:${mongoPort}/prescription_draft_tests`, { serverSelectionTimeoutMS: 15000 });
-  await Promise.all([User.init(), AuthSession.init(), Patient.init(), Doctor.init(), Appointment.init(), Ingredient.init(), Medicine.init(), Prescription.init(), SafetyCheck.init(), PatientAllergy.init(), KnowledgeRule.init()]);
+  await Promise.all([User.init(), AuthSession.init(), Patient.init(), Doctor.init(), Appointment.init(), Ingredient.init(), Medicine.init(), Prescription.init(), SafetyCheck.init(), PatientAllergy.init(), KnowledgeRule.init(), AuditLog.init(), HospitalSettings.init()]);
   const app = express();
   app.use(express.json());
   app.use(handleJsonErrors);
   app.use('/api/auth', authRoutes);
   app.use('/api/prescriptions', prescriptionRoutes);
+  app.use('/api/audit-logs', auditRoutes);
+  app.use('/api/reports', reportRoutes);
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -95,6 +105,10 @@ before(async () => {
 }, { timeout: 30000 });
 
 beforeEach(async () => {
+  process.env.PRESCRIPTION_SIGNING_KEY_V1 = testSigningKey;
+  await signatureAttemptLimiter.resetKey(users.doctor.id);
+  await AuditLog.deleteMany({});
+  await HospitalSettings.deleteMany({});
   await SafetyCheck.deleteMany({});
   await PatientAllergy.deleteMany({});
   await KnowledgeRule.deleteMany({});
@@ -140,6 +154,8 @@ after(async () => {
   }
   if (previousSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = previousSecret;
+  if (previousSigningKey === undefined) delete process.env.PRESCRIPTION_SIGNING_KEY_V1;
+  else process.env.PRESCRIPTION_SIGNING_KEY_V1 = previousSigningKey;
 });
 
 test('a catalog draft derives patient and doctor from its visit and stores normalized medicine snapshots', async () => {
@@ -719,4 +735,286 @@ test('safety database failures fail closed without leaking details or saving res
   assert.equal(read.freshness, undefined);
   assert.equal(JSON.stringify([failed, read]).includes('private safety database detail'), false);
   assert.equal(await SafetyCheck.countDocuments(), 1);
+});
+
+async function readyForDemoSigning() {
+  // ټول نومونه او قواعد خیالي دي؛ clinical coverage نه ادعا کوو.
+  const unrelated = await Ingredient.create({ code: 'DEMO-SIGN-UNRELATED', name: 'Fictional unrelated component', createdBy: users.hospital_admin._id });
+  await addDemoAllergy(unrelated);
+  await addDemoRule();
+  const draft = await createTwoMedicineDraft();
+  const { safetyCheck } = await checkDraft(draft);
+  assert.equal(safetyCheck.status, 'clear');
+  assert.equal(safetyCheck.coverageComplete, true);
+  return { draft, body: { revision: draft.revision, safetyCheckId: safetyCheck._id, password, mode: 'simulated', acknowledgeSimulation: true } };
+}
+
+test('academic signing stores bound content, identity snapshots and audit together, without credentials', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const result = await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200);
+  const signed = result.prescription;
+  assert.equal(signed.status, 'signed');
+  assert.equal(signed.revision, 1);
+  assert.equal(signed.__v, 1);
+  assert.equal(result.mode, 'simulated');
+  assert.equal(result.usableForClinicalCare, false);
+  assert.match(result.notice, /unsuitable for actual patient care/);
+  assert.match(signed.signature.value, /^[a-f0-9]{64}$/);
+  assert.equal(signed.signature.algorithm, 'HMAC-SHA256');
+  assert.equal(signed.signature.keyId, 'academic_hmac_v1');
+  const payload = signed.signature.payload;
+  assert.equal(payload.prescriptionId, draft._id);
+  assert.equal(payload.signedBy, users.doctor.id);
+  assert.equal(payload.patientSnapshot.name, patients[0].name);
+  assert.equal(payload.doctorSnapshot.registrationNumber, 'DEMO-DOCTOR');
+  assert.equal(payload.contentSnapshot.status, 'draft');
+  assert.equal(payload.contentHash, hashSafetyValue(payload.contentSnapshot));
+  assert.equal(payload.safetyEvidence.id, body.safetyCheckId);
+  assert.equal(signed.signature.audit.actor, users.doctor.id);
+  assert.equal(signed.signature.audit.action, 'prescription_signed');
+  assert.equal(signed.signature.audit.mode, 'simulated');
+  assert.equal(signed.signature.audit.at, payload.signedAt);
+  assert.equal(JSON.stringify(result).includes(password), false);
+  assert.equal(JSON.stringify(result).includes(testSigningKey), false);
+  assert.equal(await AuditLog.countDocuments(), 0);
+  const read = await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 200);
+  assert.equal(read.verification.integrity, 'valid');
+  assert.equal(read.verification.usableForClinicalCare, false);
+  assert.deepEqual(read.signature, signed.signature);
+});
+
+test('an incorrect approval password cannot sign or leave an audit event', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const before = await Prescription.findById(draft._id).lean();
+  const result = await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, password: 'incorrect password' }, 401);
+  assert.equal(result.prescription, undefined);
+  assert.deepEqual(await Prescription.findById(draft._id).lean(), before);
+});
+
+test('signing validates explicit simulation consent, revision, check, password, IDs and field allowlist', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  for (const invalid of [undefined, null, [], {}, { ...body, revision: '1' }, { ...body, revision: 0 }, { ...body, safetyCheckId: 'bad' }, { ...body, password: '' }, { ...body, password: 'a'.repeat(73) }, { ...body, password: {} }, { ...body, mode: 'clinical' }, { ...body, mode: undefined }, { ...body, acknowledgeSimulation: false }, { ...body, acknowledgeSimulation: 'true' }]) {
+    await request('POST', safetyRoute(draft) + '/sign', 'doctor', invalid, 400);
+  }
+  for (const field of ['status', 'signedBy', 'signature', 'audit', 'patient', 'doctor', 'contentHash', 'notice', 'safetyEvidence']) {
+    await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, [field]: 'forged' }, 400);
+  }
+  await request('POST', '/api/prescriptions/bad/sign', 'doctor', body, 400);
+  await request('GET', '/api/prescriptions/bad/signature', 'doctor', undefined, 400);
+  await request('POST', safetyRoute(draft) + '/sign?mode=clinical', 'doctor', body, 400);
+  await request('GET', safetyRoute(draft) + '/signature?doctor=forged', 'doctor', undefined, 400);
+  assert.equal((await Prescription.findById(draft._id)).status, 'draft');
+});
+
+test('sign and verification require a current non-revoked signin session', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const login = await request('POST', '/api/auth/signin', null, { email: users.doctor.email, password }, 200);
+  const expired = jwt.sign({ id: users.doctor.id, sid: jwt.decode(login.token).sid }, process.env.JWT_SECRET, { expiresIn: -1 });
+  await request('POST', '/api/auth/logout', login.token, undefined, 200);
+  for (const account of [null, 'invalid-token', expired, login.token]) {
+    await request('POST', safetyRoute(draft) + '/sign', account, body, 401);
+    await request('GET', safetyRoute(draft) + '/signature', account, undefined, 401);
+  }
+});
+
+for (const role of ['hospital_admin', 'receptionist', 'hospital_pharmacist', 'external_pharmacist', 'patient']) {
+  test(role + ' cannot sign; signature reading follows existing doctor/admin scope', async () => {
+    const { draft, body } = await readyForDemoSigning();
+    await request('POST', safetyRoute(draft) + '/sign', role, body, 403);
+    await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200);
+    await request('GET', safetyRoute(draft) + '/signature', role, undefined, role === 'hospital_admin' ? 200 : 403);
+  });
+}
+
+test('foreign doctors, unrelated safety checks and legacy prescriptions cannot be signed', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  await request('POST', safetyRoute(draft) + '/sign', 'otherDoctor', body, 404);
+  await request('GET', safetyRoute(draft) + '/signature', 'otherDoctor', undefined, 404);
+  const other = await createDraft();
+  await request('POST', safetyRoute(other) + '/sign', 'doctor', body, 404);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, safetyCheckId: new mongoose.Types.ObjectId().toString() }, 404);
+  const legacy = await Prescription.create({ patient: patients[0]._id, doctor: users.doctor._id, diagnosis: 'Fictional legacy', medicines: [{ name: 'Demo legacy', dosage: 'demo', frequency: 'demo', duration: 'demo' }] });
+  await request('POST', safetyRoute(legacy) + '/sign', 'doctor', body, 409);
+  await request('GET', safetyRoute(legacy) + '/signature', 'doctor', undefined, 409);
+  await request('GET', '/api/prescriptions/' + new mongoose.Types.ObjectId() + '/signature', 'doctor', undefined, 404);
+});
+
+test('approval requires an active linked profile and the original reached in-progress appointment', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  await request('POST', safetyRoute(draft) + '/sign', 'profilelessDoctor', body, 403);
+  await Doctor.updateOne({ user: users.doctor._id }, { $set: { isActive: false } });
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 403);
+  await Doctor.updateOne({ user: users.doctor._id }, { $set: { isActive: true } });
+  for (const status of ['scheduled', 'checked_in', 'completed', 'cancelled', 'no_show']) {
+    await Appointment.updateOne({ _id: visits.own._id }, { $set: { status } });
+    await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 403);
+  }
+  await Appointment.updateOne({ _id: visits.own._id }, { $set: { status: 'in_progress', startAt: new Date(Date.now() + 3600000) } });
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 403);
+});
+
+test('old revisions and old content checks fail closed until a new check is created', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  await request('PATCH', safetyRoute(draft), 'doctor', { revision: 1, notes: 'Changed before approval' }, 200);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 409);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, revision: 2 }, 409);
+  const { safetyCheck } = await checkDraft(draft, 2);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, revision: 2, safetyCheckId: safetyCheck._id }, 200);
+});
+
+test('catalog changes and allergy input changes invalidate the selected safety evidence', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  await Medicine.updateOne({ _id: medicines[0]._id }, { $set: { strength: 'Changed fictional strength' }, $inc: { version: 1 } });
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 409);
+  await request('PATCH', safetyRoute(draft), 'doctor', { revision: 1, medicines: [line(0), line(1)] }, 200);
+  const { safetyCheck } = await checkDraft(draft, 2);
+  await PatientAllergy.updateOne({ patient: patients[0]._id }, { $set: { reaction: 'Changed fictional report' }, $inc: { version: 1 } });
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, revision: 2, safetyCheckId: safetyCheck._id }, 409);
+  assert.equal((await Prescription.findById(draft._id)).signature, undefined);
+});
+
+test('warnings and unknown or incomplete coverage cannot be overridden for academic signing', async () => {
+  const draft = await createDraft();
+  let check = (await checkDraft(draft)).safetyCheck;
+  const body = { revision: 1, safetyCheckId: check._id, password, mode: 'simulated', acknowledgeSimulation: true };
+  assert.equal(check.status, 'unknown');
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 409);
+  await addDemoAllergy();
+  check = (await checkDraft(draft)).safetyCheck;
+  assert.equal(check.status, 'warning');
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, safetyCheckId: check._id }, 409);
+  assert.equal((await Prescription.findById(draft._id)).status, 'draft');
+});
+
+test('a changed interaction rule makes an earlier clear check unusable for academic signing', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  // ثابت rule عادي PATCH نه لري؛ دلته یوازې د test DB source بدلون تمثیلوو.
+  const changed = await KnowledgeRule.collection.updateOne({}, { $set: { outcome: 'warning' } });
+  assert.equal(changed.modifiedCount, 1);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 409);
+  assert.equal((await Prescription.findById(draft._id)).signature, undefined);
+});
+
+test('missing, malformed or replaced signing keys cannot silently authorize or verify prescriptions', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  for (const value of [undefined, 'short', 'z'.repeat(64)]) {
+    if (value === undefined) delete process.env.PRESCRIPTION_SIGNING_KEY_V1;
+    else process.env.PRESCRIPTION_SIGNING_KEY_V1 = value;
+    await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 503);
+    assert.equal((await Prescription.findById(draft._id)).status, 'draft');
+  }
+  process.env.PRESCRIPTION_SIGNING_KEY_V1 = testSigningKey;
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200);
+  delete process.env.PRESCRIPTION_SIGNING_KEY_V1;
+  const missing = await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 503);
+  assert.equal(missing.verification.integrity, 'unavailable');
+  process.env.PRESCRIPTION_SIGNING_KEY_V1 = randomBytes(32).toString('hex');
+  const changed = await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 409);
+  assert.equal(changed.verification.integrity, 'invalid');
+});
+
+test('signed content and evidence tampering are detected while later catalog and profile updates preserve snapshots', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const signed = (await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200)).prescription;
+  await Medicine.updateOne({ _id: medicines[0]._id }, { $set: { name: 'Changed fictional catalog name' }, $inc: { version: 1 } });
+  await Doctor.updateOne({ user: users.doctor._id }, { $set: { isActive: false, department: 'Changed department' } });
+  await Appointment.updateOne({ _id: visits.own._id }, { $set: { status: 'completed' } });
+  const read = await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 200);
+  assert.deepEqual(read.signature, signed.signature);
+  await Prescription.collection.updateOne({ _id: new mongoose.Types.ObjectId(draft._id) }, { $set: { diagnosis: 'Tampered clinical text' } });
+  let invalid = await request('GET', safetyRoute(draft) + '/signature', 'hospital_admin', undefined, 409);
+  assert.equal(invalid.verification.integrity, 'invalid');
+  assert.equal(invalid.signature, undefined);
+  await Prescription.collection.updateOne({ _id: new mongoose.Types.ObjectId(draft._id) }, { $set: { diagnosis: draft.diagnosis, 'signature.payload.safetyEvidence.status': 'warning' } });
+  invalid = await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 409);
+  assert.equal(invalid.verification.integrity, 'invalid');
+});
+
+test('signed prescriptions cannot be edited, signed again, silently rechecked or deleted', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200);
+  const before = await Prescription.findById(draft._id).lean();
+  await request('PATCH', safetyRoute(draft), 'doctor', { revision: 1, diagnosis: 'Forbidden replacement' }, 409);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 409);
+  await checkDraft(draft, 1, 409);
+  const removed = await fetch(baseUrl + safetyRoute(draft), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tokens.doctor } });
+  assert.equal(removed.status, 404);
+  assert.deepEqual(await Prescription.findById(draft._id).lean(), before);
+});
+
+test('two concurrent signatures create one approval and one atomic audit event', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const results = await Promise.all([
+    request('POST', safetyRoute(draft) + '/sign', 'doctor', body),
+    request('POST', safetyRoute(draft) + '/sign', 'doctor', body),
+  ]);
+  assert.deepEqual(results.map(result => result.httpStatus).sort(), [200, 409]);
+  const signed = await Prescription.findById(draft._id).lean();
+  assert.equal(signed.__v, 1);
+  assert.equal(signed.signature.audit.action, 'prescription_signed');
+  const audit = await request('GET', '/api/audit-logs?action=prescription_signed', 'hospital_admin', undefined, 200);
+  assert.equal(audit.pagination.total, 1);
+});
+
+test('concurrent draft editing and signing cannot both commit the same content revision', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const results = await Promise.all([
+    request('POST', safetyRoute(draft) + '/sign', 'doctor', body),
+    request('PATCH', safetyRoute(draft), 'doctor', { revision: 1, notes: 'Concurrent fictional edit' }),
+  ]);
+  assert.deepEqual(results.map(result => result.httpStatus).sort(), [200, 409]);
+  const record = await Prescription.findById(draft._id).lean();
+  if (record.status === 'signed') {
+    assert.equal(record.notes, draft.notes);
+    await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 200);
+  } else {
+    assert.equal(record.revision, 2);
+    assert.equal(record.signature, undefined);
+  }
+});
+
+test('a draft document loaded before signing cannot save over the signed record', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  const stale = await Prescription.findById(draft._id);
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200);
+  stale.notes = 'Old document must not overwrite approval';
+  await assert.rejects(stale.save(), { name: 'VersionError' });
+  await request('GET', safetyRoute(draft) + '/signature', 'doctor', undefined, 200);
+});
+
+test('a signing database failure leaves both status and embedded audit unchanged', async context => {
+  const { draft, body } = await readyForDemoSigning();
+  const before = await Prescription.findById(draft._id).lean();
+  context.mock.method(Prescription, 'findOneAndUpdate', () => { throw new Error('private signing database detail'); });
+  const result = await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 500);
+  assert.equal(JSON.stringify(result).includes('private signing'), false);
+  assert.deepEqual(await Prescription.findById(draft._id).lean(), before);
+});
+
+test('signed audit metadata joins the admin list and reports count academic signatures separately', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  await request('POST', safetyRoute(draft) + '/sign', 'doctor', body, 200);
+  const report = await request('GET', '/api/reports/prescriptions', 'doctor', undefined, 200);
+  assert.equal(report.report.byStatus.signed, 1);
+  assert.equal(report.report.byStatus.draft, 0);
+  const all = await request('GET', '/api/audit-logs?limit=1', 'hospital_admin', undefined, 200);
+  assert.equal(all.pagination.total, 2);
+  const filtered = await request('GET', '/api/audit-logs?action=prescription_signed&actorId=' + users.doctor.id, 'hospital_admin', undefined, 200);
+  assert.equal(filtered.pagination.total, 1);
+  assert.equal(filtered.logs[0].targetId, draft._id);
+  assert.equal(filtered.logs[0].revision, 1);
+  assert.equal(filtered.logs[0].mode, 'simulated');
+  assert.equal(JSON.stringify(filtered).includes(draft.diagnosis), false);
+  assert.equal(JSON.stringify(filtered).includes(password), false);
+  assert.equal(JSON.stringify(filtered).includes(testSigningKey), false);
+});
+
+test('approval password guessing is limited per account across different signin sessions', async () => {
+  const { draft, body } = await readyForDemoSigning();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await request('POST', safetyRoute(draft) + '/sign', 'doctor', { ...body, password: 'wrong password' }, 401);
+  }
+  const fresh = await request('POST', '/api/auth/signin', null, { email: users.doctor.email, password }, 200);
+  await request('POST', safetyRoute(draft) + '/sign', fresh.token, body, 429);
+  assert.equal((await Prescription.findById(draft._id)).status, 'draft');
 });

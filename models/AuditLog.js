@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const auditActions = ['report_viewed', 'report_exported', 'hospital_settings_updated'];
+export const auditActions = ['report_viewed', 'report_exported', 'hospital_settings_updated', 'prescription_signed'];
 
 const changeSchema = new mongoose.Schema({
   field: { type: String, enum: ['hospitalName', 'address', 'phone', 'email'], required: true },
@@ -12,13 +12,15 @@ const changeSchema = new mongoose.Schema({
 export const auditEntrySchema = new mongoose.Schema({
   actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
   action: { type: String, enum: auditActions, required: true, immutable: true },
-  targetType: { type: String, enum: ['report', 'hospital_settings'], required: true, immutable: true },
+  targetType: { type: String, enum: ['report', 'hospital_settings', 'prescription'], required: true, immutable: true },
   targetId: { type: String, required: true, immutable: true },
   at: { type: Date, default: Date.now, immutable: true },
   outcome: { type: String, enum: ['success'], default: 'success', immutable: true },
   reason: { type: String, maxlength: 500, default: '', immutable: true },
   previousVersion: { type: Number, immutable: true },
   version: { type: Number, immutable: true },
+  revision: { type: Number, immutable: true },
+  mode: { type: String, enum: ['simulated'], immutable: true },
   changes: { type: [changeSchema], default: undefined, immutable: true },
   report: {
     type: new mongoose.Schema({

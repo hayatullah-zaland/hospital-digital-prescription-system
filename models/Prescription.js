@@ -1,4 +1,14 @@
 import mongoose from 'mongoose';
+import { auditEntrySchema } from './AuditLog.js';
+
+// محتوا او د تایید ثبوت په هماغه سند کې یوځای ساتل کېږي.
+const signatureSchema = new mongoose.Schema({
+  algorithm: { type: String, enum: ['HMAC-SHA256'], required: true },
+  keyId: { type: String, enum: ['academic_hmac_v1'], required: true },
+  value: { type: String, required: true, match: /^[a-f0-9]{64}$/ },
+  payload: { type: mongoose.Schema.Types.Mixed, required: true },
+  audit: { type: auditEntrySchema, required: true },
+}, { _id: false });
 
 // د دوا او جزء کاپي د فهرست له راتلونکو بدلونونو سره نه بدلېږي.
 const ingredientSnapshotSchema = new mongoose.Schema({
@@ -33,7 +43,8 @@ const prescriptionSchema = new mongoose.Schema({
   doctor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
   // بې format پخوانۍ نسخې په خپله draft یا signed نه ګرځوو.
   format: { type: String, enum: ['catalog_v1'], immutable: true },
-  status: { type: String, enum: ['draft'] },
+  status: { type: String, enum: ['draft', 'signed'] },
+  signature: { type: signatureSchema },
   appointment: { type: mongoose.Schema.Types.ObjectId, ref: 'Appointment', immutable: true },
   revision: { type: Number, min: 1 },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

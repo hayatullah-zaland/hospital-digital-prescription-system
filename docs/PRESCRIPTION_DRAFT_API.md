@@ -4,8 +4,10 @@
 
 په دې برخه کې ډاکټر د خپل روان ملاقات لپاره unsigned Draft جوړوي او سموي.
 دواوې له موجود simulated catalog څخه ټاکل کېږي. ټول معلومات تعلیمي او خیالي
-دي؛ د اصلي ناروغانو د درملنې لپاره معتبر نه دي. د نسخې simulated SafetyCheck اوس شته؛ لاسلیک،
-اصلاح شوې signed revision، لغوه کول او pharmacy ته لېږل لا پاتې دي.
+دي؛ د اصلي ناروغانو د درملنې لپاره معتبر نه دي. د نسخې simulated SafetyCheck اوس شته؛
+clinical لاسلیک، اصلاح شوې signed revision، لغوه کول او pharmacy ته لېږل لا پاتې دي.
+د څرګند simulation consent لرونکې [تعلیمي منظوري](PRESCRIPTION_SIGNING_API.md)
+اوس شته؛ د واقعي درملنې تایید نه دی.
 
 ## ۱. فایلونه او د معلوماتو تګ
 
@@ -135,11 +137,13 @@ medicine list بیا لېږل د څرګند refresh په معنا دي او revi
 د متن بې‌بدلونه PATCH `400` دی. زوړ revision یا هممهاله conflicting save
 `409` دی؛ تازه GET واخلئ او د تازه revision له مخې بیا سمون وکړئ. revision
 د Draft د بدلون شمېر دی؛ د هر پخواني Draft محتوا جلا history نه ساتل کېږي.
-د signed immutable revision او audit جوړول لا راتلونکی پړاو دی.
+تعلیمي sign اوس د تایید وخت ثابت snapshot او atomic audit ساتي؛ signed متن
+PATCH نه مني. Clinical signed lifecycle، correction او cancellation پاتې دي.
 
 د catalog او ملاقات لوستل له Prescription save سره یو atomic transaction
-نه دی. د راتلونکي safety check او signing پر مهال به اړوند محتوا، نسخې او
-اجازې بیا چک کېږي؛ اوسنی Draft د sign کولو ثبوت نه دی.
+نه دی. Safety check او academic signing اړوند محتوا، نسخې او اجازې بیا
+چک کوي؛ Draft په یوازې ځان د تایید ثبوت نه دی. Clinical atomic evidence
+لا نه شته؛ د signing لارښود محدودیتونه وګورئ.
 
 ## ۴. Validation او پخوانۍ نسخې
 

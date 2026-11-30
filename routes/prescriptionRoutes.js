@@ -6,6 +6,8 @@ import { validatePrescriptionDraft, validatePrescriptionDraftId } from '../middl
 import { createPrescriptionDraft, updatePrescriptionDraft } from '../controller/prescriptionDraftController.js';
 import { validatePrescriptionSafety } from '../middleware/prescriptionSafetyValidation.js';
 import { createPrescriptionSafetyCheck, getPrescriptionSafetyCheck } from '../controller/prescriptionSafetyController.js';
+import { validatePrescriptionSigning, signatureAttemptLimiter } from '../middleware/prescriptionSigningValidation.js';
+import { signPrescription, getPrescriptionSignature } from '../controller/prescriptionSigningController.js';
 
 const router = express.Router();
 
@@ -17,6 +19,8 @@ router.use(protect);
 
 router.post('/', allowRoles('doctor'), createPrescription);
 router.post('/drafts', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionDraft, createPrescriptionDraft);
+router.post('/:id/sign', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionSigning, signatureAttemptLimiter, signPrescription);
+router.get('/:id/signature', allowRoles('hospital_admin', 'doctor'), validatePrescriptionSigning, getPrescriptionSignature);
 router.post('/:id/check-safety', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionSafety, createPrescriptionSafetyCheck);
 router.get('/:id/safety-checks/latest', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionSafety, getPrescriptionSafetyCheck);
 router.get('/:id/safety-checks/:checkId', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionSafety, getPrescriptionSafetyCheck);

@@ -14,7 +14,7 @@
 | Authentication | Signup، signin، bcrypt، Bearer JWT، AuthSession، خپل logout او role middleware | Refresh token، sessions لېست/مدیریت، فعال/غیرفعال User او audit |
 | Users | رولونه او د اډمین له خوا حساب جوړول | لېست، سمون، د صلاحیت ورکولو بشپړ کنټرول او pharmacy membership |
 | Patients | ثبت، لېست، لټون، کتنه او PATCH؛ لاندې جلا allergy module | تایید شوی login link، CareAssignment او بشپړ history |
-| Prescriptions | legacy جوړول/کتنه او catalog_v1 Draft: د روان ملاقات ثبت، snapshots، خپل PATCH، revision conflict او ساتل شوی simulated SafetyCheck | معتبر clinical provider، signing، immutable signed revisions، correction/cancellation، audit او transmission |
+| Prescriptions | legacy، catalog Draft/PATCH، revision خوندي simulated SafetyCheck او څرګند academic sign/verify له embedded audit سره | معتبر clinical provider او clinical signing، correction/cancellation، signed history او transmission |
 | Doctor Management | linked profile، لېست/search/pagination، partial update، weekly availability، فعال حالت او appointment slots | د User حساب عمومي امنیت او audit لا جلا پاتې کار دی |
 | Appointments | د ۳۰ دقیقو slots، staff booking، scoped لېست، check-in، doctor start/complete، cancellation/no-show او reschedule history | CareAssignment، patient self-booking، عمومي audit او notifications |
 | Medical Records | د خپل ملاقات draft، scoped لېست، سمون، finalize او linked correction history | د نورو clinicians مجاز history، verified patient link او admin clinical audit |
@@ -25,7 +25,7 @@
 | Hospital Dashboard | د role له مخې summary، د کابل ورځې appointment counters او خپل unread notifications | patient/pharmacy relationship dashboards، charts او trends لا پاتې دي |
 | Notifications | د admin اداري announcement، recipient-only inbox/detail، pagination/read filter، atomic mark-read او send retry protection | د ملاقات/نسخې اتومات events، clinical references، email/SMS/push پاتې دي |
 | Reports and Analytics | د ملاقاتونو، نسخو او historical simulated checks bounded JSON/CSV، ورځ/حالت او report access audit | pharmacy/inventory metrics، patient reports او نور پرمختللي تحلیلونه پاتې دي |
-| Audit Logs and Settings | public hospital contacts، admin version-safe PATCH، atomic embedded history او له report events سره ګډ admin audit list | د ټولو پخوانیو modules عمومي/security audit، settings policies او archival پاتې دي |
+| Audit Logs and Settings | public contacts، version-safe PATCH/history او د report/settings/academic-signature ګډ admin audit list | د ټولو پخوانیو modules عمومي/security audit، settings policies او archival پاتې دي |
 | نور required modules | transmission، pharmacy processing، inventory او patient portal لا نه دي جوړ شوي | لاندې Roadmap ته مراجعه وکړئ |
 
 فرض: لومړۍ نسخه د یوه روغتون ده او څو داخلي/تایید شوي بهرني درملتونونه
@@ -97,7 +97,7 @@ flowchart LR
 | `Medicine` / medicines | موجود code، name، strength، form، ingredients، notes، isActive، mode، source، sourceVersion، notice، createdBy/updatedBy او version | ثابت unique code؛ optimistic concurrency؛ له prescription/inventory سره نښلول لا پلان دي |
 | `KnowledgeRule` / knowledgerules | موجود ثابت kind، دوه ingredient IDs، unique pairKey، outcome، mode/source/sourceVersion/notice او createdBy؛ وروسته providerRuleId، severity او evidence | اوس یوازې simulated warning/no_demo_interaction؛ PATCH/DELETE نه لري؛ معتبر provider او rule correction لا پلان دي |
 | `SafetyCheck` / safetychecks | prescription، revision، contentHash، inputHash، inputSnapshot، algorithmVersion، findings، coverage، mode؛ simulated برخه موجوده ده | د یوې مشخصې محتوا check؛ بدلون یې زړوي |
-| `Prescription` / prescriptions | موجود patient/doctor، diagnosis/medicines؛ نوی catalog_v1 format، draft status، appointment، revision، updatedBy، catalog او medicine/ingredient snapshots؛ وروسته rootPrescription، correctionOf او signature | PATCH یوازې خپل catalog draft او روان ملاقات؛ legacy نه migrate کېږي؛ signed lifecycle لا پلان دی |
+| `Prescription` / prescriptions | patient/doctor، diagnosis/medicines، catalog_v1، draft/signed status، appointment، revision، snapshots او academic signature payload/HMAC/audit؛ وروسته rootPrescription او correctionOf | PATCH یوازې خپل catalog Draft؛ academic sign atomic __v guard لري؛ clinical lifecycle لا پلان دی |
 | `Pharmacy` / pharmacies | name، type، contact، approvalStatus، approvedBy | یوازې approved او active pharmacy نسخه ترلاسه کوي |
 | `PharmacyMembership` / pharmacymemberships | user، pharmacy، approvalStatus، approvedBy، isActive | pharmacist role یوازې عمومي لاسرسی نه ورکوي |
 | `PrescriptionTransmission` / prescriptiontransmissions | prescription، revision، pharmacy، sender، status، idempotencyKey، receivedAt | ټاکلي pharmacy ته د signed revision لېږد |
@@ -224,11 +224,13 @@ PATCH تازه numeric revision او هماغه روان ملاقات غواړي
 catalog څخه تازه کوي. notes-only سمون پخوانی medicine snapshot ساتي، حتی
 که catalog بدل/غیرفعال شي؛ دا د safety freshness تایید نه دی. بریالی save
 revision زیاتوي، optimisticConcurrency د هممهاله edits conflict بندوي.
-د Draft revision د سمون شمېر دی، د هر پخواني متن جلا کاپي نه ساتي. عمومي
-عمومي audit او signed snapshots لا پاتې دي؛ contentHash او simulated SafetyCheck اوس شته. د API قرارداد
+د Draft revision د سمون شمېر دی، د هر پخواني متن جلا کاپي نه ساتي. Academic
+signing ثابت snapshot او embedded audit لري؛ عمومي clinical audit او بشپړ
+signed lifecycle پاتې دي. ContentHash او simulated SafetyCheck اوس شته. د API قرارداد
 او ۲۹ دایمي tests تشریح په `PRESCRIPTION_DRAFT_API.md` کې ده.
 
-لاندې بشپړ lifecycle طرحه ده؛ اوس د Draft جوړول، سمون او simulated SafetyCheck موجود دي:
+لاندې بشپړ clinical lifecycle طرحه ده؛ اوس Draft، simulated SafetyCheck او
+جلا academic-only signing شته. د ډیمو sign د clinical signed حالت بدیل نه دی:
 
 ```mermaid
 stateDiagram-v2
@@ -442,7 +444,8 @@ Base: `/api`. لاندې `{id}` د حقیقي ID ځای دی. Role د پورته
 | POST | `/prescriptions/{id}/check-safety` | موجود simulated check؛ لیکونکی فعال doctor، اصلي روان ملاقات، numeric revision |
 | GET | `/prescriptions/{id}/safety-checks/latest` | موجود؛ هماغه doctor/ملاقات، وروستۍ پایله او freshness |
 | GET | `/prescriptions/{id}/safety-checks/{checkId}` | موجود؛ هماغه doctor/ملاقات، د خپلې نسخې مشخصه کتنه |
-| POST | `/prescriptions/{id}/sign` | لیکونکی doctor؛ تازه safety evidence |
+| POST | `/prescriptions/{id}/sign` | موجود academic-only؛ لیکونکی فعال doctor، password/consent، خپل روان ملاقات او تازه بشپړ clear simulated evidence |
+| GET | `/prescriptions/{id}/signature` | موجود؛ خپل doctor/admin، HMAC integrity او notice؛ clinical authorization تل false |
 | POST | `/prescriptions/{id}/corrections` | مجاز doctor؛ linked draft |
 | POST | `/prescriptions/{id}/cancel` | مجاز treating/لیکونکی doctor؛ reason/audit |
 | GET | `/prescriptions/{id}/revisions` | د هماغې نسخې د لوستلو مجاز کاروونکی |
@@ -488,10 +491,10 @@ Base: `/api`. لاندې `{id}` د حقیقي ID ځای دی. Role د پورته
 | PATCH | `/notifications/{id}/read` | موجود؛ یوازې recipient، لومړی readAt په atomic update ساتي |
 | GET | `/dashboard/summary` | موجود؛ admin/receptionist اداري، doctor خپل، patient/pharmacist یوازې account؛ date د کابل ورځ ده |
 | GET | `/reports/appointments` | موجود؛ admin/receptionist ټول، doctor خپل؛ bounded Kabul from/to او json/csv |
-| GET | `/reports/prescriptions` | موجود؛ admin ټول، doctor خپل؛ legacy/draft counts، json/csv؛ pharmacy metrics لا پلان دي |
+| GET | `/reports/prescriptions` | موجود؛ admin ټول، doctor خپل؛ legacy/draft/academic-signed counts، json/csv notice؛ pharmacy metrics لا پلان دي |
 | GET | `/reports/inventory` | admin یا هماغه pharmacy |
 | GET | `/reports/safety-checks` | موجود؛ admin ټول، doctor خپل historical simulated attempts؛ current/validated safety نه ثابتوي |
-| GET | `/audit-logs` | موجود؛ یوازې admin، report events او settings.history ګډ لېست؛ date/actor/action filters او pagination |
+| GET | `/audit-logs` | موجود؛ admin، report events، settings.history او academic signature.audit ګډ لېست؛ date/actor/action filters او pagination |
 | GET | `/settings/hospital` | موجود؛ ټولو login roles ته public contacts، ثابت timezone/version؛ history نه ښيي |
 | PATCH | `/settings/hospital` | موجود؛ یوازې admin، numeric version، actual change او reason؛ atomic settings/history |
 | PATCH | `/me/preferences` | خپل theme/notification preferences، د frontend پړاو اړتیا |
@@ -528,7 +531,7 @@ Export د response له لارې ورکول کېږي؛ نوی filesystem فول�
 | ۳ — یوه برخه جوړه | خپل Medical Records او د روان ملاقات allergies/review/manual ingredient mapping/history شته؛ ګډ medical history او verified patient link پاتې دي | ownership، visit access، snapshots، stale version، legacy unmapped records او concurrent writes ازمویل شوي |
 | ۴ — یوه برخه جوړه | simulated Medicine Catalog او ingredients شته؛ معتبر knowledge source integration پاتې دی | source/version/محدودیت مستند؛ clinical coverage او provider لا نه شته |
 | ۵ — یوه برخه جوړه | simulated Allergy او Drug Interaction previews او ثابت demo rules شته؛ معتبر provider پاتې دی؛ simulated prescription safety check هم شته | warning/محدود clear/unknown، permissions، نیمګړی mapping، uncovered pairs، stale-source او DB failure ازمویل شوي؛ معتبر provider لا نه شته |
-| ۶ — یوه برخه جوړه | catalog Draft، snapshots او revision خوندي PATCH شته؛ simulated SafetyCheck شته؛ sign، correction او cancellation پاتې دي | Draft scope، legacy compatibility، snapshot refresh او concurrent edit ازمویل شوي؛ signed immutability او audit لا پلان دي |
+| ۶ — یوه برخه جوړه | catalog Draft/PATCH، simulated SafetyCheck او password-confirmed academic sign/verify شته؛ clinical sign، correction او cancellation پاتې دي | خپل scope، snapshots، concurrent sign/edit او atomic embedded audit؛ معتبر clinical authorization لا نه شته |
 | ۷ | Pharmacies، memberships، signed transmission او receipt/verification | approved recipient؛ د بل pharmacy لاسرسی منع؛ cancellation ښکاره |
 | ۸ | Inventory او Pharmacy Processing: batches، partial dispensing او transactions | منفي stock نشته؛ expired batch منع؛ retry stock بیا نه کموي |
 | ۹ — یوه برخه جوړه | Dashboard، announcements، bounded reports/CSV او report/settings audit/contacts شته؛ patient portal، clinical notifications، عمومي security/module audit او policy settings پاتې دي | role/recipient/doctor scope، concurrent settings edits او audit failures ازمویل شوي؛ pharmacy/patient APIs خپل verified links غواړي |
@@ -649,3 +652,15 @@ Focused suite `node --test controller/dashboardNotificationController.test.js`: 
 HospitalSettings singleton عام hospital contacts او ثابت timezone ساتي. GET نه لیکي؛ لومړی PATCH default version 0 په version 1 بدلوي. Settings update او embedded before/after audit د هماغه سند یو atomic عملیات دی. Concurrent insert/edit یوازې یو winner لري. ګډ GET /audit-logs د AuditLog report events او settings.history د date/actor/action له filters سره یوځای paginate کوي. عمومي auth/clinical/security audit، archival او د نورو policy settings کارونه پاتې دي؛ اوسنی audit د هغو د بشپړېدو ادعا نه کوي. لارښودونه `REPORTS_API.md` او `ADMIN_SETTINGS_API.md` دي.
 
 Focused suite `node --test controller/reportsAdminController.test.js`: ۳۴ بریالۍ، صفر ناکامې، جلا موقتي DB؛ syntax checks هم تېر دي. نور suites بیا نه دي چلول شوي، ځکه shared auth او پخواني controllers/models نه دي بدل شوي. د ۱۶ required modules له ډلې ۱۲ اوس بنسټیز APIs لري؛ څلور (transmission، pharmacy processing، inventory، patient portal) لا نه دي پیل شوي. Signing، clinical knowledge، verified links او نور مستند gaps لا پاتې دي؛ Frontend نه دی پیل شوی.
+
+### د ۲۰۲۶-۱۱-۳۰ تعلیمي Signing بنسټ
+
+د Prescription موجود module غځول شوی؛ د بشپړ شوي required modules شمېر نه زیاتوي. POST /prescriptions/{id}/sign یوازې mode:simulated او acknowledgeSimulation:true مني. لیکونکی فعال doctor خپل password بیا تاییدوي؛ د خپل اصلي رسېدلي in_progress ملاقات هماغه catalog Draft، تازه revision، بشپړ clear simulated check او اوس لوستل شوي input hashes غواړي. Warning/unknown/incomplete او stale evidence نه override کېږي. د معتبر clinical source نشتوالی نه پټوي؛ usableForClinicalCare تل false دی.
+
+د سرور جلا PRESCRIPTION_SIGNING_KEY_V1 د ordered JSON payload HMAC-SHA256 نښه جوړوي. Payload د Draft content، patient/doctor identity، safety evidence، signer/time او simulation notice ثابت snapshots لري. دا personal certificate، public-key signature یا قانوني clinical identity نه ده. Key له JWT جلا، ۳۲ random bytes/۶۴ hex chars دی؛ د دې کمپیوټر ignored local env کې یو ځل تنظیم شو، secret نه دی خپور شوی یا commit شوی؛ fallback یا startup-generated key نشته. نوي clone ته خپل env تنظیم پکار دی. V1 key باید د verification لپاره وساتل شي؛ rotation/keyring لا نه شته.
+
+Prescription status:signed، signature او embedded signature.audit په یوه atomic CAS update کې لیکل کېږي؛ draft/revision/__v شرط او __v increment د concurrent sign/edit او مخکې لوستل شوي Draft save مخه نیسي. Content revision نه زیاتوي. PATCH، بیا sign او نوی check-safety وروسته 409 دي؛ DELETE نشته. GET signature خپل doctor/admin ته د content/HMAC integrity پایله ورکوي، حتی له completed visit یا inactive profile وروسته؛ د اوسني clinical safety تایید نه کوي. د report/settings له audit سره ګډ admin list او signed report count/CSV notice هم تازه شوي. د پاسورډ پنځه ناکامې هڅې په ۱۵ دقیقو کې، په یوه process کې per-account محدودې دي.
+
+څو source/relationship reads ګډ transaction نه دي؛ یوازې د Prescription لیکنه atomic ده. له وروستي read وروسته allergy/catalog/visit بدلون ممکن دی؛ دا د واقعي clinical approval concurrency ضمانت نه دی. Clinical provider/signing، correction/cancellation، signed history، key rotation، distributed limiter، عمومي security audit او approved pharmacy transmission لا پاتې دي. څلور اصلي modules لا نه دي پیل شوي او frontend لا نه دی پیل شوی. بشپړ قرارداد او Postman ترتیب په PRESCRIPTION_SIGNING_API.md کې دی.
+
+ازموینه: `node --test controller/prescriptionDraftController.test.js controller/reportsAdminController.test.js`؛ ۷۱ Draft/Safety/Signing او ۳۴ Report/Audit/Settings، ټولې **۱۰۵ بریالۍ، صفر ناکامې**. د signing ۲۴ نوې cases ownership/roles/session، explicit consent، password/limiter، stale content/catalog/allergy/rule، keys، integrity tampering، signed immutability، concurrent sign/edit، atomic failure او audit/report integration پوښي. ټولې خپل موقتي MongoDB او خیالي fixtures کاروي، .env/عادي DB نه لولي. Syntax checks هم تېر دي؛ shared auth او د safety evaluator منطق نه دي بدل شوي، نور suites نه دي بیا چلول شوي.

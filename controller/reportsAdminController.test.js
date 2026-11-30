@@ -191,7 +191,7 @@ for (const role of ['hospital_pharmacist', 'external_pharmacist', 'patient']) {
 test('prescription reports distinguish legacy records and catalog drafts by creation date', async () => {
   const { report } = await request('GET', '/api/reports/prescriptions' + reportPeriod, 'hospital_admin');
   assert.equal(report.total, 3);
-  assert.deepEqual(report.byStatus, { draft: 2, legacy: 1, other: 0 });
+  assert.deepEqual(report.byStatus, { draft: 2, signed: 0, legacy: 1, other: 0 });
   const empty = await request('GET', '/api/reports/prescriptions?from=2026-11-30&to=2026-11-30', 'hospital_admin');
   assert.equal(empty.report.total, 0);
 });
@@ -211,7 +211,7 @@ test('safety reports explicitly count historical simulated attempts rather than 
 test('CSV exports have scoped summary/daily rows and preserve simulated notices even when empty', async () => {
   const own = await csvRequest('prescriptions', 'doctor');
   assert.match(own.text, /^row_type,report_type,scope,mode,notice,date,status,count\r\n/);
-  assert.match(own.text, /summary,prescriptions,own_doctor_records,not_applicable,"",,all,2/);
+  assert.match(own.text, /summary,prescriptions,own_doctor_records,not_applicable,"Prescription counts include academic simulated approvals and legacy records; not clinical authorization\.",,all,2/);
   assert.equal(own.text.includes('Private'), false);
   assert.equal(own.text.includes(patient.id), false);
   const empty = await csvRequest('safety-checks', 'doctor', '?from=2030-01-01&to=2030-01-01');

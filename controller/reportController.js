@@ -21,7 +21,7 @@ export async function getReport(req, res) {
     if (type === 'prescriptions') {
       model = Prescription;
       dateField = 'createdAt';
-      statuses = ['draft', 'legacy', 'other'];
+      statuses = ['draft', 'signed', 'legacy', 'other'];
     }
     if (type === 'safety-checks') {
       model = SafetyCheck;
@@ -45,6 +45,7 @@ export async function getReport(req, res) {
     const report = { type, scope, period, generatedAt: new Date(), total: 0, byStatus: {}, rows: [], mode: 'not_applicable', notice: '' };
     for (const status of statuses) report.byStatus[status] = 0;
     report.byStatus.other = 0;
+    if (type === 'prescriptions') report.notice = 'Prescription counts include academic simulated approvals and legacy records; not clinical authorization.';
     if (type === 'safety-checks') {
       report.mode = 'simulated';
       report.notice = safetyNotice;

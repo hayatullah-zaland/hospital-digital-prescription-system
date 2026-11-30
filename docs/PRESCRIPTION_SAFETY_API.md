@@ -5,7 +5,9 @@
 دا برخه د catalog Draft د یوه مشخص revision لپاره د حساسیت او تعامل ګډه
 پایله په `SafetyCheck` collection کې ساتي. معلومات **simulated** دي او د
 واقعي ناروغ د درملنې لپاره مناسب نه دي. حتی `clear` د واقعي خوندي والي
-تایید نه دی. `usableForSigning` تل `false` دی؛ signing لا نه دی جوړ شوی.
+تایید نه دی. `usableForSigning` د clinical استعمال لپاره تل `false` دی.
+اوس جلا، څرګنده منل شوې تعلیمي منظوري شته؛ [د ډیمو لاسلیک لارښود](PRESCRIPTION_SIGNING_API.md)
+وګورئ. هغه د واقعي clinical signing بدیل نه دی.
 
 ## فایلونه او تګلاره
 

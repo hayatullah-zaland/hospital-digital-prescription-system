@@ -53,13 +53,13 @@ GET http://localhost:5000/api/reports/safety-checks?from=2026-11-01&to=2026-11-3
     },
     "generatedAt": "2026-11-30T05:00:00.000Z",
     "total": 2,
-    "byStatus": { "draft": 1, "legacy": 1, "other": 0 },
+    "byStatus": { "draft": 1, "signed": 0, "legacy": 1, "other": 0 },
     "rows": [
       { "date": "2026-11-29", "status": "draft", "count": 1 },
       { "date": "2026-11-29", "status": "legacy", "count": 1 }
     ],
     "mode": "not_applicable",
-    "notice": ""
+    "notice": "Prescription counts include academic simulated approvals and legacy records; not clinical authorization."
   }
 }
 ```
@@ -69,7 +69,7 @@ GET http://localhost:5000/api/reports/safety-checks?from=2026-11-01&to=2026-11-3
 خالي راپور total صفر، status counts صفر او rows تش لېست لري.
 
 - Appointment حالتونه scheduled، checked_in، in_progress، completed، cancelled او no_show دي.
-- Prescription حالت draft دی؛ بې‌status پخوانۍ نسخه legacy او ناپېژندل شوی حالت other شمېرل کېږي.
+- Prescription حالتونه draft او signed دي؛ اوسنی signed یوازې academic simulated approval دی. بې‌status پخوانۍ نسخه legacy او ناپېژندل شوی حالت other شمېرل کېږي. JSON/CSV notice د clinical authorization نشتوالی څرګندوي.
 - د نسخې شمېر د content revision شمېر نه دی؛ یو prescription record یو ځل شمېرل کېږي.
 - Safety report د ساتل شوو simulated check **هڅې** شمېري. د یوې نسخې څو checks جلا شمېرې دي.
 - Safety clear/warning/unknown پخوانۍ پایلې دي؛ freshness نه بیا حسابوي او د اوسني خوندي والي، signing یا unique prescriptions شمېر نه دی.

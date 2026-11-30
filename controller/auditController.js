@@ -1,16 +1,21 @@
 import AuditLog from '../models/AuditLog.js';
 import HospitalSettings from '../models/HospitalSettings.js';
+import Prescription from '../models/Prescription.js';
 
 export async function getAuditLogs(req, res) {
   try {
     const { page, limit, skip, period, filter } = req.auditQuery;
-    // راپورونه په AuditLog کې او د تنظیماتو atomic تاریخچه په خپل سند کې ده.
-    // دواړه یوځای کوو؛ ترتیب او pagination د ګډ لېست له مخې دي.
+    // Report events جلا دي؛ settings او signature خپل atomic audit لري.
+    // ټول یوځای کوو؛ ترتیب او pagination د ګډ لېست له مخې دي.
     const results = await AuditLog.aggregate([
       { $match: filter },
       { $unionWith: { coll: HospitalSettings.collection.name, pipeline: [
         { $match: { _id: 'hospital' } }, { $unwind: '$history' },
         { $replaceWith: '$history' }, { $match: filter },
+      ] } },
+      { $unionWith: { coll: Prescription.collection.name, pipeline: [
+        { $match: { 'signature.audit': { $exists: true } } },
+        { $replaceWith: '$signature.audit' }, { $match: filter },
       ] } },
       { $sort: { at: -1, _id: -1 } },
       { $facet: { logs: [{ $skip: skip }, { $limit: limit }], total: [{ $count: 'value' }] } },

@@ -10,12 +10,12 @@
 
 `settings routes → protect/admin → validation → settings controller → HospitalSettings`
 
-`audit routes → protect/admin → validation → audit controller → AuditLog + settings.history`
+`audit routes → protect/admin → validation → audit controller → AuditLog + settings.history + prescription.signature.audit`
 
 - `models/HospitalSettings.js`: د یوه روغتون singleton سند، version او embedded history.
 - `models/AuditLog.js`: د report_viewed/report_exported events collection او د ګډ audit entry schema.
 - `controller/hospitalSettingsController.js`: public-safe read او د version په شرط سمون.
-- `controller/auditController.js`: د دواړو سرچینو ګډ لېست، ترتیب، filters او pagination.
+- `controller/auditController.js`: د report، settings او academic signature audit ګډ لېست، ترتیب، filters او pagination.
 - `middleware/hospitalSettingsValidation.js` او `reportValidation.js`: محدود input/query validation په validator.
 
 د تنظیماتو سمون او history په یوه atomic update کې دي. که دوه اډمینان
@@ -92,9 +92,13 @@ GET http://localhost:5000/api/audit-logs?actorId=USER_ID&page=1&limit=10
 
 ځواب `logs`، `period` او `pagination` لري. Default لس، max پنځوس entries؛
 نوی event لومړی، د برابر وخت لپاره `_id` ثابت ترتیب ورکوي. Pagination د
-report او settings **ګډ** لېست له مخې ده. actorId د User حساب ID دی.
+report، settings او academic signature د **ګډ** لېست له مخې ده. actorId د User حساب ID دی.
 
-مجاز actions: `report_viewed`، `report_exported`، `hospital_settings_updated`.
+مجاز actions: `report_viewed`، `report_exported`، `hospital_settings_updated`
+او `prescription_signed`. وروستی یوازې د academic simulated approval
+metadata دی؛ په Prescription.signature.audit کې له تایید سره atomic ساتل
+کېږي او له report/settings سره تر pagination مخکې یوځای کېږي. Clinical
+محتوا نه ښيي؛ [د لاسلیک لارښود](PRESCRIPTION_SIGNING_API.md) وګورئ.
 from/to د event وخت محدودوي؛ د report دننه له ټاکل شوې مودې سره جلا معنا
 لري. Default د کابل وروستۍ ۳۰ ورځې او max ۹۰ ورځې دي.
 
@@ -114,7 +118,7 @@ scope او format لري. Audit GET خپله نوې event نه جوړوي، څو
 - پخوانیو auth، patients، catalog، prescriptions او نورو modules ته عمومي AuditLog لا نه دی نښلول شوی؛ پخوانۍ missing events نه اټکلېږي.
 - رد شوې غوښتنې او login failures په دې audit کې نه ثبتېږي؛ امنیتي audit integration راتلونکی کار دی.
 - د settings history archival او د اوږدمهاله audit ساتلو policy راتلونکې طرحه غواړي؛ history اوس نه حذفېږي.
-- Refresh/security، pharmacy settings، patient preferences/theme، signing او validated clinical provider د خپلو پړاوونو پاتې کارونه دي.
+- Refresh/security، pharmacy settings، patient preferences/theme، clinical signing او validated clinical provider د خپلو پړاوونو پاتې کارونه دي؛ academic signing اوس جلا شته.
 
 ## ازموینې
 
@@ -129,4 +133,6 @@ edits، پښتو، ګډ audit pagination/filters، sessions او DB failures ا�
 هر suite جلا موقتي MongoDB او خیالي معلومات کاروي؛ `.env` او عادي DB نه لولي.
 `mongod` په PATH یا MONGOD_BINARY کې پکار دی. MongoDB باید `$unionWith`
 ولري؛ همدا ګډ audit pipeline په موقتي local MongoDB کې ازمویل شوی دی.
-نور suites بیا نه دي چلول شوي؛ ګډ auth، پخواني controllers او models نه دي بدل شوي.
+دا د لومړي Report/Settings پړاو پایله وه. ورپسې academic signing د audit
+سرچینه زیاته کړه؛ دواړه اغېزمن suites بیا وچلېدل: ۱۰۵ بریالۍ، صفر ناکامې.
+ګډ auth نه دی بدل شوی؛ بشپړ suite نه دی بیا چلول شوی.

@@ -1,0 +1,132 @@
+# د روغتون تنظیمات او اداري Audit
+
+نېټه: ۲۰۲۶-۱۱-۳۰
+
+اډمین د روغتون عام نوم او د اړیکو معلومات سموي. هر تنظیماتي سمون له
+دلیل، actor، وخت، version او before/after سره ساتل کېږي. د راپورونو کتنه
+او export هم audit لري. دا د ټولو پخوانیو modules عمومي audit لا نه دی.
+
+## Models او د غوښتنې تګ
+
+`settings routes → protect/admin → validation → settings controller → HospitalSettings`
+
+`audit routes → protect/admin → validation → audit controller → AuditLog + settings.history`
+
+- `models/HospitalSettings.js`: د یوه روغتون singleton سند، version او embedded history.
+- `models/AuditLog.js`: د report_viewed/report_exported events collection او د ګډ audit entry schema.
+- `controller/hospitalSettingsController.js`: public-safe read او د version په شرط سمون.
+- `controller/auditController.js`: د دواړو سرچینو ګډ لېست، ترتیب، filters او pagination.
+- `middleware/hospitalSettingsValidation.js` او `reportValidation.js`: محدود input/query validation په validator.
+
+د تنظیماتو سمون او history په یوه atomic update کې دي. که دوه اډمینان
+هماغه version سم کړي، یو بریالی او بل `409` اخلي؛ د لومړي insert لپاره
+هم `_id: hospital` unique شرط همدا ساتنه کوي. جلا AuditLog لیکنې ته د
+تنظیماتو بدلون نه سپارل کېږي، نو نیم تنظیمات/نیم audit نه رامنځته کېږي.
+Report events په جلا collection کې دي؛ ګډ audit API دواړه سرچینې ښيي.
+
+## ۱. تنظیمات لوستل
+
+`npm run dev` وچلوئ او signin وکړئ. د ټولو شپږو رولونو معتبر token د
+**Authorization → Bearer Token** له لارې دا public-safe معلومات لوستلای شي:
+
+```http
+GET http://localhost:5000/api/settings/hospital
+```
+
+Body مه لېږئ. تر لومړي سمون مخکې default hospitalName، تش contact fields،
+`timeZone: Asia/Kabul`، `version:0` او `updatedAt:null` راځي. GET په DB کې
+سند نه جوړوي. History او updatedBy په عام ځواب کې نه ښکاري؛ دا طبي معلومات نه دي.
+
+## ۲. اډمین تنظیمات سموي
+
+د hospital_admin token وکاروئ. **Body → raw → JSON**:
+
+```http
+PATCH http://localhost:5000/api/settings/hospital
+Content-Type: application/json
+```
+
+```json
+{
+  "version": 0,
+  "hospitalName": "Fictional Teaching Hospital",
+  "address": "Fictional clinic address",
+  "phone": "+93 700 123 456",
+  "email": "clinic@example.test",
+  "reason": "Set the public clinic contact information"
+}
+```
+
+بریالی ځواب `200` او تازه `settings` لري؛ version `1` کېږي. راتلونکي
+PATCH ته هماغه تازه numeric version ولېږئ. یوازې اړین fields لېږلای شئ؛
+نور ساتل کېږي. د optional address/phone/email د پاکولو لپاره `""` منل کېږي.
+HospitalName او reason باید تش نه وي. بې‌بدلونه PATCH `400` دی.
+Public fields کې د ادارې عمومي contact ولیکئ؛ د ناروغ طبي معلومات مه لیکئ.
+
+| field | حد |
+| --- | --- |
+| hospitalName | له trim وروسته ۲–۱۰۰ |
+| address | تر ۳۰۰، optional |
+| phone | تر ۲۵؛ ۷–۱۵ digits، اختیاري + او د ښودلو spaces/()- |
+| email | تر ۱۰۰، valid email یا تش متن |
+| reason | هر سمون کې اړین، ۲–۵۰۰ |
+
+ټول fields plain text دي؛ HTML/control characters نه منل کېږي. پښتو نوم
+او دلیل ساتل کېږي. version، actor، history، time او د لیکوال انتخاب د client
+اختیار نه دی؛ client یوازې د اوسني version شمېره د conflict کتنې لپاره لېږي.
+
+Timezone فعلاً ثابت **Asia/Kabul** دی؛ clinical mode/source، signing keys،
+appointment slot policy او privilege settings په دې API کې نه بدلېږي.
+اوسنی ثابت scheduling/safety منطق په پټه نه بدلېږي.
+
+## ۳. Audit کتل
+
+یوازې hospital_admin token:
+
+```http
+GET http://localhost:5000/api/audit-logs
+GET http://localhost:5000/api/audit-logs?action=hospital_settings_updated
+GET http://localhost:5000/api/audit-logs?action=report_exported&from=2026-11-01&to=2026-11-30
+GET http://localhost:5000/api/audit-logs?actorId=USER_ID&page=1&limit=10
+```
+
+ځواب `logs`، `period` او `pagination` لري. Default لس، max پنځوس entries؛
+نوی event لومړی، د برابر وخت لپاره `_id` ثابت ترتیب ورکوي. Pagination د
+report او settings **ګډ** لېست له مخې ده. actorId د User حساب ID دی.
+
+مجاز actions: `report_viewed`، `report_exported`، `hospital_settings_updated`.
+from/to د event وخت محدودوي؛ د report دننه له ټاکل شوې مودې سره جلا معنا
+لري. Default د کابل وروستۍ ۳۰ ورځې او max ۹۰ ورځې دي.
+
+Settings event کې `previousVersion`، `version`، reason او changes لېست وي.
+هر change یوازې field/before/after لري. Report event یوازې type، from/to،
+scope او format لري. Audit GET خپله نوې event نه جوړوي، څو recursion نه شي.
+
+## خطا او پاتې کار
+
+- ناسم body/query/contact، اضافي fields، جعلي تاریخچه یا ناسم pagination `400` دی.
+- ورک، expired یا logout شوی token `401` دی.
+- غیرadmin settings PATCH او audit GET `403` دي.
+- زوړ یا هممهاله conflict `409` دی؛ تازه GET واخلئ او نوی تصمیم وکړئ.
+- DB ناکامي generic `500` ده؛ settings/history ناکامه atomic لیکنه دواړه نه بدلوي.
+- ځوابونه no-store دي. د audit arbitrary POST/PATCH/DELETE او settings DELETE نشته.
+- دا تاریخچه د مجاز API له لارې append کېږي؛ د DB مدیر د لاسرسي پر وړاندې cryptographic tamper-proof تضمین نه دی.
+- پخوانیو auth، patients، catalog، prescriptions او نورو modules ته عمومي AuditLog لا نه دی نښلول شوی؛ پخوانۍ missing events نه اټکلېږي.
+- رد شوې غوښتنې او login failures په دې audit کې نه ثبتېږي؛ امنیتي audit integration راتلونکی کار دی.
+- د settings history archival او د اوږدمهاله audit ساتلو policy راتلونکې طرحه غواړي؛ history اوس نه حذفېږي.
+- Refresh/security، pharmacy settings، patient preferences/theme، signing او validated clinical provider د خپلو پړاوونو پاتې کارونه دي.
+
+## ازموینې
+
+```powershell
+node --test controller/reportsAdminController.test.js
+```
+
+د ۲۰۲۶-۱۱-۳۰ پایله: **۳۴ بریالۍ، صفر ناکامې**. Report scopes، CSV، کابل
+نیمه شپه، ۹۰ ورځنی حد، simulated historical counts، audit-write failure،
+settings defaults، before/after، version conflicts، concurrent first/later
+edits، پښتو، ګډ audit pagination/filters، sessions او DB failures ازمویل شوي.
+هر suite جلا موقتي MongoDB او خیالي معلومات کاروي؛ `.env` او عادي DB نه لولي.
+`mongod` په PATH یا MONGOD_BINARY کې پکار دی. MongoDB باید `$unionWith`
+ولري؛ همدا ګډ audit pipeline په موقتي local MongoDB کې ازمویل شوی دی.
+نور suites بیا نه دي چلول شوي؛ ګډ auth، پخواني controllers او models نه دي بدل شوي.

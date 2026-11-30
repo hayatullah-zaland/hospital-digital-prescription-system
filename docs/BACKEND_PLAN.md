@@ -24,7 +24,9 @@
 | Medicine Catalog | simulated Ingredient او Medicine، ثبت/کتنه، search/filter/pagination، فعال حالت، allergy ته اختیاري reference او version لرونکی سمون | معتبر knowledge provider، Rx mapping، له نسخې سره ثابت safety check او عمومي audit |
 | Hospital Dashboard | د role له مخې summary، د کابل ورځې appointment counters او خپل unread notifications | patient/pharmacy relationship dashboards، charts او trends لا پاتې دي |
 | Notifications | د admin اداري announcement، recipient-only inbox/detail، pagination/read filter، atomic mark-read او send retry protection | د ملاقات/نسخې اتومات events، clinical references، email/SMS/push پاتې دي |
-| نور required modules | transmission، pharmacy processing، inventory، patient portal، reports/analytics او audit/settings لا نه دي جوړ شوي | لاندې Roadmap ته مراجعه وکړئ |
+| Reports and Analytics | د ملاقاتونو، نسخو او historical simulated checks bounded JSON/CSV، ورځ/حالت او report access audit | pharmacy/inventory metrics، patient reports او نور پرمختللي تحلیلونه پاتې دي |
+| Audit Logs and Settings | public hospital contacts، admin version-safe PATCH، atomic embedded history او له report events سره ګډ admin audit list | د ټولو پخوانیو modules عمومي/security audit، settings policies او archival پاتې دي |
+| نور required modules | transmission، pharmacy processing، inventory او patient portal لا نه دي جوړ شوي | لاندې Roadmap ته مراجعه وکړئ |
 
 فرض: لومړۍ نسخه د یوه روغتون ده او څو داخلي/تایید شوي بهرني درملتونونه
 لري. بشپړ multi-hospital tenancy اوس په ساحه کې نشته. Timestamps په UTC
@@ -78,7 +80,7 @@ flowchart LR
 
 ## ۳. د MongoDB Collections
 
-`User`، `AuthSession`، `Patient`، `Prescription`، `Doctor`، `Appointment`، `MedicalRecord`، `PatientAllergy`، `Ingredient`، `Medicine`، `KnowledgeRule`، `SafetyCheck` او `Notification` اوس موجود models دي. د هغوی
+`User`، `AuthSession`، `Patient`، `Prescription`، `Doctor`، `Appointment`، `MedicalRecord`، `PatientAllergy`، `Ingredient`، `Medicine`، `KnowledgeRule`، `SafetyCheck`، `Notification`، `AuditLog` او `HospitalSettings` اوس موجود models دي. د هغوی
 لاندې نوي fields او نور models لا پلان دي.
 
 | Model / Collection | مهم fields او اړیکې | قاعده |
@@ -103,8 +105,8 @@ flowchart LR
 | `InventoryBatch` / inventorybatches | pharmacy، medicine، batchNumber، expiresAt، onHand، unit | stock د pharmacy او batch له مخې جلا دی |
 | `InventoryMovement` / inventorymovements | batch، delta، type، reference، actor، reason | stock-in، dispense او adjustment تاریخ |
 | `Notification` / notifications | موجود recipient، createdBy، requestId، type:announcement، title، message، createdAt، readAt؛ clinical entity reference لا پلان دی | admin send؛ recipient-only inbox/read؛ unique sender/requestId او ثابت لومړی readAt |
-| `AuditLog` / auditlogs | actor، action، targetType، targetId، outcome، reason، requestId، createdAt | append-only؛ password/token یا بشپړ medical body نه ساتي |
-| `HospitalSettings` / hospitalsettings | hospital info، timezone، slot policy، safety source/mode، notification policy | یوازې مجاز admin؛ د حساسو بدلونونو audit |
+| `AuditLog` / auditlogs | موجود actor، action، targetType/Id، outcome، at او report type/from/to/scope/format | report_viewed/exported؛ settings events د خپل singleton په history کې دي؛ عمومي module/security audit لا پلان دی |
+| `HospitalSettings` / hospitalsettings | موجود singleton hospitalName/address/phone/email، ثابت Asia/Kabul، version، updatedBy او embedded audit history | public-safe GET ټولو loginونو ته؛ admin PATCH؛ version/changes/history یو atomic update؛ clinical/slot policies لا پلان دي |
 
 Dashboard او Reports له مجازو collections څخه aggregation کوي؛ د هر counter
 لپاره نوې collection ته اړتیا نشته.
@@ -485,13 +487,13 @@ Base: `/api`. لاندې `{id}` د حقیقي ID ځای دی. Role د پورته
 | GET | `/notifications/{id}` | موجود؛ یوازې recipient، د نورو لپاره 404 |
 | PATCH | `/notifications/{id}/read` | موجود؛ یوازې recipient، لومړی readAt په atomic update ساتي |
 | GET | `/dashboard/summary` | موجود؛ admin/receptionist اداري، doctor خپل، patient/pharmacist یوازې account؛ date د کابل ورځ ده |
-| GET | `/reports/appointments` | admin یا محدود خپل scope |
-| GET | `/reports/prescriptions` | admin؛ doctor خپل؛ pharmacy خپل محدود metrics |
+| GET | `/reports/appointments` | موجود؛ admin/receptionist ټول، doctor خپل؛ bounded Kabul from/to او json/csv |
+| GET | `/reports/prescriptions` | موجود؛ admin ټول، doctor خپل؛ legacy/draft counts، json/csv؛ pharmacy metrics لا پلان دي |
 | GET | `/reports/inventory` | admin یا هماغه pharmacy |
-| GET | `/reports/safety-checks` | admin/مجاز doctor؛ simulated او validated جلا |
-| GET | `/audit-logs` | admin د مجاز audit scope او filters له مخې |
-| GET | `/settings/hospital` | admin؛ نورو ته public-safe subset |
-| PATCH | `/settings/hospital` | admin validation/audit |
+| GET | `/reports/safety-checks` | موجود؛ admin ټول، doctor خپل historical simulated attempts؛ current/validated safety نه ثابتوي |
+| GET | `/audit-logs` | موجود؛ یوازې admin، report events او settings.history ګډ لېست؛ date/actor/action filters او pagination |
+| GET | `/settings/hospital` | موجود؛ ټولو login roles ته public contacts، ثابت timezone/version؛ history نه ښيي |
+| PATCH | `/settings/hospital` | موجود؛ یوازې admin، numeric version، actual change او reason؛ atomic settings/history |
 | PATCH | `/me/preferences` | خپل theme/notification preferences، د frontend پړاو اړتیا |
 
 Report export هم د اصلي report اجازې تابع دی، bounded وي او audit لري.
@@ -529,7 +531,7 @@ Export د response له لارې ورکول کېږي؛ نوی filesystem فول�
 | ۶ — یوه برخه جوړه | catalog Draft، snapshots او revision خوندي PATCH شته؛ simulated SafetyCheck شته؛ sign، correction او cancellation پاتې دي | Draft scope، legacy compatibility، snapshot refresh او concurrent edit ازمویل شوي؛ signed immutability او audit لا پلان دي |
 | ۷ | Pharmacies، memberships، signed transmission او receipt/verification | approved recipient؛ د بل pharmacy لاسرسی منع؛ cancellation ښکاره |
 | ۸ | Inventory او Pharmacy Processing: batches، partial dispensing او transactions | منفي stock نشته؛ expired batch منع؛ retry stock بیا نه کموي |
-| ۹ — یوه برخه جوړه | Hospital Dashboard summary او account announcements شته؛ patient portal، clinical event notifications، reports/analytics، audit او settings پاتې دي | اوسني counters او inbox خپل role/recipient scope ساتي؛ راتلونکي clinical counters verified links غواړي |
+| ۹ — یوه برخه جوړه | Dashboard، announcements، bounded reports/CSV او report/settings audit/contacts شته؛ patient portal، clinical notifications، عمومي security/module audit او policy settings پاتې دي | role/recipient/doctor scope، concurrent settings edits او audit failures ازمویل شوي؛ pharmacy/patient APIs خپل verified links غواړي |
 | ۱۰ | پاتې امنیت، migrations، permanent tests او بشپړ Postman اسناد | د Backend checklist بشپړ؛ وروسته Frontend |
 
 د `Doctor Management` لومړۍ برخه په موجود `models/Doctor.js`،
@@ -639,3 +641,11 @@ Migration کې explicit defaults او د unique index تر جوړولو مخکې
 Notification نوی collection دی: admin عمومي اداري پیغام یوه User حساب ته لېږي، recipient خپل inbox/detail لولي او readAt نښه کوي. د sender/requestId unique index تکراري send بندوي؛ لومړی readAt د concurrent retry پر مهال ساتل کېږي. اعلانونه د طبي معلوماتو بدیل نه دي؛ اتومات appointment/prescription events او email/SMS/push لا پاتې دي. بشپړ قراردادونه په `DASHBOARD_API.md` او `NOTIFICATION_API.md` کې دي.
 
 Focused suite `node --test controller/dashboardNotificationController.test.js`: ۲۷ بریالۍ، صفر ناکامې، جلا موقتي DB. پخواني controllers/auth نه دي بدل شوي او نور suites بیا نه دي چلول شوي. اوس د ۱۶ required modules له ډلې ۱۰ بنسټیز Backend APIs لري؛ شپږ modules لا نه دي پیل شوي، او په پخوانیو برخو کې signing، clinical provider، اړیکې او نور مستند gaps پاتې دي. Frontend لا نه دی پیل شوی.
+
+### د ۲۰۲۶-۱۱-۳۰ Reports او Audit/Settings
+
+نن دوه نور modules بنسټیز Backend APIs لري. Reports د appointments/startAt، prescriptions/createdAt او یوازې simulated SafetyCheck/checkedAt شمېرې د کابل په ۱–۹۰ ورځو کې راټولوي. Default موده ۳۰ ورځې ده. Admin مجاز عمومي counts، receptionist یوازې appointments او doctor خپل records ویني. JSON او bounded CSV یو شان scope لري؛ هر چمتو شوی response د report_viewed/report_exported event لري. Audit ناکامي راپور نه ورکوي. Historical safety attempts د current clinical safety یا unique prescriptions معنا نه لري. Inventory/pharmacy reports لا نه شته.
+
+HospitalSettings singleton عام hospital contacts او ثابت timezone ساتي. GET نه لیکي؛ لومړی PATCH default version 0 په version 1 بدلوي. Settings update او embedded before/after audit د هماغه سند یو atomic عملیات دی. Concurrent insert/edit یوازې یو winner لري. ګډ GET /audit-logs د AuditLog report events او settings.history د date/actor/action له filters سره یوځای paginate کوي. عمومي auth/clinical/security audit، archival او د نورو policy settings کارونه پاتې دي؛ اوسنی audit د هغو د بشپړېدو ادعا نه کوي. لارښودونه `REPORTS_API.md` او `ADMIN_SETTINGS_API.md` دي.
+
+Focused suite `node --test controller/reportsAdminController.test.js`: ۳۴ بریالۍ، صفر ناکامې، جلا موقتي DB؛ syntax checks هم تېر دي. نور suites بیا نه دي چلول شوي، ځکه shared auth او پخواني controllers/models نه دي بدل شوي. د ۱۶ required modules له ډلې ۱۲ اوس بنسټیز APIs لري؛ څلور (transmission، pharmacy processing، inventory، patient portal) لا نه دي پیل شوي. Signing، clinical knowledge، verified links او نور مستند gaps لا پاتې دي؛ Frontend نه دی پیل شوی.

@@ -1,0 +1,37 @@
+import mongoose from 'mongoose';
+
+export const auditActions = ['report_viewed', 'report_exported', 'hospital_settings_updated'];
+
+const changeSchema = new mongoose.Schema({
+  field: { type: String, enum: ['hospitalName', 'address', 'phone', 'email'], required: true },
+  before: { type: String, default: '' },
+  after: { type: String, default: '' },
+}, { _id: false });
+
+// یوازې محدود اداري ثبوت ساتو؛ request body، password او طبي متن نه نقلوو.
+export const auditEntrySchema = new mongoose.Schema({
+  actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
+  action: { type: String, enum: auditActions, required: true, immutable: true },
+  targetType: { type: String, enum: ['report', 'hospital_settings'], required: true, immutable: true },
+  targetId: { type: String, required: true, immutable: true },
+  at: { type: Date, default: Date.now, immutable: true },
+  outcome: { type: String, enum: ['success'], default: 'success', immutable: true },
+  reason: { type: String, maxlength: 500, default: '', immutable: true },
+  previousVersion: { type: Number, immutable: true },
+  version: { type: Number, immutable: true },
+  changes: { type: [changeSchema], default: undefined, immutable: true },
+  report: {
+    type: new mongoose.Schema({
+      type: { type: String, enum: ['appointments', 'prescriptions', 'safety-checks'], required: true },
+      from: { type: String, required: true },
+      to: { type: String, required: true },
+      scope: { type: String, enum: ['hospital_administration', 'own_doctor_records'], required: true },
+      format: { type: String, enum: ['json', 'csv'], required: true },
+    }, { _id: false }),
+    default: undefined, immutable: true,
+  },
+});
+
+auditEntrySchema.index({ at: -1, _id: -1 });
+auditEntrySchema.index({ actor: 1, at: -1 });
+export default mongoose.model('AuditLog', auditEntrySchema);

@@ -10,12 +10,12 @@
 
 `settings routes → protect/admin → validation → settings controller → HospitalSettings`
 
-`audit routes → protect/admin → validation → audit controller → AuditLog + settings.history + prescription.signature.audit`
+`audit routes → protect/admin → validation → audit controller → AuditLog + settings.history + prescription.signature.audit + pharmacy.history`
 
 - `models/HospitalSettings.js`: د یوه روغتون singleton سند، version او embedded history.
 - `models/AuditLog.js`: د report_viewed/report_exported events collection او د ګډ audit entry schema.
 - `controller/hospitalSettingsController.js`: public-safe read او د version په شرط سمون.
-- `controller/auditController.js`: د report، settings او academic signature audit ګډ لېست، ترتیب، filters او pagination.
+- `controller/auditController.js`: د report، settings، academic signature او pharmacy audit ګډ لېست، ترتیب، filters او pagination.
 - `middleware/hospitalSettingsValidation.js` او `reportValidation.js`: محدود input/query validation په validator.
 
 د تنظیماتو سمون او history په یوه atomic update کې دي. که دوه اډمینان
@@ -99,6 +99,13 @@ report، settings او academic signature د **ګډ** لېست له مخې ده.
 metadata دی؛ په Prescription.signature.audit کې له تایید سره atomic ساتل
 کېږي او له report/settings سره تر pagination مخکې یوځای کېږي. Clinical
 محتوا نه ښيي؛ [د لاسلیک لارښود](PRESCRIPTION_SIGNING_API.md) وګورئ.
+
+د ۲۰۲۶-۱۲-۰۱ pharmacy برخه هم ګډ audit ته نښلول شوې: `pharmacy_created`،
+`pharmacy_updated`، `pharmacy_approved`، `pharmacy_suspended`،
+`pharmacy_member_granted` او `pharmacy_member_revoked`. دا events د
+`Pharmacy.history` له atomic بدلونونو څخه راځي؛ memberUser/membershipId یوازې
+د غړیتوب محدود metadata دی. د [Pharmacy](PHARMACY_API.md) او
+[Membership](PHARMACY_MEMBERSHIP_API.md) لارښودونه وګورئ.
 from/to د event وخت محدودوي؛ د report دننه له ټاکل شوې مودې سره جلا معنا
 لري. Default د کابل وروستۍ ۳۰ ورځې او max ۹۰ ورځې دي.
 

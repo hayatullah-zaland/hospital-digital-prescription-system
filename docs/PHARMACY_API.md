@@ -5,13 +5,15 @@
 دا د transmission د جوړېدو بنسټ دی. `Pharmacy` د خیالي روغتون یا بهرني
 درملتون code، نوم، contact، approvalStatus، isActive او version ساتي.
 ټول records `mode: simulated` او notice لري؛ د پوهنتون خیالي ډیمو لپاره دي.
-نسخې لېږل، ترلاسه کول او dispensing په دې لومړي پړاو کې لا نشته.
+نسخې لېږل، ترلاسه کول او dispensing لا نشته. اوس غړیتوب هم جوړ شوی؛
+[د Membership لارښود](PHARMACY_MEMBERSHIP_API.md) د دویم پړاو بشپړ قرارداد لري.
 
 `pharmacyRoutes → protect/role → pharmacyValidation → pharmacyController → Pharmacy`
 
 اډمین ثبت، contact سمون، approve او suspend کوي. Doctor یوازې approved
-او active directory ګوري. نور roles ته په دې لومړي پړاو کې directory نه ورکول کېږي؛
-د pharmacist غړیتوب ورپسې برخه ده. دا APIs clinical ریکارډ نه خپروي.
+او active directory ګوري. Pharmacists یوازې د خپل active membership او
+مناسب type approved/active records ویني. Patient/receptionist ته directory
+نه ورکول کېږي. دا APIs clinical ریکارډ نه خپروي.
 
 ## Postman ترتیب
 
@@ -132,5 +134,6 @@ node --test controller/pharmacyController.test.js controller/reportsAdminControl
 صفر ناکامې**. Role/doctor scopes، session، input، partial edits، پښتو،
 duplicate code، concurrent saves، atomic failure او ګډ audit ازمویل شوي.
 Suite جلا موقتي MongoDB او خیالي معلومات کاروي؛ `.env` او عادي DB نه لولي.
-نوي folders یا dependencies نه دي جوړ شوي. Membership او transmission
-په دې لومړي commit کې نه دي شامل.
+نوي folders یا dependencies نه دي جوړ شوي. دا د لومړي registry commit پایله وه؛
+د دویم membership پړاو وروستۍ focused پایله ۷۷ بریالۍ، صفر ناکامې ده.
+Transmission لا راتلونکی کار دی.

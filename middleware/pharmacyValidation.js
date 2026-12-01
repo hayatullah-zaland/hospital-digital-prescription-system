@@ -18,6 +18,7 @@ export function validatePharmacyQuery(req, res, next) {
   if (!Number.isSafeInteger(skip)) return res.status(400).json({ message: 'Page is too large' });
   if (!validator.isLength(search.trim(), { max: 100 }) || /[\u0000-\u001f\u007f]/u.test(search)) return res.status(400).json({ message: 'Invalid pharmacy search' });
   if (type !== undefined && !['hospital', 'external'].includes(type)) return res.status(400).json({ message: 'Invalid pharmacy type' });
+  if ((req.user.role === 'hospital_pharmacist' && type === 'external') || (req.user.role === 'external_pharmacist' && type === 'hospital')) return res.status(403).json({ message: 'This pharmacy type is outside your pharmacist role' });
   if (approvalStatus !== undefined && !['pending', 'approved', 'suspended'].includes(approvalStatus)) return res.status(400).json({ message: 'Invalid approval status' });
   if (approvalStatus !== undefined && req.user.role !== 'hospital_admin') return res.status(403).json({ message: 'Approval status filtering is for administrators only' });
   req.pharmacyQuery = { page: pageNumber, limit: pageSize, skip, search: search.trim(), type, approvalStatus };

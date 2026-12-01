@@ -164,9 +164,14 @@ test('admin sees all states; doctors only see approved active records without au
   await request('GET', route(suspended), 'doctor', undefined, 404);
   await request('GET', route(approved), 'doctor');
   await request('GET', '/api/pharmacies?approvalStatus=pending', 'doctor', undefined, 403);
-  for (const role of ['receptionist', 'hospital_pharmacist', 'external_pharmacist', 'patient']) {
+  for (const role of ['receptionist', 'patient']) {
     await request('GET', '/api/pharmacies', role, undefined, 403);
     await request('GET', route(approved), role, undefined, 403);
+  }
+  for (const role of ['hospital_pharmacist', 'external_pharmacist']) {
+    const empty = await request('GET', '/api/pharmacies', role);
+    assert.equal(empty.pagination.total, 0);
+    await request('GET', route(approved), role, undefined, 404);
   }
 });
 
@@ -335,4 +340,300 @@ test('pharmacy records have no delete endpoint and database read failures return
   const failed = await request('GET', '/api/pharmacies', 'hospital_admin', undefined, 500);
   assert.equal(failed.pharmacies, undefined);
   assert.equal(JSON.stringify(failed).includes('private directory'), false);
+});
+
+function memberRoute(pharmacy) { return route(pharmacy) + '/memberships'; }
+async function grantMember(pharmacy, account = 'hospital_pharmacist') {
+  return request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(pharmacy.version), userId: users[account].id }, 201);
+}
+
+test('admin grants typed membership with server-owned actors, version and atomic audit', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const result = await grantMember(pharmacy);
+  assert.equal(result.pharmacy.version, 2);
+  assert.equal(result.membership.user, users.hospital_pharmacist.id);
+  assert.equal(result.membership.role, 'hospital_pharmacist');
+  assert.equal(result.membership.isActive, true);
+  assert.equal(result.membership.grantedBy, users.hospital_admin.id);
+  assert.equal(result.membership.revokedAt, null);
+  assert.equal(result.pharmacy.memberships, undefined);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  assert.equal(stored.memberships.length, 1);
+  assert.equal(stored.history.length, 3);
+  const event = stored.history[2];
+  assert.equal(event.action, 'pharmacy_member_granted');
+  assert.equal(event.previousVersion, 1);
+  assert.equal(event.version, 2);
+  assert.equal(String(event.memberUser), users.hospital_pharmacist.id);
+  assert.equal(String(event.membershipId), result.membership._id);
+  assert.deepEqual(event.changes[0], { field: 'membershipStatus', before: 'absent', after: 'active' });
+});
+
+test('pharmacists see only their approved active pharmacy and matching type, without membership rosters', async () => {
+  const hospital = await approve(await createPharmacy('DEMO-HOSPITAL'));
+  const external = await approve(await createPharmacy('DEMO-EXTERNAL', 'external'));
+  const unrelated = await approve(await createPharmacy('DEMO-UNRELATED'));
+  await grantMember(hospital);
+  await grantMember(external, 'external_pharmacist');
+  for (const [account, own, foreign] of [['hospital_pharmacist', hospital, external], ['external_pharmacist', external, hospital]]) {
+    const list = await request('GET', '/api/pharmacies', account);
+    assert.equal(list.pagination.total, 1);
+    assert.equal(list.pharmacies[0]._id, own._id);
+    const detail = await request('GET', route(own), account);
+    assert.equal(detail.pharmacy.memberships, undefined);
+    assert.equal(detail.pharmacy.history, undefined);
+    await request('GET', route(foreign), account, undefined, 404);
+    await request('GET', route(unrelated), account, undefined, 404);
+  }
+  await request('GET', '/api/pharmacies?type=external', 'hospital_pharmacist', undefined, 403);
+  await request('GET', '/api/pharmacies?type=hospital', 'external_pharmacist', undefined, 403);
+  await request('GET', '/api/pharmacies?approvalStatus=pending', 'hospital_pharmacist', undefined, 403);
+  const absent = await request('GET', '/api/pharmacies', 'otherHospitalPharmacist');
+  assert.equal(absent.pagination.total, 0);
+  const doctor = await request('GET', '/api/pharmacies', 'doctor');
+  assert.equal(doctor.pagination.total, 3);
+});
+
+test('revocation denies the existing bearer token immediately and regrant preserves the membership ID and history', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const granted = await grantMember(pharmacy);
+  await request('GET', route(pharmacy), 'hospital_pharmacist');
+  const revoked = await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'otherAdmin', change(2));
+  assert.equal(revoked.pharmacy.version, 3);
+  assert.equal(revoked.membership.isActive, false);
+  assert.equal(revoked.membership.revokedBy, users.otherAdmin.id);
+  assert.ok(revoked.membership.revokedAt);
+  await request('GET', route(pharmacy), 'hospital_pharmacist', undefined, 404);
+  assert.equal((await request('GET', '/api/pharmacies', 'hospital_pharmacist')).pagination.total, 0);
+  await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'hospital_admin', change(3), 409);
+  const regranted = await grantMember(revoked.pharmacy);
+  assert.equal(regranted.membership._id, granted.membership._id);
+  assert.equal(regranted.membership.revokedAt, null);
+  assert.equal(regranted.pharmacy.version, 4);
+  await request('GET', route(pharmacy), 'hospital_pharmacist');
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  assert.equal(stored.memberships.length, 1);
+  assert.equal(stored.history.length, 5);
+  assert.equal(stored.history[3].action, 'pharmacy_member_revoked');
+  assert.equal(String(stored.history[3].actor), users.otherAdmin.id);
+  assert.equal(stored.history[4].changes[0].before, 'revoked');
+});
+
+test('suspension gates all memberships and revocation is still possible while the pharmacy is suspended', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const granted = await grantMember(pharmacy);
+  const suspended = (await request('POST', route(pharmacy) + '/suspend', 'hospital_admin', change(2))).pharmacy;
+  await request('GET', route(pharmacy), 'hospital_pharmacist', undefined, 404);
+  await request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(3), userId: users.otherHospitalPharmacist.id }, 409);
+  const approved = await approve(suspended);
+  await request('GET', route(pharmacy), 'hospital_pharmacist');
+  const suspendedAgain = (await request('POST', route(pharmacy) + '/suspend', 'hospital_admin', change(approved.version))).pharmacy;
+  const revoked = await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'hospital_admin', change(suspendedAgain.version));
+  await approve(revoked.pharmacy);
+  await request('GET', route(pharmacy), 'hospital_pharmacist', undefined, 404);
+  const roster = await request('GET', memberRoute(pharmacy));
+  assert.equal(roster.memberships[0].isActive, false);
+});
+
+test('grants require an approved pharmacy, existing pharmacist and matching current role', async () => {
+  const pending = await createPharmacy();
+  await request('POST', memberRoute(pending), 'hospital_admin', { ...change(), userId: users.hospital_pharmacist.id }, 409);
+  const hospital = await approve(pending);
+  const external = await approve(await createPharmacy('DEMO-EXTERNAL', 'external'));
+  for (const account of ['hospital_admin', 'doctor', 'patient', 'receptionist', 'external_pharmacist']) {
+    await request('POST', memberRoute(hospital), 'hospital_admin', { ...change(1), userId: users[account].id }, 400);
+  }
+  await request('POST', memberRoute(external), 'hospital_admin', { ...change(1), userId: users.hospital_pharmacist.id }, 400);
+  await request('POST', memberRoute(hospital), 'hospital_admin', { ...change(1), userId: new mongoose.Types.ObjectId().toString() }, 404);
+  await request('POST', '/api/pharmacies/' + new mongoose.Types.ObjectId() + '/memberships', 'hospital_admin', { ...change(), userId: users.hospital_pharmacist.id }, 404);
+  const stored = await Pharmacy.findById(hospital._id).select('+memberships +history').lean();
+  assert.equal(stored.memberships.length, 0);
+  assert.equal(stored.history.length, 2);
+});
+
+for (const role of ['receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist', 'patient']) {
+  test(role + ' cannot list, grant or revoke memberships, including self-grants', async () => {
+    const pharmacy = await approve(await createPharmacy());
+    const granted = await grantMember(pharmacy);
+    await request('GET', memberRoute(pharmacy), role, undefined, 403);
+    await request('POST', memberRoute(pharmacy), role, { ...change(2), userId: users[role].id }, 403);
+    await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', role, change(2), 403);
+  });
+}
+
+test('membership input rejects forged actors, roles, state, injection and malformed identifiers', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const body = { ...change(1), userId: users.hospital_pharmacist.id };
+  for (const invalid of [undefined, null, [], {}, { ...body, userId: 'bad' }, { ...body, userId: { $ne: null } }, { ...body, version: '1' }, { ...body, version: -1 }, { ...body, version: Number.MAX_SAFE_INTEGER }, { ...body, reason: '' }, { ...body, reason: '<script>' }, { ...body, reason: 'x'.repeat(501) }]) {
+    await request('POST', memberRoute(pharmacy), 'hospital_admin', invalid, 400);
+  }
+  for (const field of ['role', 'user', 'isActive', 'approvedBy', 'grantedBy', 'grantedAt', 'revokedBy', 'mode', 'history', 'membershipId']) {
+    await request('POST', memberRoute(pharmacy), 'hospital_admin', { ...body, [field]: 'forged' }, 400);
+  }
+  const granted = await grantMember(pharmacy);
+  await request('POST', memberRoute(pharmacy) + '/bad/revoke', 'hospital_admin', change(2), 400);
+  await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'hospital_admin', { ...change(2), userId: users.otherHospitalPharmacist.id }, 400);
+  await request('POST', memberRoute(pharmacy) + '?userId=forged', 'hospital_admin', body, 400);
+  for (const query of ['active=other', 'limit=51', 'page=0', 'page=9007199254740991&limit=50', 'userId=forged', 'active[x]=true', 'limit=1&limit=2']) {
+    await request('GET', memberRoute(pharmacy) + '?' + query, 'hospital_admin', undefined, 400);
+  }
+});
+
+test('admin membership listing is paginated, includes revoked history and never populates account secrets', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const first = await grantMember(pharmacy);
+  const second = await grantMember(first.pharmacy, 'otherHospitalPharmacist');
+  await request('POST', memberRoute(pharmacy) + '/' + first.membership._id + '/revoke', 'hospital_admin', change(second.pharmacy.version));
+  const page = await request('GET', memberRoute(pharmacy) + '?page=1&limit=1');
+  assert.equal(page.pagination.total, 2);
+  assert.equal(page.pagination.totalPages, 2);
+  assert.equal(page.memberships.length, 1);
+  const next = await request('GET', memberRoute(pharmacy) + '?page=2&limit=1');
+  assert.notEqual(page.memberships[0]._id, next.memberships[0]._id);
+  const active = await request('GET', memberRoute(pharmacy) + '?active=true');
+  const revoked = await request('GET', memberRoute(pharmacy) + '?active=false');
+  assert.equal(active.memberships[0]._id, second.membership._id);
+  assert.equal(revoked.memberships[0]._id, first.membership._id);
+  assert.equal(page.version, 4);
+  assert.equal(JSON.stringify(page).includes(password), false);
+  assert.equal(JSON.stringify(page).includes(users.hospital_pharmacist.email), false);
+});
+
+test('duplicate or stale grants and foreign pharmacy membership IDs leave stored history unchanged', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const granted = await grantMember(pharmacy);
+  await request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(2), userId: users.hospital_pharmacist.id }, 409);
+  await request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(1), userId: users.otherHospitalPharmacist.id }, 409);
+  await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'hospital_admin', change(1), 409);
+  const other = await approve(await createPharmacy('DEMO-OTHER'));
+  await request('POST', memberRoute(other) + '/' + granted.membership._id + '/revoke', 'hospital_admin', change(1), 404);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  assert.equal(stored.version, 2);
+  assert.equal(stored.history.length, 3);
+});
+
+test('concurrent grants for the same user save one membership and one grant audit', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const body = { ...change(1), userId: users.hospital_pharmacist.id };
+  const results = await Promise.all([
+    request('POST', memberRoute(pharmacy), 'hospital_admin', body, null),
+    request('POST', memberRoute(pharmacy), 'otherAdmin', body, null),
+  ]);
+  assert.deepEqual(results.map(item => item.httpStatus).sort(), [201, 409]);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  assert.equal(stored.version, 2);
+  assert.equal(stored.memberships.length, 1);
+  assert.equal(stored.history.length, 3);
+});
+
+test('competing grants for different users can be retried without losing the first member', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const accounts = ['hospital_pharmacist', 'otherHospitalPharmacist'];
+  const results = await Promise.all(accounts.map(account => request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(1), userId: users[account].id }, null)));
+  assert.deepEqual(results.map(item => item.httpStatus).sort(), [201, 409]);
+  const loser = accounts[results.findIndex(item => item.httpStatus === 409)];
+  await grantMember({ ...pharmacy, version: 2 }, loser);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  assert.equal(stored.memberships.length, 2);
+  assert.equal(stored.history.length, 4);
+});
+
+test('concurrent membership grant and suspension use the same pharmacy concurrency guard', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const results = await Promise.all([
+    request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(1), userId: users.hospital_pharmacist.id }, null),
+    request('POST', route(pharmacy) + '/suspend', 'otherAdmin', change(1), null),
+  ]);
+  assert.equal(results.filter(item => item.httpStatus === 409).length, 1);
+  assert.equal(results.filter(item => item.httpStatus === 200 || item.httpStatus === 201).length, 1);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  assert.equal(stored.version, 2);
+  assert.equal(stored.history.length, 3);
+  if (stored.approvalStatus === 'suspended') {
+    assert.equal(stored.memberships.length, 0);
+    await request('GET', route(pharmacy), 'hospital_pharmacist', undefined, 404);
+  } else assert.equal(stored.memberships.length, 1);
+});
+
+test('failed membership saves do not partially grant permissions or append audit', async context => {
+  const pharmacy = await approve(await createPharmacy());
+  const before = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  context.mock.method(Pharmacy.prototype, 'save', () => { throw new Error('private membership failure'); });
+  const failed = await request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(1), userId: users.hospital_pharmacist.id }, 500);
+  assert.equal(JSON.stringify(failed).includes('private membership'), false);
+  assert.deepEqual(await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean(), before);
+  await request('GET', route(pharmacy), 'hospital_pharmacist', undefined, 404);
+});
+
+test('failed revocation saves preserve the active membership and previous audit', async context => {
+  const pharmacy = await approve(await createPharmacy());
+  const granted = await grantMember(pharmacy);
+  const before = await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean();
+  context.mock.method(Pharmacy.prototype, 'save', () => { throw new Error('private revocation failure'); });
+  await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'hospital_admin', change(2), 500);
+  assert.deepEqual(await Pharmacy.findById(pharmacy._id).select('+memberships +history').lean(), before);
+  await request('GET', route(pharmacy), 'hospital_pharmacist');
+});
+
+test('a changed current account role cannot reuse a hospital membership through the old token', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  await grantMember(pharmacy);
+  await User.updateOne({ _id: users.hospital_pharmacist._id }, { $set: { role: 'external_pharmacist' } });
+  try {
+    assert.equal((await request('GET', '/api/pharmacies', 'hospital_pharmacist')).pagination.total, 0);
+    await request('GET', route(pharmacy), 'hospital_pharmacist', undefined, 404);
+  } finally {
+    await User.updateOne({ _id: users.hospital_pharmacist._id }, { $set: { role: 'hospital_pharmacist' } });
+  }
+});
+
+test('the member cap counts distinct accounts including revoked members but still permits regrant', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const stored = await Pharmacy.findById(pharmacy._id).select('+memberships');
+  for (let index = 0; index < 50; index++) {
+    let user = new mongoose.Types.ObjectId();
+    if (index === 0) user = users.hospital_pharmacist._id;
+    stored.memberships.push({ user, role: 'hospital_pharmacist', grantedBy: users.hospital_admin._id, isActive: false });
+  }
+  await stored.save();
+  await request('POST', memberRoute(pharmacy), 'hospital_admin', { ...change(1), userId: users.otherHospitalPharmacist.id }, 409);
+  const regranted = await grantMember(pharmacy);
+  assert.equal(regranted.pharmacy.version, 2);
+  assert.equal((await Pharmacy.findById(pharmacy._id).select('+memberships')).memberships.length, 50);
+});
+
+test('older registry documents without a memberships array read as empty and accept the first grant', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  await Pharmacy.collection.updateOne({ _id: new mongoose.Types.ObjectId(pharmacy._id) }, { $unset: { memberships: '' } });
+  const empty = await request('GET', memberRoute(pharmacy));
+  assert.equal(empty.pagination.total, 0);
+  await grantMember(pharmacy);
+  await request('GET', route(pharmacy), 'hospital_pharmacist');
+});
+
+test('membership audit filters identify the server-owned member and never include credentials', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const granted = await grantMember(pharmacy);
+  await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', 'otherAdmin', change(2));
+  const audit = await request('GET', '/api/audit-logs?action=pharmacy_member_revoked&actorId=' + users.otherAdmin.id);
+  assert.equal(audit.pagination.total, 1);
+  assert.equal(audit.logs[0].memberUser, users.hospital_pharmacist.id);
+  assert.equal(audit.logs[0].membershipId, granted.membership._id);
+  assert.equal(audit.logs[0].targetId, pharmacy._id);
+  assert.equal(audit.logs[0].mode, 'simulated');
+  assert.equal(JSON.stringify(audit).includes(password), false);
+  assert.equal(JSON.stringify(audit).includes(users.hospital_pharmacist.email), false);
+});
+
+test('membership operations reject missing, invalid, expired and revoked sessions', async () => {
+  const pharmacy = await approve(await createPharmacy());
+  const granted = await grantMember(pharmacy);
+  const login = await request('POST', '/api/auth/signin', null, { email: users.hospital_admin.email, password });
+  const expired = jwt.sign({ id: users.hospital_admin.id, sid: jwt.decode(login.token).sid }, process.env.JWT_SECRET, { expiresIn: -1 });
+  await request('POST', '/api/auth/logout', login.token);
+  for (const account of [null, 'bad-token', expired, login.token]) {
+    await request('GET', memberRoute(pharmacy), account, undefined, 401);
+    await request('POST', memberRoute(pharmacy), account, { ...change(2), userId: users.otherHospitalPharmacist.id }, 401);
+    await request('POST', memberRoute(pharmacy) + '/' + granted.membership._id + '/revoke', account, change(2), 401);
+  }
 });

@@ -18,10 +18,12 @@ export function pharmacyError(res, error) {
 }
 
 // دا کوچنی ګډ ګام د هر اداري سمون لپاره version او audit یوځای زیاتوي.
-export function recordPharmacyChange(pharmacy, actor, action, reason, changes) {
-  pharmacy.history.push({ actor, action, targetType: 'pharmacy', targetId: String(pharmacy._id),
+export function recordPharmacyChange(pharmacy, actor, action, reason, changes, membership) {
+  const event = { actor, action, targetType: 'pharmacy', targetId: String(pharmacy._id),
     at: new Date(), reason, previousVersion: pharmacy.version, version: pharmacy.version + 1,
-    mode: 'simulated', changes });
+    mode: 'simulated', changes };
+  if (membership) { event.memberUser = membership.user; event.membershipId = membership._id; }
+  pharmacy.history.push(event);
   pharmacy.version += 1;
   pharmacy.updatedBy = actor;
 }
@@ -31,6 +33,12 @@ function pharmacyReadFilter(req) {
   if (req.user.role !== 'hospital_admin') {
     filter.approvalStatus = 'approved';
     filter.isActive = true;
+  }
+  // Role یوازې بسنه نه کوي؛ فعال غړیتوب او د pharmacy مناسب ډول هم غواړي.
+  if (req.user.role === 'hospital_pharmacist' || req.user.role === 'external_pharmacist') {
+    filter.type = 'hospital';
+    if (req.user.role === 'external_pharmacist') filter.type = 'external';
+    filter.memberships = { $elemMatch: { user: req.user._id, role: req.user.role, isActive: true } };
   }
   return filter;
 }

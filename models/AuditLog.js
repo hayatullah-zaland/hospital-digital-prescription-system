@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
 
 export const auditActions = ['report_viewed', 'report_exported', 'hospital_settings_updated', 'prescription_signed',
-  'pharmacy_created', 'pharmacy_updated', 'pharmacy_approved', 'pharmacy_suspended'];
+  'pharmacy_created', 'pharmacy_updated', 'pharmacy_approved', 'pharmacy_suspended',
+  'pharmacy_member_granted', 'pharmacy_member_revoked'];
 
 const changeSchema = new mongoose.Schema({
-  field: { type: String, enum: ['hospitalName', 'name', 'address', 'phone', 'email', 'approvalStatus', 'isActive'], required: true },
+  field: { type: String, enum: ['hospitalName', 'name', 'address', 'phone', 'email', 'approvalStatus', 'isActive', 'membershipStatus'], required: true },
   before: { type: String, default: '' },
   after: { type: String, default: '' },
 }, { _id: false });
@@ -22,6 +23,8 @@ export const auditEntrySchema = new mongoose.Schema({
   version: { type: Number, immutable: true },
   revision: { type: Number, immutable: true },
   mode: { type: String, enum: ['simulated'], immutable: true },
+  memberUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', immutable: true },
+  membershipId: { type: mongoose.Schema.Types.ObjectId, immutable: true },
   changes: { type: [changeSchema], default: undefined, immutable: true },
   report: {
     type: new mongoose.Schema({

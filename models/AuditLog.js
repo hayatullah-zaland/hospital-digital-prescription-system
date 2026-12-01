@@ -2,7 +2,9 @@ import mongoose from 'mongoose';
 
 export const auditActions = ['report_viewed', 'report_exported', 'hospital_settings_updated', 'prescription_signed',
   'pharmacy_created', 'pharmacy_updated', 'pharmacy_approved', 'pharmacy_suspended',
-  'pharmacy_member_granted', 'pharmacy_member_revoked'];
+  'pharmacy_member_granted', 'pharmacy_member_revoked', 'prescription_transmitted', 'prescription_cancelled',
+  'transmission_received', 'transmission_accepted', 'transmission_rejected', 'prescription_dispensed',
+  'inventory_received', 'inventory_adjusted', 'patient_linked', 'patient_unlinked'];
 
 const changeSchema = new mongoose.Schema({
   field: { type: String, enum: ['hospitalName', 'name', 'address', 'phone', 'email', 'approvalStatus', 'isActive', 'membershipStatus'], required: true },
@@ -14,7 +16,7 @@ const changeSchema = new mongoose.Schema({
 export const auditEntrySchema = new mongoose.Schema({
   actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
   action: { type: String, enum: auditActions, required: true, immutable: true },
-  targetType: { type: String, enum: ['report', 'hospital_settings', 'prescription', 'pharmacy'], required: true, immutable: true },
+  targetType: { type: String, enum: ['report', 'hospital_settings', 'prescription', 'pharmacy', 'transmission', 'inventory_batch', 'patient'], required: true, immutable: true },
   targetId: { type: String, required: true, immutable: true },
   at: { type: Date, default: Date.now, immutable: true },
   outcome: { type: String, enum: ['success'], default: 'success', immutable: true },

@@ -26,8 +26,8 @@
 | Notifications | د admin اداري announcement، recipient-only inbox/detail، pagination/read filter، atomic mark-read او send retry protection | د ملاقات/نسخې اتومات events، clinical references، email/SMS/push پاتې دي |
 | Reports and Analytics | د ملاقاتونو، نسخو او historical simulated checks bounded JSON/CSV، ورځ/حالت او report access audit | pharmacy/inventory metrics، patient reports او نور پرمختللي تحلیلونه پاتې دي |
 | Audit Logs and Settings | public contacts، version-safe PATCH/history او د report/settings/academic-signature/pharmacy ګډ admin audit list | د ټولو پخوانیو modules عمومي/security audit، settings policies او archival پاتې دي |
-| Pharmacy registry | simulated hospital/external ثبت، admin contacts/approval، version-safe grant/revoke، relationship directory او atomic history | اصلي transmission، receipt او dispensing لا نه دي جوړ شوي |
-| نور required modules | transmission، pharmacy processing، inventory او patient portal لا نه دي جوړ شوي | لاندې Roadmap ته مراجعه وکړئ |
+| Pharmacy registry / transmission | registry، memberships، signed quantity plan، unique destination، send/receipt/accept/reject او traceable cancellation | dispensing، inventory او portal لاندې پړاوونه دي |
+| نور required modules | transmission او pharmacy receipt APIs پیل شول | inventory او patient portal لا نه دي جوړ شوي؛ processing لا dispensing غواړي |
 
 فرض: لومړۍ نسخه د یوه روغتون ده او څو داخلي/تایید شوي بهرني درملتونونه
 لري. بشپړ multi-hospital tenancy اوس په ساحه کې نشته. Timestamps په UTC

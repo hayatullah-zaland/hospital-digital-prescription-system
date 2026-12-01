@@ -5,6 +5,7 @@ import Doctor from '../models/Doctor.js';
 import Patient from '../models/Patient.js';
 import Appointment from '../models/Appointment.js';
 import Prescription from '../models/Prescription.js';
+import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
 import SafetyCheck, { safetyAlgorithmVersion } from '../models/SafetyCheck.js';
 import { catalogSource } from '../models/Ingredient.js';
 import { hashSafetyValue, prescriptionSafetyContent, loadPrescriptionSafetyData, hasCurrentMedicineSnapshots } from './prescriptionSafetyData.js';
@@ -45,6 +46,15 @@ export async function signPrescription(req, res) {
       doctorSnapshot: { id: String(user._id), profileId: String(doctor._id), name: user.name, registrationNumber: doctor.registrationNumber, specialization: doctor.specialization, department: doctor.department },
       safetyEvidence: { id: String(check._id), revision: check.revision, contentHash: check.contentHash, inputHash: check.inputHash, algorithmVersion: check.algorithmVersion, mode: check.mode, source: check.source, sourceVersion: check.sourceVersion, status: check.status, coverageComplete: check.coverageComplete, checkedAt: check.checkedAt.toISOString() },
     };
+    if (req.body.dispensePlan !== undefined) {
+      if (req.body.dispensePlan.length !== prescription.medicines.length) return res.status(400).json({ message: 'Provide dispensing quantities for every prescribed medicine in order' });
+      payload.dispensePlan = [];
+      for (let index = 0; index < prescription.medicines.length; index++) {
+        const line = req.body.dispensePlan[index];
+        if (line.medicineId.toLowerCase() !== String(prescription.medicines[index].medicine)) return res.status(400).json({ message: 'dispensePlan must match the prescribed medicine order' });
+        payload.dispensePlan.push({ medicine: line.medicineId.toLowerCase(), quantity: line.quantity });
+      }
+    }
     const signature = {
       algorithm: 'HMAC-SHA256', keyId: signatureKeyId, value: attestPrescription(payload, key), payload,
       audit: { _id: new mongoose.Types.ObjectId(), actor: req.user._id, action: 'prescription_signed', targetType: 'prescription', targetId: String(prescription._id), at: signedAt, revision: prescription.revision, mode: 'simulated', reason: 'Explicit academic simulation approval; no clinical authorization' },
@@ -74,7 +84,8 @@ export async function getPrescriptionSignature(req, res) {
     const verification = { integrity, mode: 'simulated', notice: signatureNotice, usableForClinicalCare: false };
     if (integrity === 'unavailable') return res.status(503).json({ verification, message: 'The original signing key is unavailable' });
     if (integrity !== 'valid') return res.status(409).json({ verification, message: 'Prescription integrity verification failed' });
-    res.json({ verification, signature: prescription.signature });
+    const cancellation = await PrescriptionCancellation.findOne({ prescription: prescription._id }).lean();
+    res.json({ verification, signature: prescription.signature, cancellation });
   } catch (error) {
     res.status(500).json({ message: 'Unable to verify the prescription. Please try again' });
   }

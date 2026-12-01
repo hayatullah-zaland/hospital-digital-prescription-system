@@ -8,6 +8,8 @@ import { validatePrescriptionSafety } from '../middleware/prescriptionSafetyVali
 import { createPrescriptionSafetyCheck, getPrescriptionSafetyCheck } from '../controller/prescriptionSafetyController.js';
 import { validatePrescriptionSigning, signatureAttemptLimiter } from '../middleware/prescriptionSigningValidation.js';
 import { signPrescription, getPrescriptionSignature } from '../controller/prescriptionSigningController.js';
+import { sendPrescription, cancelPrescription } from '../controller/transmissionController.js';
+import { workflowId, workflowBody } from '../middleware/workflowValidation.js';
 
 const router = express.Router();
 
@@ -18,6 +20,8 @@ router.use((req, res, next) => {
 router.use(protect);
 
 router.post('/', allowRoles('doctor'), createPrescription);
+router.post('/:id/transmissions', allowRoles('doctor'), requireActiveMedicalDoctor, workflowId, workflowBody(['pharmacyId', 'requestId'], ['pharmacyId', 'requestId']), sendPrescription);
+router.post('/:id/cancel', allowRoles('doctor'), requireActiveMedicalDoctor, workflowId, workflowBody(['requestId', 'reason'], ['requestId', 'reason']), cancelPrescription);
 router.post('/drafts', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionDraft, createPrescriptionDraft);
 router.post('/:id/sign', allowRoles('doctor'), requireActiveMedicalDoctor, validatePrescriptionSigning, signatureAttemptLimiter, signPrescription);
 router.get('/:id/signature', allowRoles('hospital_admin', 'doctor'), validatePrescriptionSigning, getPrescriptionSignature);

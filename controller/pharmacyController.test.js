@@ -1,0 +1,338 @@
+import assert from 'node:assert/strict';
+import { before, beforeEach, after, test } from 'node:test';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { once } from 'node:events';
+import express from 'express';
+import mongoose from 'mongoose';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
+import AuthSession from '../models/AuthSession.js';
+import Pharmacy from '../models/Pharmacy.js';
+import AuditLog from '../models/AuditLog.js';
+import HospitalSettings from '../models/HospitalSettings.js';
+import authRoutes from '../routes/authRoutes.js';
+import pharmacyRoutes from '../routes/pharmacyRoutes.js';
+import auditRoutes from '../routes/auditRoutes.js';
+import { handleJsonErrors } from '../middleware/jsonErrorHandler.js';
+
+// هر suite خپل موقتي DB لري؛ .env او د کاروونکي عادي DB نه لولي.
+const previousSecret = process.env.JWT_SECRET;
+const users = {};
+const tokens = {};
+const password = 'ExamplePassphrase123!';
+let databaseDirectory;
+let mongoProcess;
+let server;
+let baseUrl;
+
+async function request(method, route, account = 'hospital_admin', body, expected = 200) {
+  const headers = {};
+  if (account) headers.Authorization = 'Bearer ' + (tokens[account] || account);
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch(baseUrl + route, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await response.json();
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  if (expected !== null) assert.equal(response.status, expected, method + ' ' + route + ': ' + JSON.stringify(data));
+  return { httpStatus: response.status, ...data };
+}
+
+function details(code = 'DEMO-PHARM-A', type = 'hospital') {
+  return { code, name: ' Fictional Teaching Pharmacy ', type, address: ' Fictional Street ',
+    phone: ' +93 700 000 001 ', email: ' pharmacy@example.test ', reason: ' Register fictional academic pharmacy ' };
+}
+function change(version = 0) { return { version, reason: 'Fictional administrator review' }; }
+function route(pharmacy) { return '/api/pharmacies/' + pharmacy._id; }
+async function createPharmacy(code, type) {
+  return (await request('POST', '/api/pharmacies', 'hospital_admin', details(code, type), 201)).pharmacy;
+}
+async function approve(pharmacy) {
+  return (await request('POST', route(pharmacy) + '/approve', 'hospital_admin', change(pharmacy.version))).pharmacy;
+}
+
+before(async () => {
+  process.env.JWT_SECRET = 'pharmacy-tests-only-secret';
+  databaseDirectory = await mkdtemp(path.join(tmpdir(), 'pharmacy-tests-'));
+  const probe = net.createServer();
+  probe.listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  mongoProcess = spawn(process.env.MONGOD_BINARY || 'mongod', ['--dbpath', databaseDirectory, '--bind_ip', '127.0.0.1', '--port', String(port), '--quiet', '--logpath', path.join(databaseDirectory, 'mongod.log')], { windowsHide: true, stdio: 'ignore' });
+  await once(mongoProcess, 'spawn');
+  await mongoose.connect(`mongodb://127.0.0.1:${port}/pharmacy_tests`, { serverSelectionTimeoutMS: 15000 });
+  await Promise.all([User.init(), AuthSession.init(), Pharmacy.init(), AuditLog.init(), HospitalSettings.init()]);
+  const app = express();
+  app.use(express.json());
+  app.use(handleJsonErrors);
+  app.use('/api/auth', authRoutes);
+  app.use('/api/pharmacies', pharmacyRoutes);
+  app.use('/api/audit-logs', auditRoutes);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const hash = await bcrypt.hash(password, 4);
+  for (const key of [...User.schema.path('role').enumValues, 'otherAdmin', 'otherHospitalPharmacist']) {
+    let role = key;
+    if (key === 'otherAdmin') role = 'hospital_admin';
+    if (key === 'otherHospitalPharmacist') role = 'hospital_pharmacist';
+    users[key] = await User.create({ name: 'Fictional ' + key, email: key + '@example.test', password: hash, role });
+    tokens[key] = (await request('POST', '/api/auth/signin', null, { email: users[key].email, password })).token;
+  }
+}, { timeout: 30000 });
+
+beforeEach(async () => {
+  await Pharmacy.deleteMany({});
+  await AuditLog.deleteMany({});
+  await HospitalSettings.deleteMany({});
+});
+
+after(async () => {
+  if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+  await mongoose.disconnect();
+  if (mongoProcess?.pid && mongoProcess.exitCode === null) {
+    const stopped = once(mongoProcess, 'exit');
+    mongoProcess.kill();
+    await stopped;
+  }
+  if (databaseDirectory) {
+    assert.equal(path.dirname(path.resolve(databaseDirectory)), path.resolve(tmpdir()));
+    assert.ok(path.basename(databaseDirectory).startsWith('pharmacy-tests-'));
+    await rm(databaseDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+  if (previousSecret === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = previousSecret;
+});
+
+test('registration normalizes contacts and atomically stores a pending simulated pharmacy and creation audit', async () => {
+  const pharmacy = await createPharmacy(' demo-pharm-a ');
+  assert.equal(pharmacy.code, 'DEMO-PHARM-A');
+  assert.equal(pharmacy.name, 'Fictional Teaching Pharmacy');
+  assert.equal(pharmacy.phone, '+93 700 000 001');
+  assert.equal(pharmacy.email, 'pharmacy@example.test');
+  assert.equal(pharmacy.approvalStatus, 'pending');
+  assert.equal(pharmacy.isActive, false);
+  assert.equal(pharmacy.version, 0);
+  assert.equal(pharmacy.mode, 'simulated');
+  assert.match(pharmacy.notice, /Unsuitable for actual patient care/);
+  assert.equal(pharmacy.history, undefined);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+history').lean();
+  assert.equal(stored.history.length, 1);
+  assert.equal(stored.history[0].action, 'pharmacy_created');
+  assert.equal(String(stored.history[0].actor), users.hospital_admin.id);
+  assert.equal(stored.history[0].version, 0);
+  assert.equal(stored.history[0].reason, details().reason.trim());
+  assert.equal(await AuditLog.countDocuments(), 0);
+});
+
+test('external pharmacies also begin pending and duplicate codes remain reserved after suspension', async () => {
+  const pharmacy = await createPharmacy('DEMO-EXTERNAL', 'external');
+  assert.equal(pharmacy.approvalStatus, 'pending');
+  const approved = await approve(pharmacy);
+  await request('POST', route(pharmacy) + '/suspend', 'hospital_admin', change(approved.version));
+  await request('POST', '/api/pharmacies', 'hospital_admin', details('demo-external'), 409);
+  assert.equal(await Pharmacy.countDocuments(), 1);
+});
+
+for (const role of ['receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist', 'patient']) {
+  test(role + ' cannot register, edit, approve or suspend pharmacies', async () => {
+    const pharmacy = await createPharmacy();
+    await request('POST', '/api/pharmacies', role, details('DEMO-OTHER'), 403);
+    await request('PATCH', route(pharmacy), role, { ...change(), name: 'Forbidden change' }, 403);
+    await request('POST', route(pharmacy) + '/approve', role, change(), 403);
+    await request('POST', route(pharmacy) + '/suspend', role, change(), 403);
+  });
+}
+
+test('admin sees all states; doctors only see approved active records without audit metadata', async () => {
+  const pending = await createPharmacy('DEMO-PENDING');
+  const approved = await approve(await createPharmacy('DEMO-APPROVED'));
+  const suspended = await approve(await createPharmacy('DEMO-SUSPENDED'));
+  await request('POST', route(suspended) + '/suspend', 'hospital_admin', change(suspended.version));
+  const admin = await request('GET', '/api/pharmacies');
+  assert.equal(admin.pagination.total, 3);
+  const doctor = await request('GET', '/api/pharmacies', 'doctor');
+  assert.equal(doctor.pagination.total, 1);
+  assert.equal(doctor.pharmacies[0]._id, approved._id);
+  assert.equal(doctor.pharmacies[0].history, undefined);
+  assert.equal(doctor.pharmacies[0].createdBy, undefined);
+  await request('GET', route(pending), 'doctor', undefined, 404);
+  await request('GET', route(suspended), 'doctor', undefined, 404);
+  await request('GET', route(approved), 'doctor');
+  await request('GET', '/api/pharmacies?approvalStatus=pending', 'doctor', undefined, 403);
+  for (const role of ['receptionist', 'hospital_pharmacist', 'external_pharmacist', 'patient']) {
+    await request('GET', '/api/pharmacies', role, undefined, 403);
+    await request('GET', route(approved), role, undefined, 403);
+  }
+});
+
+test('approval, suspension and reapproval preserve versioned before/after audit', async () => {
+  const pending = await createPharmacy();
+  const approved = await approve(pending);
+  assert.equal(approved.approvalStatus, 'approved');
+  assert.equal(approved.isActive, true);
+  assert.equal(approved.version, 1);
+  await request('POST', route(approved) + '/approve', 'hospital_admin', change(1), 409);
+  const suspended = (await request('POST', route(approved) + '/suspend', 'hospital_admin', change(1))).pharmacy;
+  assert.equal(suspended.version, 2);
+  assert.equal(suspended.isActive, false);
+  const reapproved = await approve(suspended);
+  assert.equal(reapproved.version, 3);
+  const stored = await Pharmacy.findById(pending._id).select('+history').lean();
+  assert.deepEqual(stored.history.map(item => item.action), ['pharmacy_created', 'pharmacy_approved', 'pharmacy_suspended', 'pharmacy_approved']);
+  assert.deepEqual(stored.history[1].changes[0], { field: 'approvalStatus', before: 'pending', after: 'approved' });
+  assert.equal(stored.history[3].previousVersion, 2);
+  assert.equal(stored.history[3].version, 3);
+});
+
+test('pending pharmacies cannot be suspended and stale versions or no-op edits do not write history', async () => {
+  const pharmacy = await createPharmacy();
+  await request('POST', route(pharmacy) + '/suspend', 'hospital_admin', change(), 409);
+  await request('PATCH', route(pharmacy), 'hospital_admin', { ...change(), name: pharmacy.name }, 400);
+  await approve(pharmacy);
+  await request('PATCH', route(pharmacy), 'hospital_admin', { ...change(), name: 'Old edit' }, 409);
+  await request('POST', route(pharmacy) + '/suspend', 'hospital_admin', change(), 409);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+history').lean();
+  assert.equal(stored.history.length, 2);
+});
+
+test('partial contact editing preserves approval and untouched fields, supports Pashto and records before/after', async () => {
+  const approved = await approve(await createPharmacy());
+  const edited = (await request('PATCH', route(approved), 'otherAdmin', { ...change(1), name: ' خیالي درملتون ', email: '', reason: ' د ازمایښتي نوم سمون ' })).pharmacy;
+  assert.equal(edited.name, 'خیالي درملتون');
+  assert.equal(edited.email, '');
+  assert.equal(edited.address, approved.address);
+  assert.equal(edited.approvalStatus, 'approved');
+  assert.equal(edited.version, 2);
+  const stored = await Pharmacy.findById(approved._id).select('+history').lean();
+  assert.equal(String(stored.history[2].actor), users.otherAdmin.id);
+  assert.equal(stored.history[2].reason, 'د ازمایښتي نوم سمون');
+  assert.deepEqual(stored.history[2].changes[1], { field: 'email', before: approved.email, after: '' });
+});
+
+test('query search is literal and filters and pagination apply within the authorized directory', async () => {
+  await createPharmacy('DEMO-PENDING');
+  const special = await createPharmacy('DEMO-LITERAL');
+  await request('PATCH', route(special), 'hospital_admin', { ...change(), name: 'Fictional [a.*] Pharmacy' });
+  await approve({ ...special, version: 1 });
+  await approve(await createPharmacy('DEMO-EXTERNAL', 'external'));
+  const literal = await request('GET', '/api/pharmacies?search=' + encodeURIComponent('[a.*]'), 'doctor');
+  assert.equal(literal.pagination.total, 1);
+  const filtered = await request('GET', '/api/pharmacies?type=external', 'doctor');
+  assert.equal(filtered.pagination.total, 1);
+  const pending = await request('GET', '/api/pharmacies?approvalStatus=pending');
+  assert.equal(pending.pagination.total, 1);
+  const first = await request('GET', '/api/pharmacies?limit=1');
+  const second = await request('GET', '/api/pharmacies?limit=1&page=2');
+  assert.equal(first.pagination.total, 3);
+  assert.notEqual(first.pharmacies[0]._id, second.pharmacies[0]._id);
+});
+
+test('invalid bodies and forged lifecycle, identity, simulation, history and version fields are rejected', async () => {
+  const body = details();
+  for (const invalid of [undefined, null, [], {}, { ...body, code: 'x' }, { ...body, code: 'INVALID CODE' }, { ...body, type: 'other' }, { ...body, name: '' }, { ...body, name: 'a'.repeat(101) }, { ...body, name: '😀'.repeat(60) }, { ...body, address: '<script>' }, { ...body, reason: '' }, { ...body, reason: 'a'.repeat(501) }, { ...body, phone: 'abc' }, { ...body, email: 'bad' }, { ...body, address: 'bad\ntext' }]) {
+    await request('POST', '/api/pharmacies', 'hospital_admin', invalid, 400);
+  }
+  for (const field of ['approvalStatus', 'isActive', 'mode', 'notice', 'version', 'createdBy', 'updatedBy', 'history', 'memberships']) {
+    await request('POST', '/api/pharmacies', 'hospital_admin', { ...body, [field]: 'forged' }, 400);
+  }
+  const pharmacy = await createPharmacy();
+  for (const invalid of [{ version: '0', reason: 'Invalid version', name: 'Change' }, { ...change(-1), name: 'Change' }, { ...change(Number.MAX_SAFE_INTEGER), name: 'Change' }, change(), { ...change(), code: 'REPLACED' }, { ...change(), type: 'external' }, { ...change(), isActive: true }]) {
+    await request('PATCH', route(pharmacy), 'hospital_admin', invalid, 400);
+  }
+  await request('POST', route(pharmacy) + '/approve', 'hospital_admin', { ...change(), approvedBy: users.doctor.id }, 400);
+  await request('POST', '/api/pharmacies?mode=simulated', 'hospital_admin', body, 400);
+});
+
+test('invalid query, ID, range and injection attempts return controlled errors', async () => {
+  const pharmacy = await createPharmacy();
+  for (const query of ['page=0', 'limit=51', 'limit=1&limit=2', 'page=9007199254740991&limit=50', 'search[x]=test', 'search=' + 'x'.repeat(101), 'type=other', 'approvalStatus=other', 'doctorId=forged']) {
+    await request('GET', '/api/pharmacies?' + query, 'hospital_admin', undefined, 400);
+  }
+  await request('GET', '/api/pharmacies/bad', 'hospital_admin', undefined, 400);
+  await request('GET', route(pharmacy) + '?history=true', 'hospital_admin', undefined, 400);
+  const missing = '/api/pharmacies/' + new mongoose.Types.ObjectId();
+  await request('GET', missing, 'hospital_admin', undefined, 404);
+  await request('PATCH', missing, 'hospital_admin', { ...change(), name: 'Fictional edit' }, 404);
+  await request('POST', missing + '/approve', 'hospital_admin', change(), 404);
+});
+
+test('missing, invalid, expired and revoked sessions cannot use pharmacy endpoints', async () => {
+  const pharmacy = await createPharmacy();
+  const login = await request('POST', '/api/auth/signin', null, { email: users.hospital_admin.email, password });
+  const expired = jwt.sign({ id: users.hospital_admin.id, sid: jwt.decode(login.token).sid }, process.env.JWT_SECRET, { expiresIn: -1 });
+  await request('POST', '/api/auth/logout', login.token);
+  for (const account of [null, 'bad-token', expired, login.token]) {
+    await request('GET', '/api/pharmacies', account, undefined, 401);
+    await request('GET', route(pharmacy), account, undefined, 401);
+    await request('POST', '/api/pharmacies', account, details(), 401);
+    await request('PATCH', route(pharmacy), account, { ...change(), name: 'Fictional edit' }, 401);
+    await request('POST', route(pharmacy) + '/approve', account, change(), 401);
+    await request('POST', route(pharmacy) + '/suspend', account, change(), 401);
+  }
+});
+
+test('two concurrent edits of one pharmacy version permit one saved change and one audit event', async () => {
+  const pharmacy = await createPharmacy();
+  const results = await Promise.all([
+    request('PATCH', route(pharmacy), 'hospital_admin', { ...change(), name: 'Fictional first edit' }, null),
+    request('PATCH', route(pharmacy), 'otherAdmin', { ...change(), name: 'Fictional second edit' }, null),
+  ]);
+  assert.deepEqual(results.map(item => item.httpStatus).sort(), [200, 409]);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+history').lean();
+  assert.equal(stored.version, 1);
+  assert.equal(stored.history.length, 2);
+});
+
+test('concurrent contact editing and approval cannot overwrite each other', async () => {
+  const pharmacy = await createPharmacy();
+  const results = await Promise.all([
+    request('PATCH', route(pharmacy), 'hospital_admin', { ...change(), email: 'changed@example.test' }, null),
+    request('POST', route(pharmacy) + '/approve', 'otherAdmin', change(), null),
+  ]);
+  assert.deepEqual(results.map(item => item.httpStatus).sort(), [200, 409]);
+  const stored = await Pharmacy.findById(pharmacy._id).select('+history').lean();
+  assert.equal(stored.version, 1);
+  assert.equal(stored.history.length, 2);
+});
+
+test('failed saves leave pharmacy state and audit unchanged and do not expose database errors', async context => {
+  const pharmacy = await createPharmacy();
+  const before = await Pharmacy.findById(pharmacy._id).select('+history').lean();
+  context.mock.method(Pharmacy.prototype, 'save', () => { throw new Error('private pharmacy database detail'); });
+  const failed = await request('POST', route(pharmacy) + '/approve', 'hospital_admin', change(), 500);
+  assert.equal(JSON.stringify(failed).includes('private pharmacy'), false);
+  assert.deepEqual(await Pharmacy.findById(pharmacy._id).select('+history').lean(), before);
+  await request('POST', '/api/pharmacies', 'hospital_admin', details('DEMO-UNSAVED'), 500);
+  assert.equal(await Pharmacy.countDocuments(), 1);
+});
+
+test('pharmacy audit joins report/settings sources before actor, action and pagination filters', async () => {
+  const pharmacy = await createPharmacy();
+  await approve(pharmacy);
+  await AuditLog.create({ actor: users.doctor._id, action: 'report_viewed', targetType: 'report', targetId: 'appointments' });
+  await HospitalSettings.create({ _id: 'hospital', history: [{ actor: users.otherAdmin._id, action: 'hospital_settings_updated', targetType: 'hospital_settings', targetId: 'hospital' }] });
+  const first = await request('GET', '/api/audit-logs?limit=2');
+  const second = await request('GET', '/api/audit-logs?limit=2&page=2');
+  assert.equal(first.pagination.total, 4);
+  assert.equal(new Set([...first.logs, ...second.logs].map(item => item._id)).size, 4);
+  const filtered = await request('GET', '/api/audit-logs?action=pharmacy_approved&actorId=' + users.hospital_admin.id);
+  assert.equal(filtered.pagination.total, 1);
+  assert.equal(filtered.logs[0].targetId, pharmacy._id);
+  assert.equal(filtered.logs[0].changes[0].after, 'approved');
+  await request('GET', '/api/audit-logs?action=pharmacy_created', 'doctor', undefined, 403);
+});
+
+test('pharmacy records have no delete endpoint and database read failures return generic errors', async context => {
+  const pharmacy = await createPharmacy();
+  const removed = await fetch(baseUrl + route(pharmacy), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tokens.hospital_admin } });
+  assert.equal(removed.status, 404);
+  context.mock.method(Pharmacy, 'find', () => { throw new Error('private directory detail'); });
+  const failed = await request('GET', '/api/pharmacies', 'hospital_admin', undefined, 500);
+  assert.equal(failed.pharmacies, undefined);
+  assert.equal(JSON.stringify(failed).includes('private directory'), false);
+});

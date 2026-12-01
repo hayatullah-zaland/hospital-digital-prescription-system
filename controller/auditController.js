@@ -1,6 +1,7 @@
 import AuditLog from '../models/AuditLog.js';
 import HospitalSettings from '../models/HospitalSettings.js';
 import Prescription from '../models/Prescription.js';
+import Pharmacy from '../models/Pharmacy.js';
 
 export async function getAuditLogs(req, res) {
   try {
@@ -16,6 +17,9 @@ export async function getAuditLogs(req, res) {
       { $unionWith: { coll: Prescription.collection.name, pipeline: [
         { $match: { 'signature.audit': { $exists: true } } },
         { $replaceWith: '$signature.audit' }, { $match: filter },
+      ] } },
+      { $unionWith: { coll: Pharmacy.collection.name, pipeline: [
+        { $unwind: '$history' }, { $replaceWith: '$history' }, { $match: filter },
       ] } },
       { $sort: { at: -1, _id: -1 } },
       { $facet: { logs: [{ $skip: skip }, { $limit: limit }], total: [{ $count: 'value' }] } },

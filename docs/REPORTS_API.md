@@ -103,10 +103,19 @@ API generic `500` ورکوي او راپور نه لېږي. Event د راپور 
 
 - query یوازې from، to او format=json/csv مني؛ scope IDs، status او اضافي fields `400` دي.
 - ناممکنه نېټه، سرچپه یا له ۹۰ ورځو لویه موده، تکراري parameters او ناسم format `400` دي.
-- ورک/expired/revoked token `401`؛ غیرمجاز رول `403`؛ ناموجود report لکه inventory `404` دی.
+- ورک/expired/revoked token `401`؛ غیرمجاز رول `403`؛ ناموجود report `404` دی. Inventory لاندې غځونه لري.
 - DB یا audit failure generic `500` ورکوي؛ نیمګړې شمېرې نه ښيي.
 - ځوابونه `Cache-Control: no-store` لري. راپور اصلي clinical records نه بدلوي؛ یوازې خپل audit زیاتوي.
-- دا aggregate counts دي؛ د ناروغانو row export، مالي راپور، stock report او pharmacy metrics لا نه شته.
+- دا aggregate counts دي؛ د ناروغانو row export، مالي راپور او پرمختللي pharmacy metrics لا نه شته.
 
 د [تنظیماتو او audit لارښود](ADMIN_SETTINGS_API.md) کې د report events کتنه او
 د دواړو modules ۳۴ focused tests تشریح شوي دي.
+
+## د اوسني inventory راپور — ۲۰۲۶-۱۲-۰۲
+
+`GET /reports/inventory?pharmacyId=PHARMACY_ID&format=json` یا format=csv.
+یوازې admin یا د همدې approved/active درملتون خپل pharmacist؛ doctor/receptionist/patient اجازه نه لري.
+دا د موجود stock snapshot دی، historical date-range balance نه دی؛ from/to نه مني.
+د هر Medicine ID batches، totalUnits، usableUnits او expiredUnits راټولوي. تر۵۰۰ medicines حد لري.
+JSON/CSV هماغه scope لري؛ د client شخصي متن CSV ته نه ځي. Audit ناکامي راپور نه ورکوي.
+Catalog notice هر response کې simulated حالت ښيي. `/pharmacies/:id/inventory/summary` ساده counters هم لري.

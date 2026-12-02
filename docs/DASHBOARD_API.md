@@ -96,5 +96,9 @@ GET http://localhost:5000/api/dashboard/summary?date=2026-11-29
 - Medical-record finalized شمېر corrections هم د جلا records په توګه شمېري؛ دا د unique patients شمېر نه دی.
 - د safety پایلو current/clear شمېر نه ښيي؛ د نسخې safety باید په خپل API کې وکتل شي.
 
-د patient/pharmacy بشپړ dashboards، charts/trends، report exports او Frontend
-بیا د خپلو اړیکو او modules له جوړېدو سره غځېږي. دا API د هغوی د بشپړېدو ادعا نه کوي.
+د ۲۰۲۶-۱۲-۰۲ غځونه: patient چې active verified link ولري د خپلو appointments، finalizedNotes او
+signedPrescriptions counts اخلي؛ scope یې own_patient_records دی. بې link حساب available:false اخلي.
+Pharmacist د خپلو approved/active/type-matched pharmacies شمېر، batches او د transmission حالتونو counts
+اخلي؛ scope own_pharmacy_records دی. Revoke/suspend راتلونکی request محدودوي. پخواني مثالونه بې link حالت ښيي.
+دا counts څو queries دي؛ atomic snapshot، unique medication count یا current clinical safety نه دي.
+Charts/trends او Frontend لا نه دي جوړ شوي.

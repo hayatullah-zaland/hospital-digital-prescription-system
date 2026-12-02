@@ -105,4 +105,13 @@ node --test controller/dashboardNotificationController.test.js
 session expiry/logout، input جعل او DB failure پوښل شوي. Suite خپل موقتي
 MongoDB او خیالي fixtures کاروي؛ `.env` او عادي DB نه لولي.
 `mongod` باید په PATH کې وي یا `MONGOD_BINARY` ورته وټاکئ.
-نور suites بیا نه دي چلول شوي؛ ګډ auth او پخواني controllers نه دي بدل شوي.
+د پورته تاریخي پړاو نور suites بیا نه وو چلول شوي؛ د وروستۍ پایلې لپاره BACKEND_STATUS.md وګورئ.
+
+## د ۲۰۲۶-۱۲-۰۲ اتومات prescription خبرتیاوې
+
+د verified active patient link حساب ته send، accept/reject، cancellation او هر dispense یوه عمومي
+`type:workflow` خبرتیا په هماغه transaction کې جوړوي. د clinical record نوم، diagnosis، medicine او patient نوم
+په پیغام کې نشته؛ patient ته یوازې Portal ته د ننوتلو پیغام ورکوي. د Portal خپل authorization لا ضروري دی.
+د تکراري send/dispense request خبرتیا نه تکرارېږي. که notification write ناکام شي، workflow هم rollback کېږي.
+بې active patient link یا inactive patient حساب ته خبرتیا نه جوړېږي. پخوانی admin announcement API هماغسې دی.
+د appointment اتومات events او email/SMS/push لا نه دي نښلول شوي.

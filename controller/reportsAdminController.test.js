@@ -242,7 +242,8 @@ test('reports reject invalid dates, duplicate parameters, scope injection and un
   for (const query of ['from=2026-02-30&to=2026-03-01', 'from=2026-11-30&to=2026-11-29', 'to=bad', 'format=', 'format=pdf', 'from[x]=2026-11-29', 'to=2026-11-29&to=2026-11-30', 'doctorId=' + users.otherDoctor.id, 'patientId=' + patient.id, 'status=clear', 'format=json&format=csv']) {
     await request('GET', '/api/reports/appointments?' + query, 'doctor', undefined, 400);
   }
-  await request('GET', '/api/reports/inventory', 'hospital_admin', undefined, 404);
+  await request('GET', '/api/reports/unknown-report', 'hospital_admin', undefined, 404);
+  await request('GET', '/api/reports/inventory', 'hospital_admin', undefined, 400);
   assert.equal(await AuditLog.countDocuments(), 0);
 });
 

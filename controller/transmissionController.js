@@ -3,6 +3,7 @@ import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import Prescription from '../models/Prescription.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
 import { signatureNotice } from './prescriptionSignature.js';
+import { notifyPatient } from './workflowNotification.js';
 import { workflowFailure, workflowError, workflowTransaction, pharmacyScope, requireWorkflowPharmacy, requireSignedPrescription, workflowAudit } from './pharmacyWorkflow.js';
 
 export async function transmissionFilter(user) {
@@ -33,6 +34,7 @@ export async function sendPrescription(req, res) {
       }
       const [transmission] = await PrescriptionTransmission.create([{ prescription: prescription._id, pharmacy: req.body.pharmacyId, doctor: req.user._id, patient: prescription.patient, requestId: req.body.requestId.toLowerCase(), lines }], { session });
       await workflowAudit(session, req.user, 'prescription_transmitted', 'transmission', transmission._id);
+      await notifyPatient(session, req.user, prescription.patient, 'sent', transmission._id);
       return { transmission, replayed: false };
     });
     res.status(result.replayed ? 200 : 201).json({ ...result, notice: signatureNotice, usableForClinicalCare: false });
@@ -79,6 +81,7 @@ export async function transitionTransmission(req, res) {
       item.version += 1;
       await item.save({ session });
       await workflowAudit(session, req.user, 'transmission_' + nextState, 'transmission', item._id, req.body.reason.trim());
+      if (nextState !== 'received') await notifyPatient(session, req.user, item.patient, nextState, item._id);
       return item;
     });
     res.json({ transmission, notice: signatureNotice });
@@ -106,6 +109,7 @@ export async function cancelPrescription(req, res) {
       }
       const [cancellation] = await PrescriptionCancellation.create([{ prescription: prescription._id, cancelledBy: req.user._id, requestId: req.body.requestId.toLowerCase(), reason: req.body.reason.trim() }], { session });
       await workflowAudit(session, req.user, 'prescription_cancelled', 'prescription', prescription._id, req.body.reason.trim());
+      await notifyPatient(session, req.user, prescription.patient, 'cancelled', prescription._id);
       return { cancellation, replayed: false };
     });
     res.json(result);

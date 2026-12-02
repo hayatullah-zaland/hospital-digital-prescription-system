@@ -30,6 +30,7 @@ import InventoryMovement from '../models/InventoryMovement.js';
 import DispenseRecord from '../models/DispenseRecord.js';
 import PatientAccountLink from '../models/PatientAccountLink.js';
 import MedicalRecord from '../models/MedicalRecord.js';
+import Notification from '../models/Notification.js';
 import authRoutes from '../routes/authRoutes.js';
 import prescriptionRoutes from '../routes/prescriptionRoutes.js';
 import pharmacyRoutes from '../routes/pharmacyRoutes.js';
@@ -37,6 +38,8 @@ import transmissionRoutes from '../routes/transmissionRoutes.js';
 import inventoryRoutes from '../routes/inventoryRoutes.js';
 import patientRoutes from '../routes/patientRoutes.js';
 import patientPortalRoutes from '../routes/patientPortalRoutes.js';
+import dashboardRoutes from '../routes/dashboardRoutes.js';
+import reportRoutes from '../routes/reportRoutes.js';
 import { handleJsonErrors } from '../middleware/jsonErrorHandler.js';
 
 const oldSecret = process.env.JWT_SECRET;
@@ -77,6 +80,8 @@ before(async () => {
   app.use('/api/pharmacies', pharmacyRoutes); app.use('/api/prescription-transmissions', transmissionRoutes);
   app.use('/api/inventory-batches', inventoryRoutes);
   app.use('/api/patients', patientRoutes); app.use('/api/me', patientPortalRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/reports', reportRoutes);
   server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   const hash = await bcrypt.hash(password, 4);
@@ -90,7 +95,7 @@ before(async () => {
   }
 }, { timeout: 60000 });
 beforeEach(async () => {
-  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord]) await model.deleteMany({});
+  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord, Notification]) await model.deleteMany({});
   await Doctor.create({ user: users.doctor._id, specialization: 'Demo', department: 'Demo', registrationNumber: 'DEMO-WORKFLOW', createdBy: users.hospital_admin._id });
   patient = await Patient.create({ name: 'Fictional Patient', dateOfBirth: new Date('2000-01-01'), phone: '1234567', createdBy: users.receptionist._id });
   const startAt = new Date(Date.now() - 86400000);
@@ -426,4 +431,60 @@ test('failed link audit rolls back the link and concurrent grants cannot bind on
   const results = await Promise.all(['patient', 'otherPatient'].map(role => request('POST', '/patients/' + patient.id + '/account-link', 'hospital_admin', { userId: users[role].id, version: 0, identityVerified: true, reason: 'Concurrent verification' }, null)));
   assert.deepEqual(results.map(result => result.statusCode).sort(), [200, 409]);
   assert.equal(await PatientAccountLink.countDocuments(), 1);
+});
+
+test('dashboard counts use the verified patient or active recipient scope and disappear after revocation', async () => {
+  await linkPatient();
+  await send(await signedPrescription());
+  await stock();
+  const own = (await request('GET', '/dashboard/summary', 'patient')).summary;
+  assert.equal(own.scope, 'own_patient_records');
+  assert.equal(own.clinicalData.signedPrescriptions, 1);
+  const pharmacySummary = (await request('GET', '/dashboard/summary', 'hospital_pharmacist')).summary;
+  assert.equal(pharmacySummary.pharmacyData.pharmacies, 1);
+  assert.equal(pharmacySummary.pharmacyData.batches, 1);
+  assert.equal((await request('GET', '/dashboard/summary', 'otherPharmacist')).summary.pharmacyData.available, false);
+  await Pharmacy.updateOne({ _id: pharmacy._id }, { $set: { 'memberships.0.isActive': false } });
+  assert.equal((await request('GET', '/dashboard/summary', 'hospital_pharmacist')).summary.pharmacyData.available, false);
+});
+test('doctors see patient demographics only through their visits or previously authored prescriptions', async () => {
+  const other = await Patient.create({ name: 'Private Other Patient', dateOfBirth: new Date('1990-01-01'), phone: '1234567', createdBy: users.receptionist._id });
+  assert.equal((await request('GET', '/patients', 'doctor')).pagination.total, 1);
+  await request('GET', '/patients/' + patient.id, 'doctor');
+  await request('GET', '/patients/' + other.id, 'doctor', undefined, 404);
+  assert.equal((await request('GET', '/patients', 'otherDoctor')).pagination.total, 0);
+  assert.equal((await request('GET', '/patients', 'hospital_admin')).pagination.total, 2);
+});
+test('automatic notifications contain no medical data, remain atomic and are not duplicated on retries', async context => {
+  await linkPatient();
+  const rx = await signedPrescription();
+  const requestId = randomUUID();
+  await send(rx, requestId);
+  await request('POST', '/prescriptions/' + rx._id + '/transmissions', 'doctor', { pharmacyId: pharmacy.id, requestId });
+  const messages = await Notification.find({ recipient: users.patient._id }).lean();
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].type, 'workflow');
+  assert.equal(JSON.stringify(messages).includes(patient.name), false);
+  assert.equal(JSON.stringify(messages).includes('Fictional diagnosis'), false);
+  const other = await signedPrescription();
+  const stub = context.mock.method(Notification, 'create', async () => { throw new Error('Demo notification failure'); });
+  await request('POST', '/prescriptions/' + other._id + '/transmissions', 'doctor', { pharmacyId: pharmacy.id, requestId: randomUUID() }, 500);
+  stub.mock.restore();
+  assert.equal(await PrescriptionTransmission.countDocuments({ prescription: other._id }), 0);
+});
+test('inventory reports share pharmacy scope, audit exports and fail closed when audit is unavailable', async context => {
+  await stock(20);
+  const route = '/reports/inventory?pharmacyId=' + pharmacy.id;
+  const result = await request('GET', route, 'hospital_pharmacist');
+  assert.equal(result.report.rows[0].usableUnits, 20);
+  await request('GET', route, 'otherPharmacist', undefined, 404);
+  await request('GET', route, 'doctor', undefined, 403);
+  const response = await fetch(baseUrl + '/api' + route + '&format=csv', { headers: { Authorization: 'Bearer ' + tokens.hospital_pharmacist } });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/csv/);
+  assert.match(await response.text(), /20,20,0/);
+  assert.equal(await AuditLog.countDocuments({ action: 'report_exported' }), 1);
+  const stub = context.mock.method(AuditLog, 'create', async () => { throw new Error('Demo report audit failure'); });
+  await request('GET', route, 'hospital_pharmacist', undefined, 500);
+  stub.mock.restore();
 });

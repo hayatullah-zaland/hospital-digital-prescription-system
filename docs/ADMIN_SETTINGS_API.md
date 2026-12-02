@@ -142,4 +142,9 @@ edits، پښتو، ګډ audit pagination/filters، sessions او DB failures ا�
 ولري؛ همدا ګډ audit pipeline په موقتي local MongoDB کې ازمویل شوی دی.
 دا د لومړي Report/Settings پړاو پایله وه. ورپسې academic signing د audit
 سرچینه زیاته کړه؛ دواړه اغېزمن suites بیا وچلېدل: ۱۰۵ بریالۍ، صفر ناکامې.
-ګډ auth نه دی بدل شوی؛ بشپړ suite نه دی بیا چلول شوی.
+دا د هماغه تاریخي پړاو پایله وه؛ وروستۍ ازموینې په BACKEND_STATUS.md کې دي.
+
+د ۲۰۲۶-۱۲-۰۲ غځونه: User.history هم د combined audit برخه ده. د حساب isActive/authVersion بدلون
+له خپل embedded audit سره atomic دی. Transmission، cancellation، dispensing، inventory او patient-link
+events په AuditLog کې د خپل اصلي replica-set transaction برخه دي. Inventory report د report metadata
+type:inventory او own_pharmacy_records scope لري. د ټولو پخوانیو modules عمومي failure/security logging لا نه دی بشپړ شوی.

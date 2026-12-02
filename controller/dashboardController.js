@@ -5,6 +5,11 @@ import Appointment, { appointmentStatuses } from '../models/Appointment.js';
 import MedicalRecord from '../models/MedicalRecord.js';
 import Prescription from '../models/Prescription.js';
 import Notification from '../models/Notification.js';
+import PatientAccountLink from '../models/PatientAccountLink.js';
+import Pharmacy from '../models/Pharmacy.js';
+import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
+import InventoryBatch from '../models/InventoryBatch.js';
+import { pharmacyScope } from './pharmacyWorkflow.js';
 
 export async function getDashboardSummary(req, res) {
   try {
@@ -13,11 +18,26 @@ export async function getDashboardSummary(req, res) {
       role, scope: 'account', generatedAt: new Date(), period: req.dashboardPeriod,
       notifications: { unread: await Notification.countDocuments({ recipient: req.user._id, readAt: null }) },
     };
-    // د patient او pharmacy اړیکې لا نه دي جوړې؛ عمومي طبي شمېرې نه ورکوو.
+    // د هر حساب شمېرې یوازې د خپل فعال link یا pharmacy scope دي.
     if (role === 'patient') {
-      summary.clinicalData = { available: false, reason: 'verified_patient_link_not_implemented' };
+      const link = await PatientAccountLink.findOne({ user: req.user._id, isActive: true }).lean();
+      summary.clinicalData = { available: false, reason: 'verified_patient_link_required' };
+      if (link && await Patient.exists({ _id: link.patient })) {
+        summary.scope = 'own_patient_records';
+        summary.clinicalData = { available: true,
+          appointments: await Appointment.countDocuments({ patient: link.patient }),
+          finalizedNotes: await MedicalRecord.countDocuments({ patient: link.patient, status: 'finalized' }),
+          signedPrescriptions: await Prescription.countDocuments({ patient: link.patient, status: 'signed' }) };
+      }
     } else if (role === 'hospital_pharmacist' || role === 'external_pharmacist') {
-      summary.pharmacyData = { available: false, reason: 'pharmacy_membership_not_implemented' };
+      const ids = await Pharmacy.distinct('_id', pharmacyScope(req.user));
+      summary.pharmacyData = { available: false, reason: 'active_pharmacy_membership_required' };
+      if (ids.length > 0) {
+        summary.scope = 'own_pharmacy_records';
+        const transmissions = await PrescriptionTransmission.aggregate([{ $match: { pharmacy: { $in: ids } } }, { $group: { _id: '$status', total: { $sum: 1 } } }]);
+        summary.pharmacyData = { available: true, pharmacies: ids.length,
+          batches: await InventoryBatch.countDocuments({ pharmacy: { $in: ids } }), transmissions };
+      }
     } else if (['hospital_admin', 'receptionist', 'doctor'].includes(role)) {
       const filter = { startAt: { $gte: req.dashboardPeriod.startAt, $lt: req.dashboardPeriod.endAt } };
       summary.scope = 'hospital_administration';

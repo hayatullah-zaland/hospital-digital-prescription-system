@@ -4,6 +4,7 @@ import InventoryBatch from '../models/InventoryBatch.js';
 import InventoryMovement from '../models/InventoryMovement.js';
 import DispenseRecord from '../models/DispenseRecord.js';
 import { signatureNotice } from './prescriptionSignature.js';
+import { notifyPatient } from './workflowNotification.js';
 import { hashSafetyValue } from './prescriptionSafetyData.js';
 import { transmissionFilter } from './transmissionController.js';
 import { workflowFailure, workflowError, workflowTransaction, requireWorkflowPharmacy, requireSignedPrescription, workflowAudit } from './pharmacyWorkflow.js';
@@ -59,6 +60,7 @@ export async function dispensePrescription(req, res) {
       await transmission.save({ session });
       const [dispense] = await DispenseRecord.create([{ _id: dispenseId, transmission: transmission._id, pharmacy: transmission.pharmacy, patient: transmission.patient, dispensedBy: req.user._id, requestId, requestHash, lines: dispensedLines, reason: req.body.reason.trim() }], { session });
       await workflowAudit(session, req.user, 'prescription_dispensed', 'transmission', transmission._id, req.body.reason.trim());
+      await notifyPatient(session, req.user, transmission.patient, 'dispensed', dispenseId);
       return { dispense, transmission, replayed: false };
     });
     res.status(result.replayed ? 200 : 201).json({ ...result, notice: signatureNotice, usableForClinicalCare: false });

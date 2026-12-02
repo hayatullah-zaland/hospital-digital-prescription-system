@@ -28,11 +28,15 @@ import AuditLog from '../models/AuditLog.js';
 import InventoryBatch from '../models/InventoryBatch.js';
 import InventoryMovement from '../models/InventoryMovement.js';
 import DispenseRecord from '../models/DispenseRecord.js';
+import PatientAccountLink from '../models/PatientAccountLink.js';
+import MedicalRecord from '../models/MedicalRecord.js';
 import authRoutes from '../routes/authRoutes.js';
 import prescriptionRoutes from '../routes/prescriptionRoutes.js';
 import pharmacyRoutes from '../routes/pharmacyRoutes.js';
 import transmissionRoutes from '../routes/transmissionRoutes.js';
 import inventoryRoutes from '../routes/inventoryRoutes.js';
+import patientRoutes from '../routes/patientRoutes.js';
+import patientPortalRoutes from '../routes/patientPortalRoutes.js';
 import { handleJsonErrors } from '../middleware/jsonErrorHandler.js';
 
 const oldSecret = process.env.JWT_SECRET;
@@ -72,19 +76,21 @@ before(async () => {
   app.use('/api/auth', authRoutes); app.use('/api/prescriptions', prescriptionRoutes);
   app.use('/api/pharmacies', pharmacyRoutes); app.use('/api/prescription-transmissions', transmissionRoutes);
   app.use('/api/inventory-batches', inventoryRoutes);
+  app.use('/api/patients', patientRoutes); app.use('/api/me', patientPortalRoutes);
   server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   const hash = await bcrypt.hash(password, 4);
-  for (const role of [...User.schema.path('role').enumValues, 'otherDoctor', 'otherPharmacist']) {
+  for (const role of [...User.schema.path('role').enumValues, 'otherDoctor', 'otherPharmacist', 'otherPatient']) {
     let actualRole = role;
     if (role === 'otherDoctor') actualRole = 'doctor';
     if (role === 'otherPharmacist') actualRole = 'hospital_pharmacist';
+    if (role === 'otherPatient') actualRole = 'patient';
     users[role] = await User.create({ name: 'Fictional ' + role, email: role + '@example.test', password: hash, role: actualRole });
     tokens[role] = (await request('POST', '/auth/signin', null, { email: users[role].email, password })).token;
   }
 }, { timeout: 60000 });
 beforeEach(async () => {
-  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord]) await model.deleteMany({});
+  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord]) await model.deleteMany({});
   await Doctor.create({ user: users.doctor._id, specialization: 'Demo', department: 'Demo', registrationNumber: 'DEMO-WORKFLOW', createdBy: users.hospital_admin._id });
   patient = await Patient.create({ name: 'Fictional Patient', dateOfBirth: new Date('2000-01-01'), phone: '1234567', createdBy: users.receptionist._id });
   const startAt = new Date(Date.now() - 86400000);
@@ -331,4 +337,93 @@ test('concurrent cancellation and dispensing cannot both succeed', async () => {
   const cancelled = await PrescriptionCancellation.countDocuments();
   assert.equal(await DispenseRecord.countDocuments(), cancelled ? 0 : 1);
   assert.equal((await InventoryBatch.findById(batch._id)).quantity, cancelled ? 20 : 18);
+});
+
+async function linkPatient(account = 'patient') {
+  return (await request('POST', '/patients/' + patient.id + '/account-link', 'hospital_admin', { userId: users[account].id, version: 0, identityVerified: true, reason: 'Fictional identity verified by administrator' })).link;
+}
+test('patient links require explicit admin verification and are unique across accounts and patients', async () => {
+  const route = '/patients/' + patient.id + '/account-link';
+  const body = { userId: users.patient.id, version: 0, identityVerified: true, reason: 'Demo verification' };
+  await request('GET', '/me/patient', 'patient', undefined, 403);
+  for (const role of ['patient', 'receptionist', 'doctor', 'hospital_pharmacist']) await request('POST', route, role, body, 403);
+  await request('POST', route, 'hospital_admin', { ...body, identityVerified: false }, 400);
+  await request('POST', route, 'hospital_admin', { ...body, userId: users.doctor.id }, 404);
+  await linkPatient();
+  assert.equal((await request('GET', route, 'hospital_admin')).version, 1);
+  const second = await Patient.create({ name: 'Other Fictional Patient', dateOfBirth: new Date('2001-01-01'), phone: '1234567', createdBy: users.receptionist._id });
+  await request('POST', '/patients/' + second.id + '/account-link', 'hospital_admin', body, 409);
+  await request('POST', route, 'hospital_admin', { ...body, version: 1, userId: users.otherPatient.id }, 409);
+  assert.equal(await PatientAccountLink.countDocuments({ isActive: true }), 1);
+  assert.equal(await AuditLog.countDocuments({ action: 'patient_linked' }), 1);
+});
+test('portal exposes only linked patient records, finalized notes and signed prescriptions', async () => {
+  await linkPatient();
+  const rx = await signedPrescription();
+  await Prescription.create({ patient: patient._id, doctor: users.doctor._id, diagnosis: 'Private draft', medicines: [{ name: 'Fictional medicine', dosage: 'Demo', frequency: 'Demo', duration: 'Demo' }] });
+  await MedicalRecord.create({ patient: patient._id, doctor: users.doctor._id, appointment: visit._id, symptoms: 'Private draft symptoms', diagnosis: 'Private draft diagnosis' });
+  assert.equal((await request('GET', '/me/history', 'patient')).records.length, 0);
+  await MedicalRecord.updateOne({ patient: patient._id }, { $set: { status: 'finalized', finalizedBy: users.doctor._id, finalizedAt: new Date() } });
+  const history = await request('GET', '/me/history', 'patient');
+  assert.equal(history.records.length, 1);
+  assert.equal(history.records[0].patient, undefined);
+  assert.equal((await request('GET', '/me/appointments', 'patient')).pagination.total, 1);
+  const prescriptions = await request('GET', '/me/prescriptions', 'patient');
+  assert.equal(prescriptions.prescriptions.length, 1);
+  assert.equal(prescriptions.prescriptions[0]._id, rx._id);
+  assert.equal(prescriptions.prescriptions[0].integrity, 'valid');
+  await request('GET', '/me/patient', 'otherPatient', undefined, 403);
+  await request('GET', '/me/prescriptions?patientId=' + patient.id, 'patient', undefined, 400);
+  await request('GET', '/me/patient', 'hospital_admin', undefined, 403);
+});
+test('unlink revokes an existing token and relinking preserves audit and version', async () => {
+  await linkPatient();
+  const route = '/patients/' + patient.id;
+  await request('POST', route + '/account-unlink', 'hospital_admin', { version: 0, reason: 'Stale unlink' }, 409);
+  await request('POST', route + '/account-unlink', 'hospital_admin', { version: 1, reason: 'Demo unlink after identity review' });
+  await request('GET', '/me/patient', 'patient', undefined, 403);
+  await request('PATCH', '/me/patient/contact', 'patient', { phone: '12345678' }, 403);
+  const relink = await request('POST', route + '/account-link', 'hospital_admin', { userId: users.otherPatient.id, version: 2, identityVerified: true, reason: 'Demo corrected account link' });
+  assert.equal(relink.link.version, 3);
+  assert.equal((await request('GET', '/me/patient', 'otherPatient')).patient._id, patient.id);
+  await request('GET', '/me/patient', 'patient', undefined, 403);
+  assert.equal(await AuditLog.countDocuments({ action: 'patient_unlinked' }), 1);
+});
+test('patients update only their contact and self-report unconfirmed allergies without clinical permissions', async () => {
+  await linkPatient();
+  const updated = await request('PATCH', '/me/patient/contact', 'patient', { phone: '+93 700 111 222', address: 'Fictional changed address' });
+  assert.equal(updated.patient.phone, '+93 700 111 222');
+  await request('PATCH', '/me/patient/contact', 'patient', { name: 'Cannot rename myself' }, 400);
+  await request('PATCH', '/me/patient/contact', 'patient', { phone: {} }, 400);
+  const reported = await request('POST', '/me/allergy-reports', 'patient', { substance: ' Fictional Unknown Substance ', kind: 'sensitivity', reaction: 'Fictional reaction' }, 201);
+  assert.equal(reported.allergy.verificationStatus, 'unconfirmed');
+  assert.equal(reported.allergy.ingredient, null);
+  assert.equal(reported.allergy.source, 'patient_reported');
+  await request('POST', '/me/allergy-reports', 'patient', { substance: 'Fictional Unknown Substance', kind: 'sensitivity', reaction: 'Fictional reaction' }, 409);
+  await request('POST', '/me/allergy-reports', 'patient', { substance: 'Other fictional', kind: 'allergy', reaction: 'Fictional reaction', verificationStatus: 'confirmed' }, 400);
+  assert.equal((await request('GET', '/me/allergies', 'patient')).pagination.total, 2);
+  assert.equal(await AuditLog.countDocuments({ action: 'patient_allergy_reported' }), 1);
+});
+test('portal includes own dispensing and cancellations while corrupted signatures have no displayed snapshot', async () => {
+  await linkPatient();
+  const item = await accepted();
+  const batch = await stock();
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(batch, 2), 201);
+  assert.equal((await request('GET', '/me/dispenses', 'patient')).pagination.total, 1);
+  const rx = await signedPrescription();
+  await request('POST', '/prescriptions/' + rx._id + '/cancel', 'doctor', { requestId: randomUUID(), reason: 'Demo cancelled' });
+  let records = (await request('GET', '/me/prescriptions', 'patient')).prescriptions;
+  assert.ok(records.find(record => record._id === rx._id).cancellation);
+  await Prescription.updateOne({ _id: rx._id }, { $set: { diagnosis: 'Tampered clinical text' } });
+  records = (await request('GET', '/me/prescriptions', 'patient')).prescriptions;
+  assert.equal(records.find(record => record._id === rx._id).signedSnapshot, null);
+});
+test('failed link audit rolls back the link and concurrent grants cannot bind one patient twice', async context => {
+  const stub = context.mock.method(AuditLog, 'create', async () => { throw new Error('Demo audit failure'); });
+  await request('POST', '/patients/' + patient.id + '/account-link', 'hospital_admin', { userId: users.patient.id, version: 0, identityVerified: true, reason: 'Demo verification' }, 500);
+  stub.mock.restore();
+  assert.equal(await PatientAccountLink.countDocuments(), 0);
+  const results = await Promise.all(['patient', 'otherPatient'].map(role => request('POST', '/patients/' + patient.id + '/account-link', 'hospital_admin', { userId: users[role].id, version: 0, identityVerified: true, reason: 'Concurrent verification' }, null)));
+  assert.deepEqual(results.map(result => result.statusCode).sort(), [200, 409]);
+  assert.equal(await PatientAccountLink.countDocuments(), 1);
 });

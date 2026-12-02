@@ -18,6 +18,7 @@ import auditRoutes from './routes/auditRoutes.js';
 import pharmacyRoutes from './routes/pharmacyRoutes.js';
 import transmissionRoutes from './routes/transmissionRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
+import patientPortalRoutes from './routes/patientPortalRoutes.js';
 import { handleJsonErrors } from './middleware/jsonErrorHandler.js';
 
 dotenv.config();
@@ -43,6 +44,7 @@ app.use('/api/audit-logs', auditRoutes);
 app.use('/api/pharmacies', pharmacyRoutes);
 app.use('/api/prescription-transmissions', transmissionRoutes);
 app.use('/api/inventory-batches', inventoryRoutes);
+app.use('/api/me', patientPortalRoutes);
 
 app.get('/', (req, res) => res.send('Server is running'));
 

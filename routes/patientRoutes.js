@@ -3,6 +3,8 @@ import { createPatient, getPatients, getPatientById, updatePatient } from '../co
 import { protect, allowRoles } from '../middleware/authMiddleware.js';
 import patientAllergyRoutes from './patientAllergyRoutes.js';
 import patientInteractionRoutes from './patientInteractionRoutes.js';
+import { getPatientLink, changePatientLink } from '../controller/patientPortalController.js';
+import { workflowId, workflowBody } from '../middleware/workflowValidation.js';
 
 const router = express.Router();
 
@@ -11,6 +13,9 @@ router.use((req, res, next) => {
   next();
 });
 router.use(protect);
+router.get('/:id/account-link', allowRoles('hospital_admin'), workflowId, getPatientLink);
+router.post('/:id/account-link', allowRoles('hospital_admin'), workflowId, workflowBody(['userId', 'version', 'reason', 'identityVerified'], ['userId', 'version', 'reason', 'identityVerified']), changePatientLink);
+router.post('/:id/account-unlink', allowRoles('hospital_admin'), workflowId, workflowBody(['version', 'reason'], ['version', 'reason']), (req, res, next) => { req.params.action = 'unlink'; next(); }, changePatientLink);
 
 router.use('/:patientId/allergies', patientAllergyRoutes);
 router.use('/:patientId/interactions', patientInteractionRoutes);

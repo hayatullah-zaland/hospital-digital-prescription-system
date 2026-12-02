@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | Authentication | Signup، signin، bcrypt، Bearer JWT، AuthSession، خپل logout او role middleware | Refresh token، sessions لېست/مدیریت، فعال/غیرفعال User او audit |
 | Users | رولونه، admin account creation او pharmacist ته admin pharmacy membership | لېست، سمون، د عمومي صلاحیت ورکولو بشپړ کنټرول او فعال/غیرفعال حسابونه |
-| Patients | ثبت، لېست، لټون، کتنه او PATCH؛ لاندې جلا allergy module | تایید شوی login link، CareAssignment او بشپړ history |
+| Patients | ثبت، لېست، لټون، کتنه، PATCH او admin-verified patient login link/revoke | CareAssignment لا د کاروونکي په غوښتنه ځنډېدلی دی |
 | Prescriptions | legacy، catalog Draft/PATCH، revision خوندي simulated SafetyCheck او څرګند academic sign/verify له embedded audit سره | معتبر clinical provider او clinical signing، correction/cancellation، signed history او transmission |
 | Doctor Management | linked profile، لېست/search/pagination، partial update، weekly availability، فعال حالت او appointment slots | د User حساب عمومي امنیت او audit لا جلا پاتې کار دی |
 | Appointments | د ۳۰ دقیقو slots، staff booking، scoped لېست، check-in، doctor start/complete، cancellation/no-show او reschedule history | CareAssignment، patient self-booking، عمومي audit او notifications |
@@ -28,7 +28,7 @@
 | Audit Logs and Settings | public contacts، version-safe PATCH/history او د report/settings/academic-signature/pharmacy ګډ admin audit list | د ټولو پخوانیو modules عمومي/security audit، settings policies او archival پاتې دي |
 | Pharmacy registry / transmission / processing | registry، memberships، signed quantity plan، send/receipt/accept/reject، traceable cancellation او transaction-safe partial/full dispensing | transfer، returns او له dispensing وروسته clinical correction جلا پاتې کار دی |
 | Medicine Inventory | د خپلو pharmacy batches، expiry، bounded balances، receipt/adjustment، immutable movements او scoped summary | procurement، package conversion او پرمختللي stock alerts نه دي په دې پړاو کې |
-| Patient Portal | لا نه دی جوړ شوی | verified account link، خپل history او prescriptions راتلونکی پړاو دی |
+| Patient Portal | verified link، خپل contacts/appointments/finalized history/signed prescriptions/dispenses/allergies او unconfirmed self-report | self-booking او نور اختیاري portal workflows لا نشته |
 
 فرض: لومړۍ نسخه د یوه روغتون ده او څو داخلي/تایید شوي بهرني درملتونونه
 لري. بشپړ multi-hospital tenancy اوس په ساحه کې نشته. Timestamps په UTC

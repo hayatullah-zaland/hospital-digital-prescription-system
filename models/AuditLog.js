@@ -4,7 +4,7 @@ export const auditActions = ['report_viewed', 'report_exported', 'hospital_setti
   'pharmacy_created', 'pharmacy_updated', 'pharmacy_approved', 'pharmacy_suspended',
   'pharmacy_member_granted', 'pharmacy_member_revoked', 'prescription_transmitted', 'prescription_cancelled',
   'transmission_received', 'transmission_accepted', 'transmission_rejected', 'prescription_dispensed',
-  'inventory_received', 'inventory_adjusted', 'patient_linked', 'patient_unlinked'];
+  'inventory_received', 'inventory_adjusted', 'patient_linked', 'patient_unlinked', 'patient_contact_updated', 'patient_allergy_reported'];
 
 const changeSchema = new mongoose.Schema({
   field: { type: String, enum: ['hospitalName', 'name', 'address', 'phone', 'email', 'approvalStatus', 'isActive', 'membershipStatus'], required: true },

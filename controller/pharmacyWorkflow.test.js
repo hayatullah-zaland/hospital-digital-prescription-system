@@ -25,10 +25,14 @@ import Pharmacy from '../models/Pharmacy.js';
 import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
 import AuditLog from '../models/AuditLog.js';
+import InventoryBatch from '../models/InventoryBatch.js';
+import InventoryMovement from '../models/InventoryMovement.js';
+import DispenseRecord from '../models/DispenseRecord.js';
 import authRoutes from '../routes/authRoutes.js';
 import prescriptionRoutes from '../routes/prescriptionRoutes.js';
 import pharmacyRoutes from '../routes/pharmacyRoutes.js';
 import transmissionRoutes from '../routes/transmissionRoutes.js';
+import inventoryRoutes from '../routes/inventoryRoutes.js';
 import { handleJsonErrors } from '../middleware/jsonErrorHandler.js';
 
 const oldSecret = process.env.JWT_SECRET;
@@ -67,6 +71,7 @@ before(async () => {
   app.use(express.json()); app.use(handleJsonErrors);
   app.use('/api/auth', authRoutes); app.use('/api/prescriptions', prescriptionRoutes);
   app.use('/api/pharmacies', pharmacyRoutes); app.use('/api/prescription-transmissions', transmissionRoutes);
+  app.use('/api/inventory-batches', inventoryRoutes);
   server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   const hash = await bcrypt.hash(password, 4);
@@ -79,7 +84,7 @@ before(async () => {
   }
 }, { timeout: 60000 });
 beforeEach(async () => {
-  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog]) await model.deleteMany({});
+  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord]) await model.deleteMany({});
   await Doctor.create({ user: users.doctor._id, specialization: 'Demo', department: 'Demo', registrationNumber: 'DEMO-WORKFLOW', createdBy: users.hospital_admin._id });
   patient = await Patient.create({ name: 'Fictional Patient', dateOfBirth: new Date('2000-01-01'), phone: '1234567', createdBy: users.receptionist._id });
   const startAt = new Date(Date.now() - 86400000);
@@ -190,4 +195,140 @@ test('concurrent sends produce one delivery and an audit failure rolls back the 
   await request('POST', '/prescriptions/' + other._id + '/transmissions', 'doctor', { pharmacyId: pharmacy.id, requestId: randomUUID() }, 500);
   stub.mock.restore();
   assert.equal(await PrescriptionTransmission.countDocuments({ prescription: other._id }), 0);
+});
+
+async function stock(quantity = 20, batchNumber = 'DEMO-BATCH-A') {
+  return (await request('POST', '/pharmacies/' + pharmacy.id + '/inventory/batches', 'hospital_pharmacist', {
+    medicineId: medicine.id, quantity, batchNumber, expiresAt: new Date(Date.now() + 86400000 * 30).toISOString(), requestId: randomUUID(), reason: 'Fictional stock receipt',
+  }, 201)).batch;
+}
+async function accepted() {
+  const { transmission } = await send(await signedPrescription());
+  await request('POST', txPath(transmission) + '/acknowledge', 'hospital_pharmacist', { version: 0, reason: 'Demo receipt' });
+  return (await request('POST', txPath(transmission) + '/accept', 'hospital_pharmacist', { version: 1, reason: 'Demo acceptance' })).transmission;
+}
+function dispensing(batch, quantity, version = 2) {
+  return { lines: [{ batchId: batch._id, quantity }], version, requestId: randomUUID(), reason: 'Fictional dispensing' };
+}
+test('inventory receipts are normalized, scoped, retry-safe and audited', async () => {
+  const body = { medicineId: medicine.id, quantity: 20, batchNumber: ' demo-lot ', expiresAt: new Date(Date.now() + 86400000).toISOString(), requestId: randomUUID(), reason: 'Demo receipt' };
+  const route = '/pharmacies/' + pharmacy.id + '/inventory/batches';
+  const first = await request('POST', route, 'hospital_pharmacist', body, 201);
+  assert.equal(first.batch.batchNumber, 'DEMO-LOT');
+  assert.equal((await request('POST', route, 'hospital_pharmacist', body)).replayed, true);
+  await request('POST', route, 'hospital_pharmacist', { ...body, quantity: 21 }, 409);
+  assert.equal(await InventoryMovement.countDocuments(), 1);
+  assert.equal(await AuditLog.countDocuments({ action: 'inventory_received' }), 1);
+  await request('GET', '/pharmacies/' + pharmacy.id + '/inventory', 'otherPharmacist', undefined, 404);
+  await request('GET', '/pharmacies/' + pharmacy.id + '/inventory', 'doctor', undefined, 403);
+  const totals = await request('GET', '/pharmacies/' + pharmacy.id + '/inventory/summary', 'hospital_admin');
+  assert.equal(totals.summary.usableUnits, 20);
+});
+test('adjustments enforce versions and bounds, preserve retries and allow expired write-offs', async () => {
+  const batch = await stock();
+  const route = '/inventory-batches/' + batch._id + '/adjustments';
+  const body = { delta: -3, version: 0, requestId: randomUUID(), reason: 'Demo reconciliation' };
+  assert.equal((await request('POST', route, 'hospital_pharmacist', body)).batch.quantity, 17);
+  assert.equal((await request('POST', route, 'hospital_pharmacist', body)).replayed, true);
+  await request('POST', route, 'hospital_pharmacist', { ...body, requestId: randomUUID() }, 409);
+  await request('POST', route, 'hospital_pharmacist', { ...body, version: 1, delta: -18, requestId: randomUUID() }, 409);
+  await InventoryBatch.collection.updateOne({ _id: new mongoose.Types.ObjectId(batch._id) }, { $set: { expiresAt: new Date('2000-01-01') } });
+  await request('POST', route, 'hospital_pharmacist', { ...body, version: 1, delta: 1, requestId: randomUUID() }, 409);
+  await request('POST', route, 'hospital_pharmacist', { ...body, version: 1, delta: -17, requestId: randomUUID() });
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 0);
+  assert.equal(await InventoryMovement.countDocuments(), 3);
+});
+test('partial and complete dispensing atomically consume stock and duplicate retries consume nothing', async () => {
+  const item = await accepted();
+  const batch = await stock();
+  const firstBody = dispensing(batch, 4);
+  const first = await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', firstBody, 201);
+  assert.equal(first.transmission.status, 'partially_dispensed');
+  assert.equal((await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', firstBody)).replayed, true);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 16);
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', { ...firstBody, lines: [{ batchId: batch._id, quantity: 5 }] }, 409);
+  const complete = await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(batch, 6, 3), 201);
+  assert.equal(complete.transmission.status, 'dispensed');
+  assert.equal(complete.transmission.lines[0].dispensed, 10);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 10);
+  assert.equal(await DispenseRecord.countDocuments(), 2);
+  assert.equal(await InventoryMovement.countDocuments({ kind: 'dispense' }), 2);
+  const history = await request('GET', txPath(item) + '/dispenses?limit=1', 'doctor');
+  assert.equal(history.pagination.total, 2);
+  assert.equal(history.dispenses.length, 1);
+  await request('GET', txPath(item) + '/dispenses', 'otherDoctor', undefined, 404);
+  await request('POST', '/prescriptions/' + item.prescription + '/cancel', 'doctor', { requestId: randomUUID(), reason: 'Already dispensed' }, 409);
+});
+test('over-dispensing, stale versions, wrong pharmacies, expiry and insufficient stock are rejected', async () => {
+  const item = await accepted();
+  const batch = await stock(5);
+  const route = txPath(item) + '/dispense';
+  await request('POST', route, 'hospital_pharmacist', dispensing(batch, 11), 409);
+  await request('POST', route, 'hospital_pharmacist', dispensing(batch, 6), 409);
+  await request('POST', route, 'hospital_pharmacist', dispensing(batch, 1, 1), 409);
+  await request('POST', route, 'otherPharmacist', dispensing(batch, 1), 404);
+  await InventoryBatch.collection.updateOne({ _id: new mongoose.Types.ObjectId(batch._id) }, { $set: { expiresAt: new Date('2000-01-01') } });
+  await request('POST', route, 'hospital_pharmacist', dispensing(batch, 1), 409);
+  assert.equal(await DispenseRecord.countDocuments(), 0);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 5);
+});
+test('multi-batch failure and audit failure roll back stock, delivery and dispense records', async context => {
+  const item = await accepted();
+  const first = await stock(4);
+  const second = await stock(2, 'DEMO-BATCH-B');
+  const body = dispensing(first, 3);
+  body.lines.push({ batchId: second._id, quantity: 3 });
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', body, 409);
+  assert.equal((await InventoryBatch.findById(first._id)).quantity, 4);
+  const stub = context.mock.method(AuditLog, 'create', async () => { throw new Error('Demo audit outage'); });
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(first, 3), 500);
+  stub.mock.restore();
+  assert.equal((await InventoryBatch.findById(first._id)).quantity, 4);
+  assert.equal((await PrescriptionTransmission.findById(item._id)).version, 2);
+  assert.equal(await DispenseRecord.countDocuments(), 0);
+  assert.equal(await InventoryMovement.countDocuments({ kind: 'dispense' }), 0);
+});
+test('concurrent duplicate dispensing consumes once and concurrent overfill has one winner', async () => {
+  const item = await accepted();
+  const batch = await stock();
+  const body = dispensing(batch, 6);
+  const results = await Promise.all([1, 2].map(() => request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', body, null)));
+  assert.deepEqual(results.map(result => result.statusCode).sort(), [200, 201]);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 14);
+  const attempts = await Promise.all([1, 2].map(() => request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(batch, 4, 3), null)));
+  assert.deepEqual(attempts.map(result => result.statusCode).sort(), [201, 409]);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 10);
+});
+test('invalid inventory and dispensing requests cannot change stock', async () => {
+  const batch = await stock();
+  const route = '/inventory-batches/' + batch._id + '/adjustments';
+  for (const delta of [0, 1.5, '2', 1000001]) await request('POST', route, 'hospital_pharmacist', { delta, version: 0, requestId: randomUUID(), reason: 'Demo invalid delta' }, 400);
+  await request('POST', route, 'patient', { delta: 1, version: 0, requestId: randomUUID(), reason: 'No access' }, 403);
+  const item = await accepted();
+  const body = dispensing(batch, 1);
+  body.lines.push(body.lines[0]);
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', body, 400);
+  await request('POST', txPath(item) + '/dispense', 'hospital_admin', dispensing(batch, 1), 403);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, 20);
+});
+test('wrong medicine and cross-pharmacy batches cannot fulfill the signed plan', async () => {
+  const item = await accepted();
+  const batch = await stock();
+  await InventoryBatch.collection.updateOne({ _id: new mongoose.Types.ObjectId(batch._id) }, { $set: { medicine: new mongoose.Types.ObjectId() } });
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(batch, 1), 409);
+  await InventoryBatch.collection.updateOne({ _id: new mongoose.Types.ObjectId(batch._id) }, { $set: { pharmacy: new mongoose.Types.ObjectId() } });
+  await request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(batch, 1), 404);
+  assert.equal(await DispenseRecord.countDocuments(), 0);
+});
+test('concurrent cancellation and dispensing cannot both succeed', async () => {
+  const item = await accepted();
+  const batch = await stock();
+  const results = await Promise.all([
+    request('POST', txPath(item) + '/dispense', 'hospital_pharmacist', dispensing(batch, 2), null),
+    request('POST', '/prescriptions/' + item.prescription + '/cancel', 'doctor', { requestId: randomUUID(), reason: 'Demo cancellation race' }, null),
+  ]);
+  assert.equal(results.filter(result => result.statusCode === 409).length, 1);
+  const cancelled = await PrescriptionCancellation.countDocuments();
+  assert.equal(await DispenseRecord.countDocuments(), cancelled ? 0 : 1);
+  assert.equal((await InventoryBatch.findById(batch._id)).quantity, cancelled ? 20 : 18);
 });

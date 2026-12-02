@@ -4,10 +4,18 @@ import { validatePharmacyId, validatePharmacyQuery, validatePharmacyInput } from
 import { createPharmacy, getPharmacies, getPharmacyById, updatePharmacy, approvePharmacy, suspendPharmacy } from '../controller/pharmacyController.js';
 import { validateMembershipInput, validateMembershipQuery } from '../middleware/pharmacyMembershipValidation.js';
 import { grantPharmacyMembership, getPharmacyMemberships, revokePharmacyMembership } from '../controller/pharmacyMembershipController.js';
+import { workflowId, workflowPage, workflowBody } from '../middleware/workflowValidation.js';
+import { validateInventory } from '../middleware/inventoryValidation.js';
+import { receiveInventory, getInventory, inventorySummary } from '../controller/inventoryController.js';
 
 const router = express.Router();
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.use(protect);
+router.get('/:id/inventory', allowRoles('hospital_admin', 'hospital_pharmacist', 'external_pharmacist'), workflowId, workflowPage, getInventory);
+router.get('/:id/inventory/summary', allowRoles('hospital_admin', 'hospital_pharmacist', 'external_pharmacist'), workflowId, workflowPage, inventorySummary);
+router.get('/:id/inventory/movements', allowRoles('hospital_admin', 'hospital_pharmacist', 'external_pharmacist'), workflowId, workflowPage, (req, res, next) => { req.params.action = 'movements'; next(); }, getInventory);
+router.post('/:id/inventory/batches', allowRoles('hospital_admin', 'hospital_pharmacist', 'external_pharmacist'), workflowId,
+  workflowBody(['medicineId', 'batchNumber', 'expiresAt', 'quantity', 'requestId', 'reason'], ['medicineId', 'batchNumber', 'expiresAt', 'quantity', 'requestId', 'reason']), validateInventory, receiveInventory);
 router.post('/', allowRoles('hospital_admin'), validatePharmacyInput, createPharmacy);
 router.get('/', allowRoles('hospital_admin', 'doctor', 'hospital_pharmacist', 'external_pharmacist'), validatePharmacyQuery, getPharmacies);
 router.get('/:id', allowRoles('hospital_admin', 'doctor', 'hospital_pharmacist', 'external_pharmacist'), validatePharmacyId, getPharmacyById);

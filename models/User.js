@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { auditEntrySchema } from './AuditLog.js';
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
@@ -15,11 +16,14 @@ const userSchema = new mongoose.Schema({
     minlength: 12,
     select: false,
   },
+  isActive: { type: Boolean, default: true },
+  authVersion: { type: Number, default: 0, min: 0 },
+  history: { type: [auditEntrySchema], default: [], select: false },
   role: {
     type: String,
     enum: ['hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist', 'patient'],
     default: 'patient',
   },
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 export default mongoose.model('User', userSchema);

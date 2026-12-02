@@ -153,10 +153,9 @@ Logout یوازې د هماغه token session بندوي. په Body کې د بل
 - Logout بشپړ شویو عملیاتو ته بدلون نه ورکوي. راتلونکې protected غوښتنې
   نوی session چک کوي؛ هغه request چې مخکې یې اجازه اخیستې وي ښايي پای ته ورسېږي.
 
-Refresh-token rotation، د sessions لېست، د بل خپل session لغوه کول، د ټول
-User حساب فعال/غیرفعال حالت، عمومي audit او staff approval لا پاتې دي.
-دا بدلون د public signup د role انتخاب پخوانی قرارداد نه بدلوي. د Doctor
-پروفایل `isActive` خپل موجود محدودیتونه لري؛ د User عمومي بندول جلا کار دی.
+Refresh-token rotation، عمومي login/failure audit او staff provisioning policy لا پاتې دي.
+د لاندې ۲۰۲۶-۱۲-۰۲ برخې sessions لېست/revoke او User active حالت زیات کړي دي.
+Public signup د کاروونکي د پخوانۍ څرګندې پرېکړې مطابق role انتخاب مني؛ production-ready provisioning نه ادعا کېږي.
 
 ## ۸. اتومات ازموینې
 
@@ -172,3 +171,31 @@ npm test
 د User/session اړیکه، ټول protected API groups، concurrent logout او د DB
 د ناکامۍ حالتونه پوښي. هر suite خپل temporary MongoDB او خیالي معلومات
 کاروي؛ د عادي application `.env` نه لولي او عادي DB نه پاکوي.
+
+## ۹. د حساب او sessions مدیریت — ۲۰۲۶-۱۲-۰۲
+
+Admin: `GET /auth/users?page=1&limit=10`، محدود لېست له isActive او authVersion سره؛ password/history نه ښيي.
+Admin: `PATCH /auth/users/:id/status`:
+
+```json
+{
+  "isActive": false,
+  "version": 0,
+  "password": "YOUR_CURRENT_ADMIN_PASSWORD",
+  "reason": "Fictional account suspended after review"
+}
+```
+
+Version د user.authVersion دی. خپل password بیا تایید کړئ. Server status، authVersion او embedded history په یوه
+optimistic atomic save کې ساتي. غیرفعال حساب نه login کوي او نه له زاړه token سره protected API ته ځي.
+بیا فعالول isActive:true او تازه version غواړي؛ پخواني tokens بیا نه فعالېږي، نوی signin پکار دی.
+د admin حساب بندول په دې endpoint کې نه منل کېږي؛ د وروستي اډمین د accidental lockout مخه نیسي.
+Role او password په دې endpoint نه بدلېږي. Password نه په audit او نه په response کې ساتل کېږي.
+User.history د admin `/audit-logs` له نورو سرچینو سره یوځای دی.
+
+هر ننوتلی حساب: `GET /auth/sessions?page=1&limit=10` یوازې خپل فعال، اوسني authVersion sessions ښيي.
+`currentSessionId` د موجود token session دی. خام tokens نه لېست کېږي.
+`POST /auth/sessions/:sessionId/revoke` له `{}` body سره؛ یوازې خپل session لغوه کولای شئ.
+تکراري revoke ثابت revokedAt ساتي؛ د بل حساب ID ته `404` ورکوي. د خپل اوسني session لغوه کول راتلونکی request بندوي.
+پخواني ریکارډونه چې authVersion نه لري د صفر په توګه منل کېږي؛ له لومړي status بدلون وروسته زاړه tokens نه منل کېږي.
+هغه عملیات چې مخکې اجازه یې اخیستې وي ښايي بشپړ شي؛ راتلونکي requests نوی User/session حالت چک کوي.

@@ -2,6 +2,7 @@ import AuditLog from '../models/AuditLog.js';
 import HospitalSettings from '../models/HospitalSettings.js';
 import Prescription from '../models/Prescription.js';
 import Pharmacy from '../models/Pharmacy.js';
+import User from '../models/User.js';
 
 export async function getAuditLogs(req, res) {
   try {
@@ -19,6 +20,9 @@ export async function getAuditLogs(req, res) {
         { $replaceWith: '$signature.audit' }, { $match: filter },
       ] } },
       { $unionWith: { coll: Pharmacy.collection.name, pipeline: [
+        { $unwind: '$history' }, { $replaceWith: '$history' }, { $match: filter },
+      ] } },
+      { $unionWith: { coll: User.collection.name, pipeline: [
         { $unwind: '$history' }, { $replaceWith: '$history' }, { $match: filter },
       ] } },
       { $sort: { at: -1, _id: -1 } },

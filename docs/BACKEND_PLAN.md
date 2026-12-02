@@ -11,8 +11,8 @@
 
 | برخه | موجود | پاتې کار |
 | --- | --- | --- |
-| Authentication | Signup، signin، bcrypt، Bearer JWT، AuthSession، خپل logout او role middleware | Refresh token، sessions لېست/مدیریت، فعال/غیرفعال User او audit |
-| Users | رولونه، admin account creation او pharmacist ته admin pharmacy membership | لېست، سمون، د عمومي صلاحیت ورکولو بشپړ کنټرول او فعال/غیرفعال حسابونه |
+| Authentication | Signup/signin، bcrypt، JWT/session، logout، own session list/revoke، active User او authVersion invalidation | Refresh token او عمومي login/failure audit؛ privilege provisioning معلومه تشه ده |
+| Users | admin account creation/list، version-safe active status له password تایید او atomic audit سره؛ pharmacy membership | عمومي role-change/password-recovery workflow لا نشته؛ public signup پخوانی قرارداد ساتي |
 | Patients | ثبت، لېست، لټون، کتنه، PATCH او admin-verified patient login link/revoke | CareAssignment لا د کاروونکي په غوښتنه ځنډېدلی دی |
 | Prescriptions | legacy، catalog Draft/PATCH، revision خوندي simulated SafetyCheck او څرګند academic sign/verify له embedded audit سره | معتبر clinical provider او clinical signing، correction/cancellation، signed history او transmission |
 | Doctor Management | linked profile، لېست/search/pagination، partial update، weekly availability، فعال حالت او appointment slots | د User حساب عمومي امنیت او audit لا جلا پاتې کار دی |

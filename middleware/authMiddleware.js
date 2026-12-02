@@ -31,7 +31,7 @@ export const protect = async (req, res, next) => {
     }
 
     const user = await User.findById(decoded.id);
-    if (!user) {
+    if (!user || user.isActive === false || (session.authVersion || 0) !== (user.authVersion || 0)) {
       return res.status(401).json({ message: 'Please signin again' });
     }
 

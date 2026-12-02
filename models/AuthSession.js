@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 // هر login خپل session لري؛ خام token دلته نه ساتو.
 const authSessionSchema = new mongoose.Schema({
+  authVersion: { type: Number, default: 0 },
   user: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

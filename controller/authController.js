@@ -54,13 +54,14 @@ export const signin = async (req, res) => {
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
-    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+    if (!user || user.isActive === false || !user.password || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     // هر بریالی login جلا session او جلا token لري.
     const session = new AuthSession({
       user: user._id,
+      authVersion: user.authVersion,
       expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     });
     const token = jwt.sign({ id: user.id, sid: session.id }, process.env.JWT_SECRET, {

@@ -46,6 +46,58 @@ async function signin(role = 'patient') {
   return request('POST', '/api/auth/signin', null, { email: users[role].email, password }, 200);
 }
 
+test('administrators deactivate users atomically and reactivation does not revive older sessions', async () => {
+  const admin = await signin('hospital_admin');
+  const account = await User.create({ name: 'Fictional inactive account', email: 'status-test@example.test', password: passwordHash, role: 'patient' });
+  const login = await request('POST', '/api/auth/signin', null, { email: account.email, password }, 200);
+  const route = '/api/auth/users/' + account.id + '/status';
+  const body = { isActive: false, version: 0, password, reason: 'Fictional account suspended after review' };
+  await request('PATCH', route, login.token, body, 403);
+  await request('PATCH', route, admin.token, { ...body, password: 'WrongPassphrase123!' }, 401);
+  await request('PATCH', route, admin.token, { ...body, isActive: 'false' }, 400);
+  const disabled = await request('PATCH', route, admin.token, body, 200);
+  assert.equal(disabled.user.authVersion, 1);
+  await request('GET', '/api/auth/me', login.token, undefined, 401);
+  await request('POST', '/api/auth/signin', null, { email: account.email, password }, 401);
+  await request('PATCH', route, admin.token, { ...body, isActive: true }, 409);
+  await request('PATCH', route, admin.token, { ...body, version: 1, isActive: true }, 200);
+  await request('GET', '/api/auth/me', login.token, undefined, 401);
+  const fresh = await request('POST', '/api/auth/signin', null, { email: account.email, password }, 200);
+  await request('GET', '/api/auth/me', fresh.token, undefined, 200);
+  const stored = await User.findById(account.id).select('+history').lean();
+  assert.equal(stored.history.length, 2);
+  assert.equal(stored.history[0].action, 'user_status_changed');
+  assert.equal(stored.history[0].password, undefined);
+  await request('PATCH', '/api/auth/users/' + users.hospital_admin.id + '/status', admin.token, body, 403);
+});
+
+test('session management lists only current-account sessions and revokes only owned sessions', async () => {
+  const first = await signin();
+  const second = await signin();
+  const admin = await signin('hospital_admin');
+  const list = await request('GET', '/api/auth/sessions', second.token, undefined, 200);
+  assert.equal(list.pagination.total, 2);
+  assert.equal(list.sessions[0].user, undefined);
+  assert.equal(list.sessions[0].token, undefined);
+  const firstId = jwt.decode(first.token).sid;
+  await request('POST', '/api/auth/sessions/' + jwt.decode(admin.token).sid + '/revoke', second.token, {}, 404);
+  await request('POST', '/api/auth/sessions/' + firstId + '/revoke', second.token, {}, 200);
+  await request('POST', '/api/auth/sessions/' + firstId + '/revoke', second.token, {}, 200);
+  await request('GET', '/api/auth/me', first.token, undefined, 401);
+  await request('GET', '/api/auth/me', second.token, undefined, 200);
+  await request('GET', '/api/auth/users', second.token, undefined, 403);
+  const usersList = await request('GET', '/api/auth/users?limit=1', admin.token, undefined, 200);
+  assert.equal(usersList.users.length, 1);
+  assert.equal(usersList.users[0].password, undefined);
+  assert.equal(usersList.users[0].history, undefined);
+});
+
+test('transaction-only patient linking fails closed on standalone MongoDB', async () => {
+  const admin = await signin('hospital_admin');
+  await request('POST', '/api/patients/' + new mongoose.Types.ObjectId() + '/account-link', admin.token,
+    { userId: users.patient.id, version: 0, identityVerified: true, reason: 'Standalone test must not write' }, 503);
+});
+
 before(async () => {
   process.env.JWT_SECRET = 'auth-session-tests-only-secret';
   databaseDirectory = await mkdtemp(path.join(tmpdir(), 'prescription-auth-tests-'));

@@ -1,5 +1,16 @@
 import validator from 'validator';
 import Patient from '../models/Patient.js';
+import Appointment from '../models/Appointment.js';
+import Prescription from '../models/Prescription.js';
+
+async function doctorPatientIds(user) {
+  const ids = new Set();
+  const visits = await Appointment.distinct('patient', { doctor: user._id, status: { $in: ['scheduled', 'checked_in', 'in_progress', 'completed'] } });
+  for (const id of visits) ids.add(String(id));
+  const prescriptions = await Prescription.distinct('patient', { doctor: user._id });
+  for (const id of prescriptions) ids.add(String(id));
+  return Array.from(ids);
+}
 
 // Registration and updates use the same validation rules.
 function validatePatientDetails({ name, dateOfBirth, phone, gender, address }) {
@@ -72,6 +83,7 @@ export const getPatients = async (req, res) => {
     }
 
     const filter = {};
+    if (req.user.role === 'doctor') filter._id = { $in: await doctorPatientIds(req.user) };
     if (search.trim()) {
       // Treat search as plain text, so characters such as + and ( are safe to use.
       const searchText = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -101,6 +113,7 @@ export const getPatientById = async (req, res) => {
       return res.status(400).json({ message: 'Please enter a valid patient ID' });
     }
 
+    if (req.user.role === 'doctor' && !(await doctorPatientIds(req.user)).includes(req.params.id.toLowerCase())) return res.status(404).json({ message: 'Patient not found in your care records' });
     const patient = await Patient.findById(req.params.id);
     if (!patient) {
       return res.status(404).json({ message: 'Patient not found' });

@@ -55,3 +55,26 @@ Cancellation جلا immutable record لري؛ signed محتوا او HMAC نه �
 
 هر successful send/transition/cancel په هماغه transaction کې AuditLog لري. رد شوې غوښتنې success audit نه لري.
 نوي models په models، controller، middleware او routes په موجودو فولډرونو کې دي؛ dependency نه ده زیاته شوې.
+
+## د signed نسخې تړلې اصلاح
+
+فعال لیکونکی doctor: `POST /prescriptions/:id/corrections`
+
+```json
+{
+  "appointmentId": "OWN_IN_PROGRESS_VISIT_FOR_THE_SAME_PATIENT",
+  "requestId": "UUID_V4",
+  "reason": "Fictional dosage correction before dispensing"
+}
+```
+
+اصلي نسخه باید signed، valid، نه لغوه او هېڅ مقدار یې نه وي ورکړل شوی. هماغه patient او doctor ته
+رسېدلی in_progress ملاقات غواړي؛ زاړه completed ملاقات ته clinical edit نه ورکوي.
+سرور اصلي نسخه په دلیل لغوه کوي، delivery cancelled کوي او یوه نوې catalog draft له مستقل ID سره جوړوي.
+`PrescriptionCorrection` original/replacement/doctor/visit/reason/time اړیکه ساتي؛ اصلي محتوا او HMAC نه بدلېږي.
+نوی draft د پخوانۍ محتوا کاپي ده؛ موجود PATCH کې یې سم کړئ، snapshot د اړتیا پر مهال refresh کړئ،
+بیا تازه safety check او نوی password-confirmed sign وکړئ. پخوانی safety/signature نوي draft ته نه کاپي کېږي.
+نوې نسخه خپل نوی signed dispensePlan غواړي. یوازې یوه مستقیمه correction په هر original؛ لړۍ د replacement له مخې غځېږي.
+هماغه request/body retry موجود replacement ورکوي. Cancellation، draft، correction link، audit او خبرتیا یو transaction دی.
+`GET signature` او patient Portal د correction اړیکې هم ښيي؛ patient ته unsigned draft محتوا نه خپروي.
+له dispensing وروسته دا endpoint correction/return نه مني؛ د حقیقي clinical returns workflow جلا اړتیا ده.

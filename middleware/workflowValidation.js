@@ -27,7 +27,7 @@ export function workflowBody(allowed, required = []) {
     for (const field of required) {
       if (body[field] === undefined) return res.status(400).json({ message: field + ' is required' });
     }
-    for (const field of ['userId', 'pharmacyId', 'medicineId', 'batchId', 'replacementId']) {
+    for (const field of ['userId', 'pharmacyId', 'medicineId', 'batchId', 'replacementId', 'appointmentId']) {
       if (body[field] !== undefined && (typeof body[field] !== 'string' || !validator.isMongoId(body[field]))) return res.status(400).json({ message: 'Invalid ' + field });
     }
     if (body.requestId !== undefined && (typeof body.requestId !== 'string' || !validator.isUUID(body.requestId, '4'))) return res.status(400).json({ message: 'Use a UUID v4 requestId' });

@@ -176,3 +176,5 @@ JWT_SECRET شخصي وساتئ. موجودې protected غوښتنې token په A
 [Patient Portal](docs/PATIENT_PORTAL_API.md): admin د څرګند هویت تایید وروسته account link/revoke کوي؛ patient یوازې خپل finalized history، signed prescriptions/cancellations، appointments، dispenses او allergies ویني. محدود contacts او unconfirmed allergy self-report لیکلی شي. ID د فعال server-side link څخه راځي؛ بې link یا لغوه حساب ته لاسرسی بند دی.
 
 د patient/pharmacist Dashboard اوس خپل رابطه‌لرونکي counts لري؛ audited inventory JSON/CSV report او د verified patient لپاره له طبي متن پرته prescription notifications هم نښلول شوي دي. د حساب active status او own-session management قرارداد په [AUTH_API.md](docs/AUTH_API.md) کې دی.
+
+**وروستی حالت، ۲۰۲۶-۱۲-۰۲:** د ټولو ۱۶ required modules بنسټیز Backend APIs شته؛ بشپړ suite **۴۶۴ بریالی، صفر ناکام** دی. Signed اصلاح اصلي نسخه ساتي او linked replacement draft بیا نوی safety/sign غواړي. [د Backend بشپړ حالت، setup او معلوم محدودیتونه](docs/BACKEND_STATUS.md) وګورئ؛ clinical provider او production امنیت بشپړ شوي مه ګڼئ.

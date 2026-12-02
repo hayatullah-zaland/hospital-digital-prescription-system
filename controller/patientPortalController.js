@@ -6,6 +6,7 @@ import Appointment from '../models/Appointment.js';
 import MedicalRecord from '../models/MedicalRecord.js';
 import Prescription from '../models/Prescription.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
+import PrescriptionCorrection from '../models/PrescriptionCorrection.js';
 import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import DispenseRecord from '../models/DispenseRecord.js';
 import PatientAllergy from '../models/PatientAllergy.js';
@@ -120,7 +121,8 @@ export async function getMyPrescriptions(req, res) {
       const integrity = verifyPrescriptionSignature(item, prescriptionSigningKey());
       const cancellation = await PrescriptionCancellation.findOne({ prescription: item._id }).select('reason createdAt').lean();
       const delivery = await PrescriptionTransmission.findOne({ prescription: item._id }).select('pharmacy status lines updatedAt').lean();
-      prescriptions.push({ _id: item._id, integrity, signedSnapshot: integrity === 'valid' ? item.signature.payload : null, cancellation, delivery });
+      const links = await PrescriptionCorrection.find({ $or: [{ original: item._id }, { replacement: item._id }] }).select('original replacement reason createdAt').limit(2).lean();
+      prescriptions.push({ _id: item._id, integrity, signedSnapshot: integrity === 'valid' ? item.signature.payload : null, cancellation, delivery, corrections: links });
     }
     const total = await Prescription.countDocuments(filter);
     res.json({ prescriptions, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }, notice: signatureNotice, usableForClinicalCare: false });

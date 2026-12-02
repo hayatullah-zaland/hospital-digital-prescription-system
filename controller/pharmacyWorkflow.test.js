@@ -24,6 +24,7 @@ import KnowledgeRule from '../models/KnowledgeRule.js';
 import Pharmacy from '../models/Pharmacy.js';
 import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
+import PrescriptionCorrection from '../models/PrescriptionCorrection.js';
 import AuditLog from '../models/AuditLog.js';
 import InventoryBatch from '../models/InventoryBatch.js';
 import InventoryMovement from '../models/InventoryMovement.js';
@@ -95,7 +96,7 @@ before(async () => {
   }
 }, { timeout: 60000 });
 beforeEach(async () => {
-  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord, Notification]) await model.deleteMany({});
+  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, PrescriptionCorrection, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord, Notification]) await model.deleteMany({});
   await Doctor.create({ user: users.doctor._id, specialization: 'Demo', department: 'Demo', registrationNumber: 'DEMO-WORKFLOW', createdBy: users.hospital_admin._id });
   patient = await Patient.create({ name: 'Fictional Patient', dateOfBirth: new Date('2000-01-01'), phone: '1234567', createdBy: users.receptionist._id });
   const startAt = new Date(Date.now() - 86400000);
@@ -487,4 +488,42 @@ test('inventory reports share pharmacy scope, audit exports and fail closed when
   const stub = context.mock.method(AuditLog, 'create', async () => { throw new Error('Demo report audit failure'); });
   await request('GET', route, 'hospital_pharmacist', undefined, 500);
   stub.mock.restore();
+});
+test('signed corrections preserve old content, cancel delivery and produce a linked draft requiring new approval', async () => {
+  await linkPatient();
+  const original = await signedPrescription();
+  const { transmission } = await send(original);
+  const body = { appointmentId: visit.id, requestId: randomUUID(), reason: 'Fictional dosage correction before dispensing' };
+  const result = await request('POST', '/prescriptions/' + original._id + '/corrections', 'doctor', body, 201);
+  assert.equal(result.prescription.status, 'draft');
+  assert.equal(result.prescription.signature, undefined);
+  assert.equal(result.correction.original, original._id);
+  assert.equal(result.correction.replacement, result.prescription._id);
+  assert.equal((await Prescription.findById(original._id)).signature.value, original.signature.value);
+  assert.equal((await PrescriptionTransmission.findById(transmission._id)).status, 'cancelled');
+  assert.equal((await request('POST', '/prescriptions/' + original._id + '/corrections', 'doctor', body)).replayed, true);
+  const checked = await request('POST', '/prescriptions/' + result.prescription._id + '/check-safety', 'doctor', { revision: 1 }, 201);
+  const fresh = await request('POST', '/prescriptions/' + result.prescription._id + '/sign', 'doctor', { revision: 1, safetyCheckId: checked.safetyCheck._id, password, mode: 'simulated', acknowledgeSimulation: true, dispensePlan: [{ medicineId: medicine.id, quantity: 8 }] });
+  assert.equal(fresh.prescription.status, 'signed');
+  const portal = (await request('GET', '/me/prescriptions', 'patient')).prescriptions;
+  assert.equal(portal.length, 2);
+  assert.equal(portal.find(item => item._id === original._id).corrections[0].replacement, result.prescription._id);
+  assert.ok((await request('GET', '/prescriptions/' + original._id + '/signature', 'doctor')).cancellation);
+});
+test('corrections require the same patient visit, cannot follow dispensing and rollback on audit failure', async context => {
+  const original = await signedPrescription();
+  const body = { appointmentId: new mongoose.Types.ObjectId().toString(), requestId: randomUUID(), reason: 'Fictional correction' };
+  await request('POST', '/prescriptions/' + original._id + '/corrections', 'doctor', body, 403);
+  const stub = context.mock.method(AuditLog, 'create', async () => { throw new Error('Demo correction audit outage'); });
+  await request('POST', '/prescriptions/' + original._id + '/corrections', 'doctor', { ...body, appointmentId: visit.id }, 500);
+  stub.mock.restore();
+  assert.equal(await PrescriptionCancellation.countDocuments(), 0);
+  assert.equal(await PrescriptionCorrection.countDocuments(), 0);
+  assert.equal(await Prescription.countDocuments(), 1);
+  const { transmission } = await send(original);
+  await request('POST', txPath(transmission) + '/acknowledge', 'hospital_pharmacist', { version: 0, reason: 'Demo receipt' });
+  await request('POST', txPath(transmission) + '/accept', 'hospital_pharmacist', { version: 1, reason: 'Demo acceptance' });
+  const batch = await stock();
+  await request('POST', txPath(transmission) + '/dispense', 'hospital_pharmacist', dispensing(batch, 1), 201);
+  await request('POST', '/prescriptions/' + original._id + '/corrections', 'doctor', { ...body, appointmentId: visit.id }, 409);
 });

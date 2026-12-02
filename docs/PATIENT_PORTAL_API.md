@@ -49,7 +49,8 @@ Concurrent link یوازې یو winner لري؛ د audit ناکامي link هم 
 Lists page/limit (default۱/۱۰، تر۵۰) لري. Patient ID په query/body نه شي ټاکل کېدای؛
 سرور یې د active link له مخې اخلي. نااړوند حساب، بل رول یا بې link حساب اجازه نه لري.
 Signed snapshot د HMAC له کتنې وروسته ښودل کېږي؛ invalid/unavailable signature محتوا نه خپروي.
-Valid integrity د clinical safety یا د cancellation نشتوالي معنا نه لري.
+Valid integrity د clinical safety یا د cancellation نشتوالي معنا نه لري. د signed correction
+original/replacement اړیکې هم ښکاري؛ replacement draft تر sign کېدو پورې طبی محتوا نه ښيي.
 
 `PATCH /me/patient/contact`
 

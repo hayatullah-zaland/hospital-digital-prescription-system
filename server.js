@@ -49,7 +49,9 @@ app.use('/api/me', patientPortalRoutes);
 app.get('/', (req, res) => res.send('Server is running'));
 
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
+    // Unique indexes له چمتو کېدو وروسته requests منو، څو لومړني retries هم خوندي وي.
+    await Promise.all(Object.values(mongoose.models).map(model => model.init()));
     console.log('MongoDB connected successfully');
     app.listen(5000, () => console.log('Server running on port 5000'));
   })

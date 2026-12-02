@@ -2,6 +2,9 @@
 
 نېټه: ۲۰۲۶-۱۱-۰۲
 
+اوسنی وضعیت: ۲۰۲۶-۱۲-۰۲؛ [BACKEND_STATUS.md](BACKEND_STATUS.md) د API milestone، ازموینو او
+معلومو محدودیتونو وروستی لنډ راپور دی. د سند په پای کې نېټه‌لرونکي پخواني یادښتونه تاریخي پایلې دي.
+
 دا د `PROJECT_REQUIREMENTS.txt` پر بنسټ طرحه ده. «موجود» اوسنی کوډ ښيي؛
 «پلان» هغه کار دی چې لا نه دی جوړ شوی. د endpoint طرحه د هغه implementation
 نه دی. لومړی ټول Backend او ازموینې بشپړوو، وروسته Frontend ته ځو.
@@ -14,7 +17,7 @@
 | Authentication | Signup/signin، bcrypt، JWT/session، logout، own session list/revoke، active User او authVersion invalidation | Refresh token او عمومي login/failure audit؛ privilege provisioning معلومه تشه ده |
 | Users | admin account creation/list، version-safe active status له password تایید او atomic audit سره؛ pharmacy membership | عمومي role-change/password-recovery workflow لا نشته؛ public signup پخوانی قرارداد ساتي |
 | Patients | ثبت، لېست، لټون، کتنه، PATCH او admin-verified patient login link/revoke | CareAssignment لا د کاروونکي په غوښتنه ځنډېدلی دی |
-| Prescriptions | legacy، catalog Draft/PATCH، revision خوندي simulated SafetyCheck او څرګند academic sign/verify له embedded audit سره | معتبر clinical provider او clinical signing، correction/cancellation، signed history او transmission |
+| Prescriptions | legacy، catalog Draft/PATCH، ثابت simulated SafetyCheck، academic sign/verify، transmission، pre-dispense cancellation او linked correction drafts له audit سره | معتبر clinical provider/signing او له dispensing وروسته clinical returns/correction لا نه شته |
 | Doctor Management | linked profile، لېست/search/pagination، partial update، weekly availability، فعال حالت او appointment slots | د User حساب عمومي امنیت او audit لا جلا پاتې کار دی |
 | Appointments | د ۳۰ دقیقو slots، staff booking، scoped لېست، check-in، doctor start/complete، cancellation/no-show او reschedule history | CareAssignment، patient self-booking، عمومي audit او notifications |
 | Medical Records | د خپل ملاقات draft، scoped لېست، سمون، finalize او linked correction history | د نورو clinicians مجاز history، verified patient link او admin clinical audit |
@@ -87,27 +90,30 @@ flowchart LR
 
 | Model / Collection | مهم fields او اړیکې | قاعده |
 | --- | --- | --- |
-| `User` / users | name، email، password hash، role؛ وروسته isActive | unique email؛ clinical reference لرونکی حساب غیرفعالېږي |
-| `AuthSession` / authsessions | موجود user، expiresAt، revokedAt او timestamps؛ وروسته refreshTokenHash | expiry/revoke په هره protected غوښتنه کې چک کېږي؛ خام token نه ساتي |
+| `User` / users | name، email، password hash، role، isActive، authVersion او embedded history | unique email؛ atomic status/audit؛ پخواني sessions د version له مخې باطلېږي |
+| `AuthSession` / authsessions | user، authVersion، expiresAt، revokedAt او timestamps | expiry/revoke/version په هر protected request کې چک کېږي؛ خام token نه ساتي |
 | `Doctor` / doctors | user، specialization، department، registrationNumber، availability، isActive | له doctor `User` سره یو-پر-یو اړیکه |
-| `Patient` / patients | موجود demographics او createdBy؛ وروسته user اختیاري | د patient حساب لینک یوازې تر هویت تایید وروسته |
+| `Patient` / patients | موجود demographics او createdBy | د حساب اړیکه په جلا PatientAccountLink کې ده |
+| `PatientAccountLink` / patientaccountlinks | patient/user، active، linkedBy/At، revokedBy/At، version | admin verification، هر patient یو record او هر user یو فعال patient؛ atomic audit |
 | `CareAssignment` / careassignments | patient، doctor، grantedBy، startsAt، expiresAt، revokedAt، reason | د درملنې فعال او وخت‌محدود صلاحیت |
 | `Appointment` / appointments | patient، doctor، startAt، endAt، status، createdBy، isBooked، history | د حالت/وخت/actor تاریخ؛ reschedule په هماغه سند کې atomic save |
 | `MedicalRecord` / medicalrecords | patient، doctor، appointment، symptoms، diagnosis، observations، vitals، status، finalizedAt/By، correctionOf/Reason | خپل draft سمېږي؛ finalized د linked نوې draft او جلا تایید له لارې اصلاح کېږي |
 | `PatientAllergy` / patientallergies | موجود patient، substance، اختیاري ingredient/ingredientSnapshot، kind، reaction، source، verificationStatus، recordedBy/updatedBy، reviewedAt/By، version او history | نوی راپور unconfirmed؛ manual mapping/review/سمون reason او version غواړي؛ snapshot/actor/visit خوندي دي |
 | `Ingredient` / ingredients | موجود ثابت code/name، mode، source، sourceVersion، notice او createdBy | uppercase code unique؛ یوازې simulated ثبت/کتنه، PATCH/DELETE نه لري |
-| `Medicine` / medicines | موجود code، name، strength، form، ingredients، notes، isActive، mode، source، sourceVersion، notice، createdBy/updatedBy او version | ثابت unique code؛ optimistic concurrency؛ له prescription/inventory سره نښلول لا پلان دي |
+| `Medicine` / medicines | موجود code، name، strength، form، ingredients، notes، isActive، mode، source، sourceVersion، notice، createdBy/updatedBy او version | ثابت unique code؛ optimistic concurrency؛ prescription snapshots او inventory reference یې کاروي |
 | `KnowledgeRule` / knowledgerules | موجود ثابت kind، دوه ingredient IDs، unique pairKey، outcome، mode/source/sourceVersion/notice او createdBy؛ وروسته providerRuleId، severity او evidence | اوس یوازې simulated warning/no_demo_interaction؛ PATCH/DELETE نه لري؛ معتبر provider او rule correction لا پلان دي |
 | `SafetyCheck` / safetychecks | prescription، revision، contentHash، inputHash، inputSnapshot، algorithmVersion، findings، coverage، mode؛ simulated برخه موجوده ده | د یوې مشخصې محتوا check؛ بدلون یې زړوي |
-| `Prescription` / prescriptions | patient/doctor، diagnosis/medicines، catalog_v1، draft/signed status، appointment، revision، snapshots او academic signature payload/HMAC/audit؛ وروسته rootPrescription او correctionOf | PATCH یوازې خپل catalog Draft؛ academic sign atomic __v guard لري؛ clinical lifecycle لا پلان دی |
-| `Pharmacy` / pharmacies | موجود code/type، contacts، approvalStatus/isActive، version، simulated mode/notice، actor، embedded memberships او history | admin approval/contact/membership ګډ atomic save؛ doctor approved directory او pharmacist خپل فعال scope ویني؛ transmission پلان دی |
+| `Prescription` / prescriptions | patient/doctor، diagnosis/medicines، catalog_v1، draft/signed، appointment، revision، snapshots او academic signature/dispensePlan/HMAC/audit | PATCH یوازې draft؛ cancellation/correction جلا recordونه دي، signed محتوا نه بدلېږي |
+| `PrescriptionCancellation` / prescriptioncancellations | prescription unique، cancelledBy، reason، requestId، createdAt | مخکې له dispensing لغوه کول؛ اصلي signed ریکارډ ساتي |
+| `PrescriptionCorrection` / prescriptioncorrections | original/replacement unique، doctor، appointment، reason، requestId، createdAt | linked replacement draft، نوی safety/sign؛ هر original یوه مستقیمه اصلاح |
+| `Pharmacy` / pharmacies | code/type، contacts، approvalStatus/isActive، version، simulated mode/notice، actor، embedded memberships او history | admin save atomic؛ workflow __v lock له concurrent revoke/suspend سره serialize کېږي |
 | `Pharmacy.memberships` / embedded | موجود user/role، isActive، grantedBy/At، revokedBy/At؛ تر ۵۰ distinct حسابونو | د جلا membership collection پر ځای په pharmacy کې دي؛ admin grant/revoke؛ د API له لارې یو user/pharmacy یو record، regrant هماغه ID ساتي |
-| `PrescriptionTransmission` / prescriptiontransmissions | prescription، revision، pharmacy، sender، status، idempotencyKey، receivedAt | ټاکلي pharmacy ته د signed revision لېږد |
+| `PrescriptionTransmission` / prescriptiontransmissions | prescription unique، pharmacy، doctor، patient، requestId، status، lines.quantity/dispensed، version | یوه نسخه یو recipient؛ signed plan او bounded partial/full dispense؛ retry خوندي |
 | `DispenseRecord` / dispenserecords | transmission، pharmacist، pharmacy، batch lines، quantities، reason | append-only ثبوت؛ partial dispensing هم ساتي |
-| `InventoryBatch` / inventorybatches | pharmacy، medicine، batchNumber، expiresAt، onHand، unit | stock د pharmacy او batch له مخې جلا دی |
-| `InventoryMovement` / inventorymovements | batch، delta، type، reference، actor، reason | stock-in، dispense او adjustment تاریخ |
-| `Notification` / notifications | موجود recipient، createdBy، requestId، type:announcement، title، message، createdAt، readAt؛ clinical entity reference لا پلان دی | admin send؛ recipient-only inbox/read؛ unique sender/requestId او ثابت لومړی readAt |
-| `AuditLog` / auditlogs | موجود actor، action، targetType/Id، outcome، at او report metadata؛ ګډ schema د memberUser/membershipId ملاتړ لري | report events جلا، settings/signature/pharmacy audit په خپلو اسنادو کې atomic دي؛ ګډ admin GET؛ عمومي security audit لا پلان دی |
+| `InventoryBatch` / inventorybatches | pharmacy، medicine، batchNumber، expiresAt، quantity، version، receivedBy، mode | بشپړ stock units، balance۰–۱۰۰۰۰۰۰؛ immutable identity/expiry؛ expired dispense بند |
+| `InventoryMovement` / inventorymovements | batch، pharmacy/medicine، delta، balance، kind، dispense، actor، requestId/hash، reason | receipt/adjustment/dispense append-only تاریخ؛ stock سره transaction |
+| `Notification` / notifications | recipient، createdBy، requestId، announcement/workflow، title/message، createdAt/readAt | recipient-only؛ admin announcements او بې طبی متن prescription events؛ unique sender/requestId |
+| `AuditLog` / auditlogs | actor، action، targetType/Id، outcome، at، report metadata او member subjects | نوی workflow audit له mutation سره transaction؛ settings/signature/pharmacy/user history هم ګډ admin list لري؛ عمومي failure audit لا پلان دی |
 | `HospitalSettings` / hospitalsettings | موجود singleton hospitalName/address/phone/email، ثابت Asia/Kabul، version، updatedBy او embedded audit history | public-safe GET ټولو loginونو ته؛ admin PATCH؛ version/changes/history یو atomic update؛ clinical/slot policies لا پلان دي |
 
 Dashboard او Reports له مجازو collections څخه aggregation کوي؛ د هر counter
@@ -534,16 +540,16 @@ Export د response له لارې ورکول کېږي؛ نوی filesystem فول�
 | پړاو | کار | د منلو معیار |
 | --- | --- | --- |
 | ۰ | همدا architecture، collections، permissions، API او roadmap | موجود او پلان جلا؛ د ټولو modules پوښښ |
-| ۱ — یوه برخه جوړه | Doctor profile او خپل login session/logout شته؛ refresh، User مدیریت او audit پاتې دي | profile، permissions، inactive prescribing، session expiry او logout ازمویل شوي؛ phase لا نه دی بشپړ |
+| ۱ — API بنسټ جوړ | Doctor profile، login/logout، own session list/revoke او admin user active status شته | authVersion/expiry/revoke او atomic user audit؛ refresh او privilege provisioning لا پاتې دي |
 | ۲ — یوه برخه جوړه | Appointments، slots، check-in، cancel/no-show او reschedule history شته؛ CareAssignment او patient booking پاتې دي | duplicate/concurrent booking/reschedule `409` او doctor scope ازمویل شوي؛ phase لا بشپړ نه دی |
-| ۳ — یوه برخه جوړه | خپل Medical Records او د روان ملاقات allergies/review/manual ingredient mapping/history شته؛ ګډ medical history او verified patient link پاتې دي | ownership، visit access، snapshots، stale version، legacy unmapped records او concurrent writes ازمویل شوي |
+| ۳ — API بنسټ جوړ | خپل Medical Records، allergy review/mapping او verified patient Portal history شته | خپل doctor scope، active patient link، stale versions او revoke؛ CareAssignment ځنډېدلی دی |
 | ۴ — یوه برخه جوړه | simulated Medicine Catalog او ingredients شته؛ معتبر knowledge source integration پاتې دی | source/version/محدودیت مستند؛ clinical coverage او provider لا نه شته |
 | ۵ — یوه برخه جوړه | simulated Allergy او Drug Interaction previews او ثابت demo rules شته؛ معتبر provider پاتې دی؛ simulated prescription safety check هم شته | warning/محدود clear/unknown، permissions، نیمګړی mapping، uncovered pairs، stale-source او DB failure ازمویل شوي؛ معتبر provider لا نه شته |
-| ۶ — یوه برخه جوړه | catalog Draft/PATCH، simulated SafetyCheck او password-confirmed academic sign/verify شته؛ clinical sign، correction او cancellation پاتې دي | خپل scope، snapshots، concurrent sign/edit او atomic embedded audit؛ معتبر clinical authorization لا نه شته |
-| ۷ — بنسټ پیل شوی | Pharmacy registry/approval او embedded memberships شته؛ signed transmission او receipt/verification پاتې دي | admin mutations ګډ atomic version/audit؛ pharmacist یوازې خپل active-approved/type scope؛ clinical نسخه لاسرسی لا نه دی پرانیستل شوی |
-| ۸ | Inventory او Pharmacy Processing: batches، partial dispensing او transactions | منفي stock نشته؛ expired batch منع؛ retry stock بیا نه کموي |
-| ۹ — یوه برخه جوړه | Dashboard، announcements، bounded reports/CSV او report/settings audit/contacts شته؛ patient portal، clinical notifications، عمومي security/module audit او policy settings پاتې دي | role/recipient/doctor scope، concurrent settings edits او audit failures ازمویل شوي؛ pharmacy/patient APIs خپل verified links غواړي |
-| ۱۰ | پاتې امنیت، migrations، permanent tests او بشپړ Postman اسناد | د Backend checklist بشپړ؛ وروسته Frontend |
+| ۶ — تعلیمي API جوړ | Draft/PATCH، simulated check، academic sign/verify، cancellation او linked correction drafts شته | signed متن ساتل کېږي؛ replacement نوی check/sign غواړي؛ clinical signing لا نه شته |
+| ۷ — تعلیمي API جوړ | registry، memberships، signed transmission، receipt/accept/reject | recipient scope، signature، unique destination، idempotency او transactional audit |
+| ۸ — تعلیمي API جوړ | batches، receipt/adjustment، movements او partial/full dispensing | nonnegative stock، expiry، signed quantities، retry او rollback پر replica set ازمویل شوي |
+| ۹ — بنسټیز APIs جوړ | Portal، scoped dashboards، prescription notifications، announcements، JSON/CSV reports او audit/settings | verified links/memberships، privacy، transaction notification، audited exports؛ نور channels او عمومي failure audit پاتې دي |
+| ۱۰ — milestone ارزونه | بشپړ suite، Postman اسناد او BACKEND_STATUS.md | ۱۶ modules بنسټیز APIs؛ clinical/provider، public signup policy او نور معلوم حدود د production بشپړتیا نه ګڼل کېږي |
 
 د `Doctor Management` لومړۍ برخه په موجود `models/Doctor.js`،
 `controller/doctorController.js` او `routes/doctorRoutes.js` کې جوړه ده.
@@ -628,15 +634,15 @@ Migration کې explicit defaults او د unique index تر جوړولو مخکې
 
 د Backend د بشپړېدو checklist:
 
-- [ ] ټول ۱۶ required modules مجاز Backend endpoints لري.
-- [ ] پنځه اصلي موخې په خیالي معلوماتو end-to-end ښودل کېږي.
+- [x] ټول ۱۶ required modules بنسټیز مجاز Backend endpoints لري؛ محدودیتونه په BACKEND_STATUS.md کې دي.
+- [x] پنځه اصلي موخې په simulated خیالي معلوماتو د Backend API له لارې ښودل کېږي؛ clinical اعتبار نه ادعا کېږي.
 - [x] د اوسني login session، expiry او logout جوړ او ازمویل شوي.
 - [ ] Refresh/session مدیریت، inactive accounts او privilege provisioning بشپړ دي.
 - [ ] Patient/doctor/pharmacy scopes، audit او signed immutability ازمویل شوي.
 - [ ] Knowledge source، د استعمال حق، coverage او simulation محدودیت مستند دي.
-- [ ] Transaction، concurrency او idempotency په مناسب DB چاپېریال کې تېر دي.
-- [ ] Permanent automated checks، API اسناد او Postman جریانونه شته.
-- [ ] Portal، dashboard، reports او notifications Backend هم بشپړ دی.
+- [x] Transaction، concurrency او idempotency په جلا replica-set test DB کې تېر دي؛ deployment DB جلا setup غواړي.
+- [x] Permanent automated checks، API اسناد او Postman جریانونه شته؛ وروستۍ پایله ۴۶۴ بریالۍ ده.
+- [x] Portal، dashboard، reports او notifications بنسټیز Backend APIs شته؛ اختیاري توسعې مستندې دي.
 - [ ] وروسته، د کاروونکي د ټاکلي جوړښت له مخې Frontend پیلېږي.
 
 ### د ۲۰۲۶-۱۱-۲۸ SafetyCheck برخه

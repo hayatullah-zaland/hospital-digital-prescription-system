@@ -6,6 +6,7 @@ import Patient from '../models/Patient.js';
 import Appointment from '../models/Appointment.js';
 import Prescription from '../models/Prescription.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
+import PrescriptionCorrection from '../models/PrescriptionCorrection.js';
 import SafetyCheck, { safetyAlgorithmVersion } from '../models/SafetyCheck.js';
 import { catalogSource } from '../models/Ingredient.js';
 import { hashSafetyValue, prescriptionSafetyContent, loadPrescriptionSafetyData, hasCurrentMedicineSnapshots } from './prescriptionSafetyData.js';
@@ -85,7 +86,8 @@ export async function getPrescriptionSignature(req, res) {
     if (integrity === 'unavailable') return res.status(503).json({ verification, message: 'The original signing key is unavailable' });
     if (integrity !== 'valid') return res.status(409).json({ verification, message: 'Prescription integrity verification failed' });
     const cancellation = await PrescriptionCancellation.findOne({ prescription: prescription._id }).lean();
-    res.json({ verification, signature: prescription.signature, cancellation });
+    const corrections = await PrescriptionCorrection.find({ $or: [{ original: prescription._id }, { replacement: prescription._id }] }).select('original replacement reason createdAt').limit(2).lean();
+    res.json({ verification, signature: prescription.signature, cancellation, corrections });
   } catch (error) {
     res.status(500).json({ message: 'Unable to verify the prescription. Please try again' });
   }

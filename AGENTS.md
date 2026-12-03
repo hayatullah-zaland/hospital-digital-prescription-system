@@ -1,7 +1,9 @@
 # Project guidance
 
 This workspace contains the Hospital Digital Prescription Management System.
-The application and its GitHub repository are in `backend/`.
+The GitHub repository is rooted in this workspace. The backend is in `backend/`
+and the frontend is in the existing `frontend/` folder. Both are pushed to the
+same hospital-digital-prescription-system repository.
 
 Before planning or implementing changes, read:
 
@@ -19,6 +21,12 @@ Pashto comments for the main steps so the student can follow the code.
 
 Development order: complete and test all required backend modules first, then
 start frontend implementation, as requested by the user on 2026-11-02.
+
+On 2026-12-03 the user explicitly started frontend development and requested
+React with Vite, JavaScript and Tailwind CSS. This supersedes the earlier
+plain-CSS-only preference. Keep CSS theme variables, the Indigo/Emerald palette,
+and the restriction against DaisyUI. Keep the frontend setup simple and flat
+inside the existing frontend folder until additional folders are requested.
 
 Do not create new folders. Use the existing project directories for new files,
 including `backend/models`, `backend/controller`, `backend/routes`,

@@ -1,0 +1,41 @@
+# Hospital Digital Prescription Management System
+
+د پوهنتون MERN پروژه؛ طبي demo معلومات simulated او د حقیقي درملنې لپاره نامناسب دي.
+
+```text
+Digital Prescription System/
+  backend/    Node.js, Express, MongoDB APIs
+  frontend/   React, Vite, Tailwind CSS
+```
+
+دواړه برخې په هماغه GitHub repository کې دي. د ۲۰۲۶-۱۲-۰۳ frontend setup پخوانۍ
+backend تاریخچه ساتلې او د backend فایلونه یې د repository دننه په backend/ prefix کې ثبت کړي دي.
+پر دې کمپیوټر د دواړو برخو موجود folder paths نه دي بدل شوي.
+
+## Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+[د frontend ساده لارښود](frontend/README.md)، build: `npm run build`.
+دا لومړی React/Tailwind starter دی؛ login او dashboard لا نه دي جوړ شوي.
+
+## Backend
+
+په جلا terminal کې:
+
+```powershell
+cd backend
+npm install
+npm start
+```
+
+[د backend setup](backend/README.md) او [اوسنی API حالت او محدودیتونه](backend/docs/BACKEND_STATUS.md).
+رازونه په خپل ignored backend/.env کې تنظیم کړئ؛ frontend ته server secrets مه لېږئ.
+د transaction لرونکو backend عملیاتو لپاره MongoDB replica set ضرور دی.
+
+د تازه clone په وخت backend فایلونه د repository د root پر ځای په backend/ کې دي؛
+npm commands له اړوند فولډر څخه وچلوئ. Git commands د workspace له root څخه چلېږي.

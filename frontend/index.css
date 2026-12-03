@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* د پروژې ګډ رنګونه؛ bg-primary او text-secondary کې کارېږي. */
+@theme {
+  --color-primary: #4f46e5;
+  --color-secondary: #10b981;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}

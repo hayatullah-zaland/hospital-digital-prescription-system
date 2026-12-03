@@ -1,0 +1,77 @@
+# د Backend اوسنی حالت
+
+نېټه: **۲۰۲۶-۱۲-۰۲**
+
+ټول **۱۶ required modules اوس بنسټیز Backend APIs لري**. دا د خیالي معلوماتو لپاره د تعلیمي
+API پړاو پایله ده؛ د حقیقي روغتون production یا validated clinical بشپړتیا نه ده.
+Frontend نه دی جوړ شوی. نوي project فولډرونه او dependencies نه دي زیات شوي.
+
+## جوړ شوي modules
+
+| برخه | موجود کار | Postman لارښود |
+| --- | --- | --- |
+| ۱. Authentication / Users | Signup/signin، JWT/session/logout، خپل sessions list/revoke، admin users list/active status او authVersion | [Auth](AUTH_API.md) |
+| ۲. Hospital Dashboard | Admin/staff/doctor counts، verified patient او own pharmacy counts | [Dashboard](DASHBOARD_API.md) |
+| ۳. Patients | ثبت/search/pagination/detail/PATCH، doctor demographic scope او admin account link | [Patients](../PATIENT_API.md)، [Portal](PATIENT_PORTAL_API.md) |
+| ۴. Doctors | linked profile، availability، active state او slots | [Doctors](DOCTOR_API.md) |
+| ۵. Appointments | slot booking، check-in/start/complete، cancel/no-show/reschedule او history | [Appointments](APPOINTMENT_API.md) |
+| ۶. Medical Records / History | خپل doctor draft/finalize/corrections او patient ته خپل finalized history | [Medical records](MEDICAL_RECORD_API.md) |
+| ۷. Digital Prescriptions | catalog drafts، snapshots/revision، academic sign/verify، cancellation او linked correction drafts | [Draft](PRESCRIPTION_DRAFT_API.md)، [Signing](PRESCRIPTION_SIGNING_API.md)، [Corrections](TRANSMISSION_API.md) |
+| ۸. Interaction Checking | ثابت simulated ingredient-pair rules، preview او محفوظ SafetyCheck | [Interactions](INTERACTION_API.md)، [Safety](PRESCRIPTION_SAFETY_API.md) |
+| ۹. Allergy Checking | documented reports، manual mapping/review، simulated ingredient checking او patient self-report | [Allergies](PATIENT_ALLERGY_API.md)، [Checking](ALLERGY_CHECK_API.md) |
+| ۱۰. Transmission | approved pharmacy، signed quantities، unique recipient، UUID retries او scoped inbox | [Transmission](TRANSMISSION_API.md)، [Pharmacy](PHARMACY_API.md) |
+| ۱۱. Pharmacy Processing | recipient-only acknowledge/accept/reject، signature check، partial/full dispense او history | [Dispensing](INVENTORY_API.md)، [Memberships](PHARMACY_MEMBERSHIP_API.md) |
+| ۱۲. Inventory | pharmacy batches/expiry، receipt/adjustment، bounded balances، movements او summary | [Inventory](INVENTORY_API.md) |
+| ۱۳. Patient Portal | admin-verified link/revoke، خپل contact/appointments/finalized history/signed prescriptions/dispenses/allergies | [Portal](PATIENT_PORTAL_API.md) |
+| ۱۴. Notifications | admin announcements، own inbox/read او generic prescription workflow messages | [Notifications](NOTIFICATION_API.md) |
+| ۱۵. Reports / Analytics | bounded appointment/prescription/safety counts او current inventory JSON/CSV له audit سره | [Reports](REPORTS_API.md) |
+| ۱۶. Audit / Settings | hospital contacts، version-safe settings، ګډ admin audit، transactional workflow audit او User history | [Audit/settings](ADMIN_SETTINGS_API.md) |
+
+## مهمې ازمویل شوې قاعدې
+
+- خپل role او patient/pharmacy relationship د سرور له خوا چک کېږي؛ patient د بل ناروغ ID نه شي ټاکلای.
+- Account disable موجود tokens بندوي؛ reactivation پخواني tokens نه راژوندي کوي. Own-session revoke د بل حساب session نه مني.
+- Pharmacy revoke/suspend د راتلونکي recipient request لاسرسی بندوي. Doctor یوازې د خپلو visits یا authored prescriptions ناروغان لولي.
+- Signed محتوا نه سمېږي او نه حذفېږي. مخکې له dispensing cancellation او linked correction جلا actor/reason/time ساتي؛ replacement نوی check/sign غواړي.
+- Doctor-approved stock quantities د HMAC payload برخه دي. Over-dispense، expired/wrong-pharmacy batch او ناکافي stock رد کېږي.
+- Stock، movement، dispense، delivery، audit او اړوند notification د یوې برخې په ناکامۍ ټول rollback کېږي.
+- Duplicate request بیا stock یا notification نه جوړوي؛ concurrent dispense/cancel یوازې یوه معتبره پایله مني.
+- Portal draft طبي یادښتونه یا unsigned prescriptions نه خپروي. Patient allergy self-report تل unconfirmed او بې اتومات ingredient mapping دی.
+
+## وروستۍ ازموینه
+
+```powershell
+node --test --test-reporter=tap --test-concurrency=2
+```
+
+**۴۶۴ ازموینې بریالۍ، صفر ناکامې، صفر skipped**. بشپړ suite د وروستي signing/correction،
+shared auth، Portal، stock او integrations له بدلونونو وروسته وچلېد. Syntax او staged whitespace checks هم تېر شول.
+په لومړي ګډ run کې یو پخوانی test inventory راپور ناموجود ګاڼه؛ اوس unknown-report جلا ازمویل کېږي او inventory د pharmacyId غوښتنه ازمویل کېږي.
+
+ازموینې خیالي معلومات، جلا موقتي MongoDB او د transaction لپاره جلا single-node replica set کاروي.
+د کاروونکي عادي database او `.env` نه پاکوي او نه بدلوي. دا د automated API ازموینه ده؛
+د کاروونکي په عادي DB کې د Postman جریانونو د اجرا ادعا نه کوي.
+
+## د محلي چلولو شرطونه
+
+1. موجود dependencies د `npm install` له لارې نصب کړئ؛ `npm start` سرور په port۵۰۰۰ چلوي.
+   Server د model indexes له چمتو کېدو وروسته requests مني؛ د index جوړولو ناکامي startup بندوي.
+2. خپل ignored `.env` کې MONGO_URI او JWT_SECRET تنظیم کړئ؛ رازونه GitHub ته مه لېږئ.
+3. د academic sign/verify لپاره ثابت، جلا `PRESCRIPTION_SIGNING_KEY_V1` د signing لارښود له مخې پکار دی.
+4. **Transmission، dispensing، inventory او Portal mutations د MongoDB replica set transactions غواړي**.
+   Standalone MongoDB ته `503` ورکول کېږي. یوه replica-set-capable MONGO_URI وکاروئ؛
+   د connection string پر standalone سرور یوازې replicaSet لیکل دا سرور replica set نه ګرځوي.
+   دا کار د کاروونکي عادي DB په اتومات نه migrate کوي. د موجود DB deployment بدلولو مخکې backup او جلا ارزونه پکار ده.
+5. Postman کې د هر role خپل token وکاروئ؛ په ترتیب simulated catalog → visit → draft → safety → sign
+   له dispensePlan سره → approved pharmacy/membership → send/receive/accept → stock/dispense → linked patient Portal وازمویئ.
+
+## معلوم پاتې کارونه
+
+- **Clinical اعتبار:** معتبر medication provider، clinical evidence/coverage، قانوني یا شخصي digital signature او clinical returns لا نشته؛ ټول drug safety/signing simulated او د حقیقي درملنې لپاره نامناسب دي.
+- **Public signup:** د کاروونکي پخوانۍ څرګنده پرېکړه ساتل شوې؛ عام signup هر معتبر role، حتی admin مني. د staff privilege provisioning له حل مخکې production-ready RBAC نه ادعا کېږي.
+- **Audit / deployment:** عمومي login/failure او د ټولو legacy mutations یو موټی security audit، archival، distributed rate limiting، deployment hardening، backup/restore او حقیقي load ارزونه لا بشپړه نه ده.
+- **پخوانۍ ځنډېدلې پرېکړه:** CareAssignment نه دی جوړ شوی. Cross-doctor clinical sharing، patient self-booking، prescription transfer او له dispensing وروسته correction/return اوس مجاز APIs نه لري.
+- **نورې توسعې:** refresh/password recovery، email/SMS/push، appointment events، charts/trends، procurement/package conversion او اضافي policy settings لا نه دي جوړ شوي.
+
+د نوي required module د جوړولو تشه نه ده پاتې؛ پورته محدودیتونه او توسعې د بشپړ production سیستم جلا کارونه دي.
+د دې API milestone پر بنسټ Frontend پلان کېدای شي، خو clinical/security پاتې کارونه باید بشپړ شوي ونه ګڼل شي.

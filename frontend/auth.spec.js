@@ -130,3 +130,39 @@ test('network errors stay on login and password visibility works on mobile', asy
   await page.setViewportSize({ width: 320, height: 812 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('signup validates input, handles duplicate email and creates an account', async ({ page }, testInfo) => {
+  let requests = 0;
+  await page.route('**/api/auth/signup', async route => {
+    requests++;
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ name: user.name, email: user.email, password, role: 'doctor' });
+    if (requests === 1) {
+      await route.fulfill({ status: 409, json: { message: 'This email is already registered' } });
+    } else {
+      await route.fulfill({ status: 201, json: { message: 'Signup successful', user } });
+    }
+  });
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByLabel('Account role')).toHaveValue('patient');
+  await page.screenshot({ path: testInfo.outputPath('signup-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.screenshot({ path: testInfo.outputPath('signup-mobile.png'), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByText('Use at least 12 characters.')).toBeVisible();
+  expect(requests).toBe(0);
+  await page.getByLabel('Full name').fill(user.name);
+  await page.getByLabel('Email address', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('Account role').selectOption('doctor');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('This email is already registered');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Your account was created successfully');
+  expect(requests).toBe(2);
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});

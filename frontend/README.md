@@ -23,7 +23,8 @@ npm run dev
 ```
 
 هغه localhost لینک خلاص کړئ چې Vite یې ښيي؛ عموماً `http://localhost:5173` وي.
-په موجود حساب Login وکړئ؛ signup او password recovery لا frontend نه لري.
+په موجود حساب Login وکړئ؛ له Create an account لینک څخه نوی حساب ثبتولای شئ.
+Login او Signup دواړه په کوچني، منځني کارت کې دي؛ د کارت اعظمي پلنوالی ۴۴۸px دی.
 Vite د `/api` غوښتنې `http://127.0.0.1:5000` ته لېږي؛ backend کې CORS بدلون ته اړتیا نشته.
 که Vite له مخکې روان وي، هماغه لینک وکاروئ یا پخوانی terminal په `Ctrl+C` بند کړئ.
 
@@ -36,6 +37,9 @@ Vite د `/api` غوښتنې `http://127.0.0.1:5000` ته لېږي؛ backend کې
 - Logout: `POST /api/auth/logout` اوسنی server session بندوي.
 - `401` ختم یا باطل session پاکوي او Login ته مو بیايي.
 - د حساب د لوستلو او Logout د شبکې خطا بیا هڅه کېدای شي.
+- Signup: `POST /api/auth/signup` نوم، email، password او ټاکلی role لېږي؛
+  بریالی ثبت Login ته لینک ښيي او په خپله Login نه کوي. د role انتخاب د موجود
+  backend پخوانۍ پرېکړه تعقیبوي؛ default یې patient دی.
 
 Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStorage ته نه ځي.
 له refresh یا د tab له بندېدو وروسته بیا Login پکار دی؛ پخوانی server session
@@ -43,7 +47,7 @@ Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStor
 که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
 د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
 
-اوس Dashboard، signup، patient management، sidebar او dark mode نه دي جوړ شوي.
+اوس Dashboard، password recovery، patient management، sidebar او dark mode نه دي جوړ شوي.
 دا یوازې د authentication لومړۍ برخه ده. د production لپاره frontend hosting باید
 SPA fallback او د `/api` reverse proxy هم تنظیم کړي؛ د Vite proxy یوازې development دی.
 
@@ -62,10 +66,12 @@ Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب
 - `App.jsx`: د Login او حساب routes.
 - `http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
 - `components/Brand.jsx`: د پروژې نوم او نښه.
+- `components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
 - `components/Header.jsx`: سرلیک، Logout او د هغې خطا.
 - `components/ProtectedRoute.jsx`: مېلمه کاروونکی Login ته لېږي.
 - `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
 - `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
+- `pages/SignupPage.jsx`: د حساب ثبت، validation، د تکراري email خطا او بریالی پیغام.
 - `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
 - `index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
 - `vite.config.js`: د React او Tailwind Vite plugins.
@@ -84,7 +90,19 @@ Microsoft Edge کاروي؛ له عادي database سره نه نښلي او د 
 پایلې او screenshots په OS temporary directory کې ساتل کېږي؛ نوی project فولډر نه جوړېږي.
 د اصلي MongoDB سره بشپړ end-to-end جریان په پورته لاسي ګامونو جلا ازمویل کېږي.
 
-د دې پړاو پایله: `npm run build` بریالی او شپږ browser tests بریالي شول.
+که Vite له مخکې په 5173 روان وي، په PowerShell کې هماغه سرور وکاروئ:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'http://localhost:5173'
+npm run test:auth
+Remove-Item Env:PLAYWRIGHT_BASE_URL
+```
+
+د کوچنیو کارتونو او Signup پړاو: build او اووه browser tests بریالي شول.
+د دواړو فورمونو desktop او mobile بڼه هم وکتل شوه. د Signup ازموینه خیالي
+API ځوابونه کاروي؛ په اصلي database کې نوی حساب نه دی جوړ شوی.
+
+د Login لومړنۍ برخې پایله: `npm run build` بریالی او شپږ browser tests بریالي شول.
 د Vite proxy له لارې د اصلي auth routes د بې-token `401` او تش Login `400`
 ځوابونه هم تایید شول؛ په دې کتنه کې `.env` او database نه دي کارول شوي.
 د desktop او mobile screenshots بڼه هم وکتل شوه. د backend بشپړه suite بیا نه ده

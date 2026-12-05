@@ -1,0 +1,132 @@
+import { test, expect } from '@playwright/test';
+
+// یوازې خیالي ځوابونه کاروو؛ د کاروونکي database ته نه ننوځو.
+const user = { id: 'fictional-id', name: 'Fictional Doctor', email: 'doctor@example.test', role: 'doctor' };
+const password = 'ExamplePassphrase123!';
+
+async function fillLogin(page) {
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+}
+
+async function allowLogin(page) {
+  await page.route('**/api/auth/signin', route => route.fulfill({ json: { token: 'fictional-token', user } }));
+  await page.route('**/api/auth/me', async route => {
+    expect(route.request().headers().authorization).toBe('Bearer fictional-token');
+    await route.fulfill({ json: { user } });
+  });
+}
+
+test('protected routes redirect guests and invalid forms send no API request', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/**', route => {
+    requests++;
+    return route.abort();
+  });
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Enter a valid email address.')).toBeVisible();
+  await expect(page.getByText('Enter your password.')).toBeVisible();
+  await page.getByLabel('Email address', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill('ع'.repeat(37));
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Password must be at most 72 UTF-8 bytes.')).toBeVisible();
+  expect(requests).toBe(0);
+});
+
+test('wrong credentials show an error and can be corrected', async ({ page }) => {
+  await page.route('**/api/auth/signin', route => route.fulfill({ status: 401, json: { message: 'Invalid email or password' } }));
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Invalid email or password.');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
+  await allowLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+});
+
+test('login sends credentials, prevents duplicate clicks and logout revokes the session', async ({ page }) => {
+  await allowLogin(page);
+  let finishSignin;
+  await page.route('**/api/auth/signin', async route => {
+    expect(route.request().postDataJSON()).toEqual({ email: user.email, password });
+    await new Promise(resolve => { finishSignin = resolve; });
+    await route.fulfill({ json: { token: 'fictional-token', user } });
+  });
+  await page.route('**/api/auth/logout', async route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers().authorization).toBe('Bearer fictional-token');
+    await route.fulfill({ json: { message: 'Logout successful' } });
+  });
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
+  await expect.poll(() => Boolean(finishSignin)).toBe(true);
+  finishSignin();
+  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await expect(page.getByText('Doctor', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'My account' })).toHaveCount(0);
+});
+
+test('expired sessions return to login and refresh does not persist tokens', async ({ page }) => {
+  await allowLogin(page);
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
+  await page.reload();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: { message: 'Session expired' } }));
+  await page.getByLabel('Email address', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  const expiredResponse = page.waitForResponse(response => response.url().endsWith('/api/auth/me') && response.status() === 401);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expiredResponse;
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+});
+
+test('account loading and failed logout can be retried', async ({ page }) => {
+  await allowLogin(page);
+  await page.route('**/api/auth/me', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/auth/logout', route => route.fulfill({ status: 503, json: {} }));
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to load your account');
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to sign out');
+  await expect(page).toHaveURL(/\/$/);
+  await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('network errors stay on login and password visibility works on mobile', async ({ page }, testInfo) => {
+  await page.goto('/login');
+  await page.screenshot({ path: testInfo.outputPath('login-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route('**/api/auth/signin', route => route.abort('connectionrefused'));
+  await fillLogin(page);
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to connect');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('login-mobile.png'), fullPage: true });
+  await allowLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

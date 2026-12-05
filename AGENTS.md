@@ -25,9 +25,11 @@ start frontend implementation, as requested by the user on 2026-11-02.
 On 2026-12-03 the user explicitly started frontend development and requested
 React with Vite, JavaScript and Tailwind CSS. This supersedes the earlier
 plain-CSS-only preference. Keep CSS theme variables, the Indigo/Emerald palette,
-and the restriction against DaisyUI. Keep the frontend setup simple and flat
-inside the existing frontend folder until additional folders are requested.
+and the restriction against DaisyUI. On 2026-12-05 the user requested exactly
+three frontend source folders: `components`, `contexts`, and `pages`. Keep all
+frontend files in these folders or the frontend root. Do not add other source
+folders or nested folders.
 
-Do not create new folders. Use the existing project directories for new files,
+Do not create further folders. Use the existing project directories for new files,
 including `backend/models`, `backend/controller`, `backend/routes`,
 `backend/middleware`, and `backend/docs`.

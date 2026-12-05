@@ -2,19 +2,50 @@
 
 React، JavaScript، Vite او Tailwind CSS. د کاروونکي د ۲۰۲۶-۱۲-۰۳ غوښتنې له مخې
 Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. DaisyUI نه کاروو.
-د ټولو source فایلونو ځای همدا موجود frontend فولډر دی؛ src/public یا نور project فولډرونه نه دي جوړ شوي.
+د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
+`components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
 ## چلول
 
-په همدې فولډر کې:
+لومړی په یوه terminal کې backend چالان کړئ. د backend خپل local `.env` او MongoDB باید تنظیم وي:
 
 ```powershell
+cd backend
+npm run dev
+```
+
+بیا د پروژې له root څخه په بل terminal کې frontend چالان کړئ:
+
+```powershell
+cd frontend
 npm install
 npm run dev
 ```
 
 هغه localhost لینک خلاص کړئ چې Vite یې ښيي؛ عموماً `http://localhost:5173` وي.
-د Test React تڼۍ counter زیاتوي. دا یوازې starter دی؛ login، dashboard او backend اتصال لا نه لري.
+په موجود حساب Login وکړئ؛ signup او password recovery لا frontend نه لري.
+Vite د `/api` غوښتنې `http://127.0.0.1:5000` ته لېږي؛ backend کې CORS بدلون ته اړتیا نشته.
+که Vite له مخکې روان وي، هماغه لینک وکاروئ یا پخوانی terminal په `Ctrl+C` بند کړئ.
+
+## لومړۍ برخه: Login او Logout
+
+- Email/password فورم، React Hook Form او Zod validation.
+- د password ښکاره کول او پټول، loading او د خطا پیغامونه.
+- Login: `POST /api/auth/signin`؛ role له backend راځي، په Login کې نه ټاکل کېږي.
+- د حساب خوندي پاڼه: `GET /api/auth/me` نوم، email او role ښيي.
+- Logout: `POST /api/auth/logout` اوسنی server session بندوي.
+- `401` ختم یا باطل session پاکوي او Login ته مو بیايي.
+- د حساب د لوستلو او Logout د شبکې خطا بیا هڅه کېدای شي.
+
+Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStorage ته نه ځي.
+له refresh یا د tab له بندېدو وروسته بیا Login پکار دی؛ پخوانی server session
+تر خپل expiry پورې پاتې کېدای شي. د Login token عمر په backend کې یو ساعت دی.
+که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
+د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
+
+اوس Dashboard، signup، patient management، sidebar او dark mode نه دي جوړ شوي.
+دا یوازې د authentication لومړۍ برخه ده. د production لپاره frontend hosting باید
+SPA fallback او د `/api` reverse proxy هم تنظیم کړي؛ د Vite proxy یوازې development دی.
 
 ```powershell
 npm run build
@@ -28,12 +59,39 @@ Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب
 
 - `index.html`: د browser لومړنی HTML او root.
 - `main.jsx`: React پیلوي او CSS رااخلي.
-- `App.jsx`: ساده starter component؛ راتلونکی UI له دې ځایه پیلېږي.
+- `App.jsx`: د Login او حساب routes.
+- `http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
+- `components/Brand.jsx`: د پروژې نوم او نښه.
+- `components/Header.jsx`: سرلیک، Logout او د هغې خطا.
+- `components/ProtectedRoute.jsx`: مېلمه کاروونکی Login ته لېږي.
+- `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
+- `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
+- `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
 - `index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
 - `vite.config.js`: د React او Tailwind Vite plugins.
 - `package.json` او `package-lock.json`: dependencies، دقیق حل شوي versions او npm commands.
 
+## چټکه ازموینه
+
+۱. په browser کې `/` خلاص کړئ؛ له Login پرته باید `/login` ته لاړ شي.
+۲. تش فورم او ناسم email وازمویئ؛ validation باید ښکاره شي.
+۳. د خپل موجود حساب ناسم password وکاروئ؛ خطا باید راشي.
+۴. سم email/password وکاروئ؛ د حساب معلومات او حقیقي role باید ښکاره شي.
+۵. Sign out وکړئ؛ بیا باید Login ووینئ. Refresh هم بیا Login غواړي.
+
+`npm run test:auth` د همدې برخې browser tests چلوي. دا په Windows کې نصب شوی
+Microsoft Edge کاروي؛ له عادي database سره نه نښلي او د auth خیالي API ځوابونه کاروي.
+پایلې او screenshots په OS temporary directory کې ساتل کېږي؛ نوی project فولډر نه جوړېږي.
+د اصلي MongoDB سره بشپړ end-to-end جریان په پورته لاسي ګامونو جلا ازمویل کېږي.
+
+د دې پړاو پایله: `npm run build` بریالی او شپږ browser tests بریالي شول.
+د Vite proxy له لارې د اصلي auth routes د بې-token `401` او تش Login `400`
+ځوابونه هم تایید شول؛ په دې کتنه کې `.env` او database نه دي کارول شوي.
+د desktop او mobile screenshots بڼه هم وکتل شوه. د backend بشپړه suite بیا نه ده
+چلول شوې؛ د backend application کوډ په دې پړاو کې نه دی بدل شوی.
+
 Indigo `#4f46e5` د primary او Emerald `#10b981` د secondary رنګ دی.
 Tailwind utilities لکه `bg-primary` او `text-secondary` همدا CSS theme variables کاروي.
 
-رسمي اسناد: [Vite](https://vite.dev/guide/) او [Tailwind with Vite](https://tailwindcss.com/docs/installation/using-vite).
+رسمي اسناد: [Vite](https://vite.dev/guide/)، [Tailwind with Vite](https://tailwindcss.com/docs/installation/using-vite)،
+[React Router](https://reactrouter.com/start/declarative/installation) او [React Hook Form](https://react-hook-form.com/get-started).

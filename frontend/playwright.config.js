@@ -1,0 +1,23 @@
+import { defineConfig } from '@playwright/test';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+export default defineConfig({
+  testDir: '.',
+  testMatch: 'auth.spec.js',
+  fullyParallel: false,
+  workers: 1,
+  reporter: 'list',
+  // د ازموینې پایلې د پروژې له فولډرونو بهر ساتو.
+  outputDir: path.join(tmpdir(), 'hospital-rx-browser-results'),
+  use: {
+    baseURL: 'http://127.0.0.1:5180',
+    channel: 'msedge',
+    headless: true,
+  },
+  webServer: {
+    command: 'npm run dev -- --host 127.0.0.1 --port 5180 --strictPort',
+    url: 'http://127.0.0.1:5180',
+    reuseExistingServer: false,
+  },
+});

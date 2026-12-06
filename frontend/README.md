@@ -47,7 +47,7 @@ Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStor
 که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
 د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
 
-اوس Dashboard، password recovery، patient management، sidebar او dark mode نه دي جوړ شوي.
+اوس Dashboard، password recovery، patient management او dark mode نه دي جوړ شوي.
 دا یوازې د authentication لومړۍ برخه ده. د production لپاره frontend hosting باید
 SPA fallback او د `/api` reverse proxy هم تنظیم کړي؛ د Vite proxy یوازې development دی.
 
@@ -68,6 +68,9 @@ Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب
 - `components/Brand.jsx`: د پروژې نوم او نښه.
 - `components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
 - `components/Header.jsx`: سرلیک، Logout او د هغې خطا.
+- `components/AppLayout.jsx`: د خوندي پاڼو ګډ Header او راټولېدونکی Sidebar؛
+  په موبایل کې menu یې خلاصوي او د My account له ټاکلو وروسته بندېږي.
+- `roles.js`: د حساب د roleونو ګډ ښودنیز نومونه.
 - `components/ProtectedRoute.jsx`: مېلمه کاروونکی Login ته لېږي.
 - `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
 - `pages/LoginPage.jsx`: د ننوتلو فورم او validation.

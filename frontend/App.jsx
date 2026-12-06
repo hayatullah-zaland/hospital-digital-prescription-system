@@ -3,6 +3,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
+import AppLayout from './components/AppLayout.jsx';
 
 export default function App() {
   // د حساب پاڼه یوازې ننوتلی کاروونکی لیدلی شي.
@@ -11,7 +12,9 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<AccountPage />} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<AccountPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

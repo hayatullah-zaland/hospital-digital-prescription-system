@@ -47,9 +47,39 @@ Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStor
 که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
 د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
 
-اوس Dashboard، password recovery، patient management او dark mode نه دي جوړ شوي.
-دا یوازې د authentication لومړۍ برخه ده. د production لپاره frontend hosting باید
+اوس password recovery، patient management او dark mode لا نه دي جوړ شوي.
+د production لپاره frontend hosting باید
 SPA fallback او د `/api` reverse proxy هم تنظیم کړي؛ د Vite proxy یوازې development دی.
+
+## دویمه برخه: Dashboard او ګډه بڼه — ۲۰۲۶-۱۲-۰۶
+
+له Login وروسته `/` Dashboard دی؛ د Sidebar له My account لینک څخه `/account` ته ځئ.
+ګډ Header د menu تڼۍ، د حساب نوم او Logout لري. Sidebar په desktop کې ښکاري
+او راټولېږي؛ په موبایل کې د menu تڼۍ یې خلاصوي او د لینک له ټاکلو وروسته بندېږي.
+نوي source فولډرونه او نوي کتابتونونه نه دي زیات شوي.
+
+`GET /api/dashboard/summary` د backend مجازې شمېرې اخلي:
+
+- Admin: users، patients، doctor profiles/فعال doctors، ملاقاتونه او نسخې.
+- Receptionist: patients، doctors او ملاقاتونه؛ clinical شمېرې نه لري.
+- Doctor: خپل ملاقاتونه، نسخې، draft نسخې او medical records.
+- Patient: د تایید شوي account link له لارې خپل counts؛ بې link حساب ته لارښوونه ښکاري.
+- دواړه pharmacist roles: د خپلو approved/active memberships pharmacy/batch او transmission counts؛ بې membership حساب ته لارښوونه ښکاري.
+- هر حساب: یوازې خپلې unread notifications.
+
+د admin/receptionist/doctor د نېټې filter یوازې appointments بدلوي؛ timezone
+Asia/Kabul دی. نور counts د ټولو وختونو دي. Patient appointments هم د ټولو
+وختونو دي. Batch count expired او تش batches هم شمېري؛ signed prescription
+count cancelled نسخې هم شاملولای شي. دا شمېرې current clinical safety نه تاییدوي.
+
+Refresh، loading، error او Try again شته. د لوستلو د ناکامۍ پر مهال پخوانۍ شمېرې
+نه ښکاري او ورک معلومات په صفر نه بدلېږي. Backend د role او اړیکې اصلي اجازه
+چک کوي؛ frontend یوازې راستانه شوي معلومات ښيي. Charts، patient tables او نور
+modules په دې پړاو کې نه دي جوړ شوي.
+
+د لاسي ازموینې لپاره دواړه serverونه چالان او Login وکړئ؛ Dashboard وګورئ،
+د ملاقات نېټه بدله کړئ، Sidebar راټول/خلاص کړئ، My account ته لاړ شئ او Logout وکړئ.
+د patient او pharmacist لپاره موجود verified link/membership د summary شرط دی.
 
 ```powershell
 npm run build
@@ -63,19 +93,20 @@ Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب
 
 - `index.html`: د browser لومړنی HTML او root.
 - `main.jsx`: React پیلوي او CSS رااخلي.
-- `App.jsx`: د Login او حساب routes.
+- `App.jsx`: د Login، Signup، Dashboard او حساب routes.
 - `http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
 - `components/Brand.jsx`: د پروژې نوم او نښه.
 - `components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
 - `components/Header.jsx`: سرلیک، Logout او د هغې خطا.
-- `components/AppLayout.jsx`: د خوندي پاڼو ګډ Header او راټولېدونکی Sidebar؛
-  په موبایل کې menu یې خلاصوي او د My account له ټاکلو وروسته بندېږي.
-- `roles.js`: د حساب د roleونو ګډ ښودنیز نومونه.
+- `components/AppLayout.jsx`: ګډ Header، Sidebar او د خوندي پاڼو ځای.
+- `components/StatCard.jsx`: د Dashboard د یوه count کارت.
 - `components/ProtectedRoute.jsx`: مېلمه کاروونکی Login ته لېږي.
 - `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
 - `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
 - `pages/SignupPage.jsx`: د حساب ثبت، validation، د تکراري email خطا او بریالی پیغام.
 - `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
+- `pages/DashboardPage.jsx`: د role summary، د نېټې filter او د خطا اداره.
+- `roles.js`: د roleونو ګډ ښودنیز نومونه.
 - `index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
 - `vite.config.js`: د React او Tailwind Vite plugins.
 - `package.json` او `package-lock.json`: dependencies، دقیق حل شوي versions او npm commands.
@@ -85,13 +116,20 @@ Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب
 ۱. په browser کې `/` خلاص کړئ؛ له Login پرته باید `/login` ته لاړ شي.
 ۲. تش فورم او ناسم email وازمویئ؛ validation باید ښکاره شي.
 ۳. د خپل موجود حساب ناسم password وکاروئ؛ خطا باید راشي.
-۴. سم email/password وکاروئ؛ د حساب معلومات او حقیقي role باید ښکاره شي.
+۴. سم email/password وکاروئ؛ Dashboard باید ښکاره شي. My account کې د حساب معلومات وګورئ.
 ۵. Sign out وکړئ؛ بیا باید Login ووینئ. Refresh هم بیا Login غواړي.
 
 `npm run test:auth` د همدې برخې browser tests چلوي. دا په Windows کې نصب شوی
 Microsoft Edge کاروي؛ له عادي database سره نه نښلي او د auth خیالي API ځوابونه کاروي.
 پایلې او screenshots په OS temporary directory کې ساتل کېږي؛ نوی project فولډر نه جوړېږي.
 د اصلي MongoDB سره بشپړ end-to-end جریان په پورته لاسي ګامونو جلا ازمویل کېږي.
+
+`npm run test:dashboard` یوازې د Dashboard لس tests او `npm run test:ui` دواړه
+suites چلوي. د دې پړاو ټول ۱۷ cases په یوه run کې بریالي شول: اووه د auth او
+لس د Dashboard لپاره. Build بریالی شو او د desktop/mobile
+screenshots بڼه وکتل شوه. دا browser tests خیالي API responses کاروي؛ د واقعي
+database سره بشپړ end-to-end Dashboard نه دی ازمویل شوی. Backend کوډ نه دی بدل
+شوی، نو د backend بشپړه suite بیا نه ده چلول شوې.
 
 که Vite له مخکې په 5173 روان وي، په PowerShell کې هماغه سرور وکاروئ:
 

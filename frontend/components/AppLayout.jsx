@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { UserRound } from 'lucide-react';
+import { LayoutDashboard, UserRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -24,7 +24,8 @@ export default function AppLayout() {
         <aside id="app-sidebar" hidden={!isSidebarOpen} className="shrink-0 border-b border-slate-200 bg-white p-5 md:w-60 md:border-r md:border-b-0">
           <p className="mb-5 text-xs font-semibold uppercase tracking-wider text-slate-500">{roleNames[user.role]} workspace</p>
           <nav aria-label="Main navigation" className="space-y-2">
-            <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />My account</NavLink>
+            <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link"><LayoutDashboard size={19} aria-hidden="true" />Dashboard</NavLink>
+            <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />My account</NavLink>
           </nav>
           <p className="mt-8 border-t border-slate-100 pt-5 text-xs leading-6 text-slate-500">University project<br />Academic demonstration</p>
         </aside>

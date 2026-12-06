@@ -6,7 +6,7 @@ const existingServer = process.env.PLAYWRIGHT_BASE_URL;
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'auth.spec.js',
+  testMatch: '*.spec.js',
   fullyParallel: false,
   workers: 1,
   reporter: 'list',

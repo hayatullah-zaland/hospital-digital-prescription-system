@@ -2,8 +2,7 @@
 
 نېټه: ۲۰۲۶-۱۱-۲۹
 
-دا API د موجودو معلوماتو شمېرې ورکوي. د ۲۰۲۶-۱۲-۰۶ بنسټیز frontend Dashboard
-جوړ شوی؛ د [frontend لارښود](../../frontend/README.md) یې استعمال تشریح کوي.
+دا API د موجودو معلوماتو شمېرې ورکوي. Frontend لا نه دی جوړ شوی.
 هر رول یوازې د خپل موجود لاسرسي شمېرې ویني؛ د ناروغ نومونه، تشخیص،
 password او د ریکارډونو IDs په summary کې نه راځي.
 
@@ -102,5 +101,4 @@ signedPrescriptions counts اخلي؛ scope یې own_patient_records دی. بې 
 Pharmacist د خپلو approved/active/type-matched pharmacies شمېر، batches او د transmission حالتونو counts
 اخلي؛ scope own_pharmacy_records دی. Revoke/suspend راتلونکی request محدودوي. پخواني مثالونه بې link حالت ښيي.
 دا counts څو queries دي؛ atomic snapshot، unique medication count یا current clinical safety نه دي.
-Charts/trends لا نه دي جوړ شوي. بنسټیز frontend اوس د همدې summary شمېرې،
-د ملاقاتونو د کابل ورځې filter او د link/membership د نشتوالي پیغامونه ښيي.
+Charts/trends او Frontend لا نه دي جوړ شوي.

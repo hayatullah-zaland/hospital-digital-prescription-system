@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, UserRound } from 'lucide-react';
 import api from '../http.js';
-import { roleNames } from '../roles.js';
+import Header from '../components/Header.jsx';
+
+const roleNames = {
+  hospital_admin: 'Hospital administrator',
+  receptionist: 'Receptionist',
+  doctor: 'Doctor',
+  hospital_pharmacist: 'Hospital pharmacist',
+  external_pharmacist: 'External pharmacist',
+  patient: 'Patient',
+};
 
 export default function AccountPage() {
   const [account, setAccount] = useState(null);
@@ -28,7 +37,9 @@ export default function AccountPage() {
   }, [attempt]);
 
   return (
-    <section aria-label="My account">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Header />
+      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-widest text-primary">Your workspace</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight">My account</h1>
         <p className="mt-3 text-slate-600">Your account details and access role.</p>
@@ -56,6 +67,7 @@ export default function AccountPage() {
           </section>
         )}
         <p className="mt-8 max-w-2xl text-sm leading-7 text-slate-500">Access to hospital records depends on your account role and your assigned care or pharmacy relationships.</p>
-    </section>
+      </main>
+    </div>
   );
 }

@@ -21,8 +21,7 @@ npm run dev
 ```
 
 [د frontend ساده لارښود](frontend/README.md)، build: `npm run build`.
-کوچني Login/Signup فورمونه، د role له مخې Dashboard، ګډ Header، راټولېدونکی
-Sidebar او My account پاڼه شته. د معلوماتو لپاره backend هم چالان کړئ.
+دا لومړی React/Tailwind starter دی؛ login او dashboard لا نه دي جوړ شوي.
 
 ## Backend
 

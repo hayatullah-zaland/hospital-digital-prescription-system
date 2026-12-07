@@ -5,9 +5,12 @@ import SignupPage from './pages/SignupPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import AppLayout from './components/AppLayout.jsx';
+import PatientsPage from './pages/PatientsPage.jsx';
+import PatientDetailsPage from './pages/PatientDetailsPage.jsx';
+import PatientFormPage from './pages/PatientFormPage.jsx';
 
 export default function App() {
-  // د حساب پاڼه یوازې ننوتلی کاروونکی لیدلی شي.
+  // خوندي پاڼې یوازې ننوتلی کاروونکی د خپل رول له مخې لیدلی شي.
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -16,6 +19,14 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'receptionist', 'doctor']} />}>
+            <Route path="/patients" element={<PatientsPage />} />
+            <Route path="/patients/:id" element={<PatientDetailsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'receptionist']} />}>
+            <Route path="/patients/new" element={<PatientFormPage />} />
+            <Route path="/patients/:id/edit" element={<PatientFormPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

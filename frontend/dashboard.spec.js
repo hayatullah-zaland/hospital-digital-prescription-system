@@ -56,7 +56,7 @@ test('doctor sees own clinical counters', async ({ page }) => {
   await expect(card(page, 'Medical records').locator('dd').first()).toHaveText('8');
   await expect(card(page, 'Finalized notes').locator('dd').first()).toHaveText('5');
   await expect(page.getByText('Users', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Patients', { exact: true })).toHaveCount(0);
+  await expect(card(page, 'Patients')).toHaveCount(0);
 });
 
 test('receptionist sees administrative counters without clinical counters', async ({ page }) => {

@@ -22,7 +22,7 @@ npm run dev
 
 [د frontend ساده لارښود](frontend/README.md)، build: `npm run build`.
 کوچني Login/Signup فورمونه، د role له مخې Dashboard، ګډ Header، راټولېدونکی
-Sidebar او My account پاڼه شته. د معلوماتو لپاره backend هم چالان کړئ.
+Sidebar، My account او د ناروغانو ثبت، لټون، کتنه او سمون شته. د معلوماتو لپاره backend هم چالان کړئ.
 
 ## Backend
 

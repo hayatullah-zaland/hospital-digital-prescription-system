@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { LayoutDashboard, UserRound } from 'lucide-react';
+import { LayoutDashboard, UserRound, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -25,6 +25,9 @@ export default function AppLayout() {
           <p className="mb-5 text-xs font-semibold uppercase tracking-wider text-slate-500">{roleNames[user.role]} workspace</p>
           <nav aria-label="Main navigation" className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link"><LayoutDashboard size={19} aria-hidden="true" />Dashboard</NavLink>
+            {['hospital_admin', 'receptionist', 'doctor'].includes(user.role) && (
+              <NavLink to="/patients" onClick={closeMobileNavigation} className="sidebar-link"><UsersRound size={19} aria-hidden="true" />Patients</NavLink>
+            )}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />My account</NavLink>
           </nav>
           <p className="mt-8 border-t border-slate-100 pt-5 text-xs leading-6 text-slate-500">University project<br />Academic demonstration</p>

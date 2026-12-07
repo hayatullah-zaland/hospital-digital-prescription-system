@@ -51,7 +51,7 @@ Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStor
 که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
 د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
 
-اوس password recovery، patient management او dark mode لا نه دي جوړ شوي.
+اوس password recovery، patient account-link UI او dark mode لا نه دي جوړ شوي.
 د production لپاره frontend hosting باید
 SPA fallback او د `/api` reverse proxy هم تنظیم کړي؛ د Vite proxy یوازې development دی.
 
@@ -93,23 +93,67 @@ npm run preview
 Build د Vite له لارې dist جوړوي. node_modules، dist او پټ env فایلونه Git کې نه ساتو.
 Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب په Node 24 کې ازمویل شوی.
 
+## درېیمه برخه: د ناروغانو ثبت او معلومات — ۲۰۲۶-۱۲-۰۷
+
+Sidebar کې Patients لینک Admin، Receptionist او Doctor ته ښکاري.
+
+- `/patients`: د نوم یا ټیلیفون لټون او لس-لس ریکارډونو pagination؛ Search تش کړئ
+  او بیا Search کېکاږئ څو ټول مجاز ریکارډونه ووینئ.
+- `/patients/new`: Admin او Receptionist ناروغ ثبتوي. نوم، د زېږېدو نېټه او
+  ټیلیفون اړین دي؛ جنس او پته اختیاري دي. راتلونکې نېټه او ناسم ټیلیفون نه منل کېږي.
+- `/patients/:id`: د ناروغ نوم، د زېږېدو نېټه، جنس، ټیلیفون، پته او record ID.
+- `/patients/:id/edit`: Admin او Receptionist معلومات سموي؛ د پتې پاکول هم شته.
+
+Doctor یوازې د backend له خوا د خپلو ملاقاتونو یا نسخو پورې تړلي ناروغان ویني؛
+ثبت او سمون نه شي کولای. Patient او دواړه pharmacist roles دغو staff پاڼو ته
+لاسرسی نه لري. Frontend خوندي routes او د backend موجود permissions دواړه کارېږي.
+
+د ناروغ record له User login حسابه جلا دی؛ دلته password یا User نه جوړېږي.
+د patient account تایید/نښلول، medical history او allergy UI راتلونکې برخې دي.
+د ثبت/سمون ګډ `PatientForm` د React Hook Form او Zod validation لري.
+Loading، د ناکامۍ پیغام، Try again، Cancel او د ثبت/سمون بریالی پیغام شته.
+د Save پر مهال فورم بندېږي؛ له ناکامۍ وروسته لیکل شوي معلومات ساتل کېږي.
+که د ثبت ځواب د شبکې له امله ورک شي، تر بیا ثبت مخکې ناروغ په لېست کې ولټوئ.
+د موجود backend PATCH لپاره د هممهاله سمونونو د version conflict ضمانت نشته.
+
+موجود `GET/POST /api/patients` او `GET/PATCH /api/patients/:id` کارېږي؛
+backend کوډ، database schema، dependencies او source فولډرونه نه دي بدل شوي.
+
+د لاسي کتنې لپاره دواړه serverونه چالان کړئ، په Admin یا Receptionist حساب Login
+وکړئ، Patients → Register patient ته لاړ شئ. خیالي معلومات ولیکئ او Save patient
+کېکاږئ. بیا View، Edit patient، Search او Next/Previous وازمویئ.
+
+`npm run test:patients` یوازې د دې برخې نهه browser tests چلوي. دا خیالي API
+ځوابونه کاروي؛ اصلي database ته ریکارډ نه لیکي.
+
+د دې پړاو پایله: Build بریالی شو. د ټولو ۲۷ browser cases له ډلې ۲۶ په لومړي
+run کې بریالي شول؛ د Dashboard یوه پخوانۍ ټاکنه د Sidebar نوی Patients لینک
+له stat card سره ګډاوه. ټاکنه یوازې stat card ته محدوده شوه او هماغه یوه ازموینه
+بیا بریالۍ شوه. د ناروغانو ټولې نهه نوې ازموینې په لومړي run کې بریالۍ وې.
+د desktop/mobile لېست او mobile فورم screenshots وکتل شول. د اصلي MongoDB سره
+بشپړ end-to-end جریان نه دی ازمویل شوی؛ backend کوډ نه دی بدل او suites یې نه دي بیا چلول شوي.
+
 ## فایلونه
 
 - `index.html`: د browser لومړنی HTML او root.
 - `main.jsx`: React پیلوي او CSS رااخلي.
-- `App.jsx`: د Login، Signup، Dashboard او حساب routes.
+- `App.jsx`: د Login، Signup، Dashboard، حساب او ناروغانو routes.
 - `http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
 - `components/Brand.jsx`: د پروژې نوم او نښه.
 - `components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
 - `components/Header.jsx`: سرلیک، Logout او د هغې خطا.
 - `components/AppLayout.jsx`: ګډ Header، Sidebar او د خوندي پاڼو ځای.
 - `components/StatCard.jsx`: د Dashboard د یوه count کارت.
-- `components/ProtectedRoute.jsx`: مېلمه کاروونکی Login ته لېږي.
+- `components/ProtectedRoute.jsx`: مېلمه Login ته لېږي او د پاڼې allowed roles چک کوي.
+- `components/PatientForm.jsx`: د ناروغ د ثبت او سمون ګډ فورم او validation.
 - `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
 - `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
 - `pages/SignupPage.jsx`: د حساب ثبت، validation، د تکراري email خطا او بریالی پیغام.
 - `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
 - `pages/DashboardPage.jsx`: د role summary، د نېټې filter او د خطا اداره.
+- `pages/PatientsPage.jsx`: لټون، pagination او د ناروغانو لېست.
+- `pages/PatientDetailsPage.jsx`: د یوه ناروغ معلومات.
+- `pages/PatientFormPage.jsx`: د ثبت/سمون پاڼه او د API لیکل.
 - `roles.js`: د roleونو ګډ ښودنیز نومونه.
 - `index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
 - `vite.config.js`: د React او Tailwind Vite plugins.

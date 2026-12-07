@@ -3,6 +3,12 @@
 This module adds patient records to the existing Express and MongoDB backend.
 A patient record stores registration details; it does not create a login account.
 
+The React frontend now supports patient list/search/pagination, registration,
+details and editing using these existing endpoints. See the patient section of
+[`frontend/README.md`](../frontend/README.md). Only administrators and receptionists
+can register/edit. Doctors can read only patients linked through their existing
+appointments or prescriptions; the backend applies that scope to list and detail.
+
 ## Files to read
 
 1. `models/Patient.js` defines the information saved in MongoDB.

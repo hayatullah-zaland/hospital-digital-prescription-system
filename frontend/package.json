@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test:auth": "playwright test auth.spec.js",
     "test:dashboard": "playwright test dashboard.spec.js",
+    "test:patients": "playwright test patients.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

@@ -6,23 +6,102 @@
   --color-secondary: #10b981;
 }
 
+/* یو ګډ رنګیز سیستم؛ ټولې پاڼې له همدې متغیرونو بڼه اخلي. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-strong: var(--strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f5f7fb;
+  --surface: #ffffff;
+  --subtle: #f1f5f9;
+  --ink: #0f172a;
+  --soft: #475569;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --strong: #cbd5e1;
+  --accent: #4f46e5;
+  --accent-soft: #eef2ff;
+  --accent-line: #c7d2fe;
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b1120;
+  --surface: #131e30;
+  --subtle: #1e293b;
+  --ink: #f1f5f9;
+  --soft: #cbd5e1;
+  --muted: #94a3b8;
+  --line: #2a374d;
+  --strong: #475569;
+  --accent: #a5b4fc;
+  --accent-soft: #24284c;
+  --accent-line: #454a81;
+  --success: #6ee7b7;
+  --success-soft: #113b32;
+  --danger: #fca5a5;
+  --danger-soft: #401f2c;
+  --danger-line: #763349;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: 'Segoe UI', Tahoma, system-ui, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+button, select, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type="email"], input[type="password"], input[type="tel"], input[type="date"] {
+  direction: ltr;
+  text-align: left;
+}
+
+/* پښتو او دري ته منطقي start/end واټنونه او سم لوری ورکوو. */
+html[dir="rtl"] .tracking-widest,
+html[dir="rtl"] .tracking-wider {
+  letter-spacing: normal;
 }
 
 /* په فورمونو کې یو ډول بڼه او د کیبورډ روښانه focus ساتو. */
 @layer components {
   .form-label {
-    @apply mb-2 block text-sm font-medium text-slate-700;
+    @apply mb-2 block text-sm font-medium text-soft;
   }
 
   .form-input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-indigo-100;
+    @apply w-full rounded-xl border border-strong bg-surface px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-accent-line;
   }
 
   .field-error {
-    @apply mt-2 text-sm text-red-700;
+    @apply mt-2 text-sm text-danger;
   }
 
   .button-primary {
@@ -30,14 +109,28 @@ body {
   }
 
   .button-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-strong bg-surface px-4 py-2 text-sm font-medium text-soft hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .icon-button {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-soft transition-colors hover:border-accent-line hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+  }
+
+  .preference-select {
+    @apply h-11 w-32 rounded-xl border border-line bg-surface pe-3 ps-10 text-sm font-medium text-ink outline-none hover:border-accent-line focus:border-primary focus:ring-2 focus:ring-accent-line;
   }
 
   .sidebar-link {
-    @apply flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-primary;
+    @apply flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-soft hover:bg-canvas focus-visible:outline-2 focus-visible:outline-primary;
   }
 
   .sidebar-link[aria-current="page"] {
-    @apply bg-indigo-50 text-primary;
+    @apply bg-accent-soft text-accent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body, header, aside, section, .form-input, .button-secondary, .sidebar-link {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
   }
 }

@@ -51,7 +51,7 @@ Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStor
 که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
 د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
 
-اوس password recovery، patient account-link UI او dark mode لا نه دي جوړ شوي.
+اوس password recovery او patient account-link UI لا نه دي جوړ شوي.
 د production لپاره frontend hosting باید
 SPA fallback او د `/api` reverse proxy هم تنظیم کړي؛ د Vite proxy یوازې development دی.
 
@@ -133,6 +133,44 @@ run کې بریالي شول؛ د Dashboard یوه پخوانۍ ټاکنه د Si
 د desktop/mobile لېست او mobile فورم screenshots وکتل شول. د اصلي MongoDB سره
 بشپړ end-to-end جریان نه دی ازمویل شوی؛ backend کوډ نه دی بدل او suites یې نه دي بیا چلول شوي.
 
+## څلورمه برخه: Navbar، بڼه او درې ژبې — ۲۰۲۶-۱۲-۰۷
+
+Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب، د بڼې تڼۍ، د حساب لنډ
+معلومات او Logout لري. په پراخه پرده کې د حساب نښه My account ته لېږي؛ په
+کوچنۍ پرده کې کنټرولونه په دوو منظم قطارونو کې راځي. Header له scroll سره پورته پاتې کېږي.
+
+- د سپوږمۍ/لمر تڼۍ Light/Dark بدلوي. ټول اوسني فورمونه، جدولونه، کارتونه او
+  error/success پیغامونه ګډ رنګیز متغیرونه کاروي. لومړی انتخاب د سیستم له بڼې اخیستل کېږي.
+- English، پښتو او دری شته. Login، Signup، Sidebar، Dashboard، My account او
+  د ناروغانو پاڼې، validation، loading او error پیغامونه ژباړل شوي دي.
+- پښتو/دري `dir="rtl"` او English `dir="ltr"` کاروي؛ sidebar، جدولونه او
+  واټنونه د لوري له مخې برابرېږي. ټیلیفون، email، password او نېټې LTR پاتې کېږي.
+- په `localStorage` کې یوازې `hospital-rx-preferences` د theme/language انتخابونه
+  ساتي. Refresh او Logout یې نه پاکوي؛ token او د ناروغ معلومات نه ذخیره کېږي.
+  که browser ذخیره بنده کړي، انتخابونه تر refresh پورې په حافظه کې کار کوي.
+- د کاروونکو نومونه، پتې او ثبت شوي طبي معلومات نه ژباړل کېږي. API رولونه او
+  نېټې نه بدلېږي. نېټې هماغه Gregorian دي؛ د native date input بڼه د browser پورې اړه لري.
+- نوی source فولډر یا dependency نشته. د ناروغانو پاڼې د اړتیا پر وخت lazy-load
+  کېږي، څو د لومړي ځل ښکته کېدونکی کوډ بې ضرورته لوی نه شي.
+
+د راتلونکې پاڼې لپاره `usePreferences()` څخه `t` واخلئ او د ښکاره متن پر ځای
+`t('English text')` ولیکئ؛ پښتو او دري متن په `translations.js` کې زیات کړئ.
+د theme لپاره `bg-surface`، `bg-canvas`، `text-ink`، `text-soft` او `border-line`
+وکاروئ. موجود Indigo/Emerald رنګونه ساتل شوي دي.
+
+د لاسي ازموینې لپاره د Navbar ژبه او بڼه بدله کړئ، Patients او My account ته
+لاړ شئ، بیا Refresh وکړئ. انتخابونه باید پاتې وي؛ د موجود auth چلند له مخې
+Refresh بیا Login غواړي. همدا کنټرولونه د Login او Signup پر پاڼو هم شته.
+
+`npm run test:appearance` د بڼې، ژبې، RTL، موبایل، ذخیرې او refresh پنځه focused
+browser tests چلوي. دا خیالي API ځوابونه کاروي او د کاروونکي database نه بدلوي.
+
+د دې پړاو پایله: `npm run build` او ټولې ۳۲ browser ازموینې په یوه run کې
+بریالۍ شوې: ۵ بڼه/ژبه، ۸ auth، ۱۰ Dashboard او ۹ ناروغان. د پښتو تیاره desktop
+Navbar/Login او دري mobile Signup/ناروغ فورم screenshots وکتل شول.
+Backend code نه دی بدل شوی؛ د backend suites بیا چلولو یا د اصلي DB د بدلولو
+اړتیا نه وه. ازموینې د اصلي MongoDB سره د بشپړ end-to-end جریان بدیل نه دي.
+
 ## فایلونه
 
 - `index.html`: د browser لومړنی HTML او root.
@@ -147,6 +185,9 @@ run کې بریالي شول؛ د Dashboard یوه پخوانۍ ټاکنه د Si
 - `components/ProtectedRoute.jsx`: مېلمه Login ته لېږي او د پاڼې allowed roles چک کوي.
 - `components/PatientForm.jsx`: د ناروغ د ثبت او سمون ګډ فورم او validation.
 - `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
+- `contexts/PreferencesContext.jsx`: ګډه بڼه، ژبه، ژباړه او د انتخابونو ساتل.
+- `translations.js`: د اوسني UI پښتو او دري ژباړې؛ English اصلي متن دی.
+- `components/AppearanceControls.jsx`: د ژبې انتخاب او Light/Dark ګډې تڼۍ.
 - `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
 - `pages/SignupPage.jsx`: د حساب ثبت، validation، د تکراري email خطا او بریالی پیغام.
 - `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.

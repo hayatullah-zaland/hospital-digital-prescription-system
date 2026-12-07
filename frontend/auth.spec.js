@@ -82,7 +82,7 @@ test('login sends credentials, prevents duplicate clicks and logout revokes the 
   finishSignin();
   await openAccount(page);
   await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
-  await expect(page.getByText('Doctor', { exact: true })).toBeVisible();
+  await expect(page.locator('dd').getByText('Doctor', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();
@@ -95,7 +95,8 @@ test('expired sessions return to login and refresh does not persist tokens', asy
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
   await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
-  expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
+  expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: ['hospital-rx-preferences'], session: [] });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('hospital-rx-preferences')))).toEqual({ theme: 'light', language: 'en' });
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
 
@@ -167,7 +168,7 @@ test('signup validates input, handles duplicate email and creates an account', a
   await page.goto('/login');
   await page.getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/signup$/);
-  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await expect(page.getByLabel('Account role')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('signup-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.screenshot({ path: testInfo.outputPath('signup-mobile.png'), fullPage: true });
@@ -205,5 +206,5 @@ test('login role mismatch stays on the form and can be corrected', async ({ page
   await page.getByLabel('Account role').selectOption('doctor');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.getByText('Doctor', { exact: true })).toBeVisible();
+  await expect(page.locator('dd').getByText('Doctor', { exact: true })).toBeVisible();
 });

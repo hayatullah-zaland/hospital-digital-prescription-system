@@ -30,6 +30,13 @@ three frontend source folders: `components`, `contexts`, and `pages`. Keep all
 frontend files in these folders or the frontend root. Do not add other source
 folders or nested folders.
 
+On 2026-12-07 the user requested polished, modern interfaces for every new part,
+while keeping the code understandable. Reuse the shared theme color variables
+and `usePreferences()` translation function for all future frontend UI, including
+validation and feedback. Support English, Pashto and Dari, persistent light/dark
+preferences, and RTL layouts for Pashto/Dari. Use logical start/end spacing and
+keep user-entered names, medical content and API field values unchanged.
+
 Do not create further folders. Use the existing project directories for new files,
 including `backend/models`, `backend/controller`, `backend/routes`,
 `backend/middleware`, and `backend/docs`.

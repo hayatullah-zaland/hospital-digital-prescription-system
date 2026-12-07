@@ -1,3 +1,4 @@
+import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useForm } from 'react-hook-form';
@@ -19,6 +20,7 @@ const loginSchema = z.object({
 });
 
 export default function LoginPage() {
+  const { t } = usePreferences();
   const { user, login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } = useForm({
@@ -51,35 +53,35 @@ export default function LoginPage() {
     <AuthCard title="Welcome back" description="Sign in with your hospital account to continue.">
           <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" aria-busy={isSubmitting}>
             <div>
-              <label htmlFor="email" className="form-label">Email address</label>
+              <label htmlFor="email" className="form-label">{t("Email address")}</label>
               <input id="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="form-input" placeholder="you@example.com" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} {...register('email')} />
-              {errors.email && <p id="email-error" role="alert" className="field-error">{errors.email.message}</p>}
+              {errors.email && <p id="email-error" role="alert" className="field-error">{t(errors.email.message)}</p>}
             </div>
             <div>
-              <label htmlFor="password" className="form-label">Password</label>
+              <label htmlFor="password" className="form-label">{t("Password")}</label>
               <div className="relative">
-                <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" className="form-input pr-14" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : undefined} {...register('password')} />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
+                <input id="password" dir="ltr" type={showPassword ? 'text' : 'password'} autoComplete="current-password" className="form-input pr-14" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : undefined} {...register('password')} />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={t(showPassword ? 'Hide password' : 'Show password')} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-primary">
                   {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
                 </button>
               </div>
-              {errors.password && <p id="password-error" role="alert" className="field-error">{errors.password.message}</p>}
+              {errors.password && <p id="password-error" role="alert" className="field-error">{t(errors.password.message)}</p>}
             </div>
             <div>
-              <label htmlFor="role" className="form-label">Account role</label>
+              <label htmlFor="role" className="form-label">{t("Account role")}</label>
               <select id="role" className="form-input" aria-invalid={Boolean(errors.role)} aria-describedby={errors.role ? 'role-help role-error' : 'role-help'} {...register('role')}>
-                {Object.entries(roleNames).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+                {Object.entries(roleNames).map(([role, label]) => <option key={role} value={role}>{t(label)}</option>)}
               </select>
-              <p id="role-help" className="mt-1 text-xs text-slate-500">Choose the role assigned to your account.</p>
-              {errors.role && <p id="role-error" role="alert" className="field-error">{errors.role.message}</p>}
+              <p id="role-help" className="mt-1 text-xs text-muted">{t("Choose the role assigned to your account.")}</p>
+              {errors.role && <p id="role-error" role="alert" className="field-error">{t(errors.role.message)}</p>}
             </div>
-            {errors.root && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{errors.root.message}</p>}
+            {errors.root && <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
             <button type="submit" disabled={isSubmitting} className="button-primary w-full">
-              {isSubmitting ? 'Signing in…' : 'Sign in'}
-              <ArrowRight size={18} aria-hidden="true" />
+              {t(isSubmitting ? 'Signing in…' : 'Sign in')}
+              <ArrowRight size={18} aria-hidden="true" className="rtl:rotate-180" />
             </button>
           </form>
-          <p className="mt-5 text-center text-sm text-slate-600">New here? <Link to="/signup" className="font-semibold text-primary underline underline-offset-4">Create an account</Link></p>
+          <p className="mt-5 text-center text-sm text-soft">{t("New here?")} <Link to="/signup" className="font-semibold text-accent underline underline-offset-4">{t("Create an account")}</Link></p>
     </AuthCard>
   );
 }

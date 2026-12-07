@@ -16,6 +16,7 @@ export default defineConfig({
     baseURL: existingServer || 'http://127.0.0.1:5180',
     channel: 'msedge',
     headless: true,
+    colorScheme: 'light',
   },
   webServer: existingServer ? undefined : {
     command: 'npm run dev -- --host 127.0.0.1 --port 5180 --strictPort',

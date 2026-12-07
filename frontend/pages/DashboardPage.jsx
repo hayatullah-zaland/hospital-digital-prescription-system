@@ -1,3 +1,4 @@
+import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import api from '../http.js';
@@ -11,6 +12,7 @@ const appointmentLabels = {
 };
 
 export default function DashboardPage() {
+  const { t, locale } = usePreferences();
   const { user } = useAuth();
   const [date, setDate] = useState(() => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kabul', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -79,56 +81,56 @@ export default function DashboardPage() {
     <section aria-labelledby="dashboard-title">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">{roleNames[user.role]} overview</p>
-          <h1 id="dashboard-title" className="mt-3 text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="mt-3 text-sm text-slate-600">Welcome, {user.name}. Here is the summary within your access.</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent">{t('{role} overview', { role: t(roleNames[user.role]) })}</p>
+          <h1 id="dashboard-title" className="mt-3 text-3xl font-bold tracking-tight">{t("Dashboard")}</h1>
+          <p className="mt-3 text-sm text-soft">{t('Welcome, {name}. Here is the summary within your access.', { name: user.name })}</p>
         </div>
-        <button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />Refresh</button>
+        <button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t("Refresh")}</button>
       </div>
 
       {showDateFilter && (
         <div className="mt-7 max-w-xs">
-          <label htmlFor="dashboard-date" className="form-label">Appointment date</label>
+          <label htmlFor="dashboard-date" className="form-label">{t("Appointment date")}</label>
           <input id="dashboard-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="form-input" aria-describedby="date-help" />
-          <p id="date-help" className="mt-2 text-xs text-slate-500">Asia/Kabul · only appointment counts use this date.</p>
+          <p id="date-help" className="mt-2 text-xs text-muted">{t("Asia/Kabul · only appointment counts use this date.")}</p>
         </div>
       )}
 
-      {!summary && !error && <p role="status" className="mt-8 text-slate-600">Loading your dashboard…</p>}
-      {error && <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-5"><p role="alert" className="mb-4 text-sm text-red-700">{error}</p><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>Try again</button></div>}
+      {!summary && !error && <p role="status" className="mt-8 text-soft">{t("Loading your dashboard…")}</p>}
+      {error && <div className="mt-8 rounded-xl border border-danger-line bg-danger-soft p-5"><p role="alert" className="mb-4 text-sm text-danger">{t(error)}</p><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t("Try again")}</button></div>}
 
       {summary && (
         <>
-          {summary.clinicalData?.available === false && <p role="status" className="mt-7 rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-900">Ask your hospital administrator to verify and link your patient record before viewing your medical summary.</p>}
-          {summary.pharmacyData?.available === false && <p role="status" className="mt-7 rounded-xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-900">An active membership in an approved pharmacy is required to view your pharmacy summary.</p>}
+          {summary.clinicalData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("Ask your hospital administrator to verify and link your patient record before viewing your medical summary.")}</p>}
+          {summary.pharmacyData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("An active membership in an approved pharmacy is required to view your pharmacy summary.")}</p>}
 
           <dl className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(card => <StatCard key={card.label} label={card.label} value={card.value} note={card.note} />)}
           </dl>
 
           {summary.appointments && (
-            <section aria-labelledby="appointments-title" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-              <h2 id="appointments-title" className="font-semibold">Appointment status</h2>
-              <p className="mt-1 text-sm text-slate-500">{summary.period.date} · Asia/Kabul</p>
+            <section aria-labelledby="appointments-title" className="mt-8 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+              <h2 id="appointments-title" className="font-semibold">{t("Appointment status")}</h2>
+              <p className="mt-1 text-sm text-muted">{summary.period.date} · Asia/Kabul</p>
               <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {Object.entries(appointmentLabels).map(([status, label]) => <div key={status} className="flex justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm"><dt className="text-slate-600">{label}</dt><dd className="font-semibold tabular-nums">{summary.appointments[status]}</dd></div>)}
+                {Object.entries(appointmentLabels).map(([status, label]) => <div key={status} className="flex justify-between gap-3 rounded-lg bg-canvas p-3 text-sm"><dt className="text-soft">{t(label)}</dt><dd className="font-semibold tabular-nums">{summary.appointments[status]}</dd></div>)}
               </dl>
             </section>
           )}
 
           {summary.pharmacyData?.available && (
-            <section aria-labelledby="pharmacy-title" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-              <h2 id="pharmacy-title" className="font-semibold">Prescription transmissions</h2>
-              <p className="mt-1 text-sm text-slate-500">All time · your approved pharmacies</p>
-              {summary.pharmacyData.transmissions.length === 0 && <p className="mt-5 text-sm text-slate-600">No prescription transmissions found.</p>}
+            <section aria-labelledby="pharmacy-title" className="mt-8 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+              <h2 id="pharmacy-title" className="font-semibold">{t("Prescription transmissions")}</h2>
+              <p className="mt-1 text-sm text-muted">{t("All time · your approved pharmacies")}</p>
+              {summary.pharmacyData.transmissions.length === 0 && <p className="mt-5 text-sm text-soft">{t("No prescription transmissions found.")}</p>}
               <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {summary.pharmacyData.transmissions.map(group => <div key={group._id} className="flex justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm"><dt className="capitalize text-slate-600">{group._id.replaceAll('_', ' ')}</dt><dd className="font-semibold tabular-nums">{group.total}</dd></div>)}
+                {summary.pharmacyData.transmissions.map(group => <div key={group._id} className="flex justify-between gap-3 rounded-lg bg-canvas p-3 text-sm"><dt className="capitalize text-soft">{t(group._id.replaceAll('_', ' '))}</dt><dd className="font-semibold tabular-nums">{group.total}</dd></div>)}
               </dl>
-              <p className="mt-5 text-xs leading-6 text-slate-500">Academic demonstration only. Simulated medication checks are unsuitable for actual patient care.</p>
+              <p className="mt-5 text-xs leading-6 text-muted">{t("Academic demonstration only. Simulated medication checks are unsuitable for actual patient care.")}</p>
             </section>
           )}
 
-          <p className="mt-6 text-xs leading-6 text-slate-500">Updated {new Date(summary.generatedAt).toLocaleString('en-GB', { timeZone: 'Asia/Kabul' })} (Asia/Kabul). Counts may change as records are updated.</p>
+          <p className="mt-6 text-xs leading-6 text-muted">{t('Updated {date} (Asia/Kabul). Counts may change as records are updated.', { date: new Date(summary.generatedAt).toLocaleString(locale, { timeZone: 'Asia/Kabul' }) })}</p>
         </>
       )}
     </section>

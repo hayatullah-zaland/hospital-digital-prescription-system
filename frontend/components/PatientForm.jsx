@@ -1,3 +1,4 @@
+import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -22,6 +23,7 @@ const patientSchema = z.object({
 });
 
 export default function PatientForm({ patient, onSave, onCancel }) {
+  const { t } = usePreferences();
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(patientSchema),
     defaultValues: {
@@ -49,38 +51,38 @@ export default function PatientForm({ patient, onSave, onCancel }) {
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
       <fieldset disabled={isSubmitting} className="grid gap-5 sm:grid-cols-2">
-        <legend className="sr-only">Patient registration details</legend>
+        <legend className="sr-only">{t("Patient registration details")}</legend>
         <div className="sm:col-span-2">
-          <label htmlFor="patient-name" className="form-label">Full name</label>
+          <label htmlFor="patient-name" className="form-label">{t("Full name")}</label>
           <input id="patient-name" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
-          {errors.name && <p id="name-error" role="alert" className="field-error">{errors.name.message}</p>}
+          {errors.name && <p id="name-error" role="alert" className="field-error">{t(errors.name.message)}</p>}
         </div>
         <div>
-          <label htmlFor="date-of-birth" className="form-label">Date of birth</label>
+          <label htmlFor="date-of-birth" className="form-label">{t("Date of birth")}</label>
           <input id="date-of-birth" type="date" className="form-input min-w-0" aria-invalid={Boolean(errors.dateOfBirth)} aria-describedby={errors.dateOfBirth ? 'birth-error' : undefined} {...register('dateOfBirth')} />
-          {errors.dateOfBirth && <p id="birth-error" role="alert" className="field-error">{errors.dateOfBirth.message}</p>}
+          {errors.dateOfBirth && <p id="birth-error" role="alert" className="field-error">{t(errors.dateOfBirth.message)}</p>}
         </div>
         <div>
-          <label htmlFor="gender" className="form-label">Gender (optional)</label>
+          <label htmlFor="gender" className="form-label">{t("Gender (optional)")}</label>
           <select id="gender" className="form-input" {...register('gender')}>
-            <option value="unspecified">Unspecified</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+            <option value="unspecified">{t("Unspecified")}</option><option value="male">{t("Male")}</option><option value="female">{t("Female")}</option><option value="other">{t("Other")}</option>
           </select>
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="patient-phone" className="form-label">Phone number</label>
+          <label htmlFor="patient-phone" className="form-label">{t("Phone number")}</label>
           <input id="patient-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} {...register('phone')} />
-          {errors.phone && <p id="phone-error" role="alert" className="field-error">{errors.phone.message}</p>}
+          {errors.phone && <p id="phone-error" role="alert" className="field-error">{t(errors.phone.message)}</p>}
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="address" className="form-label">Address (optional)</label>
+          <label htmlFor="address" className="form-label">{t("Address (optional)")}</label>
           <textarea id="address" rows={3} className="form-input" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? 'address-error' : undefined} {...register('address')} />
-          {errors.address && <p id="address-error" role="alert" className="field-error">{errors.address.message}</p>}
+          {errors.address && <p id="address-error" role="alert" className="field-error">{t(errors.address.message)}</p>}
         </div>
       </fieldset>
-      {errors.root && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{errors.root.message}</p>}
+      {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button disabled={isSubmitting} className="button-primary" type="submit">{isSubmitting ? 'Saving…' : 'Save patient'}</button>
-        <button disabled={isSubmitting} className="button-secondary" type="button" onClick={onCancel}>Cancel</button>
+        <button disabled={isSubmitting} className="button-primary" type="submit">{t(isSubmitting ? 'Saving…' : 'Save patient')}</button>
+        <button disabled={isSubmitting} className="button-secondary" type="button" onClick={onCancel}>{t("Cancel")}</button>
       </div>
     </form>
   );

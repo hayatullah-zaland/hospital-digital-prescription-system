@@ -1,3 +1,4 @@
+import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useForm } from 'react-hook-form';
@@ -18,6 +19,7 @@ const signupSchema = z.object({
 });
 
 export default function SignupPage() {
+  const { t } = usePreferences();
   const { user } = useAuth();
   const [isCreated, setIsCreated] = useState(false);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
@@ -53,32 +55,32 @@ export default function SignupPage() {
     <AuthCard title="Create an account" description="Enter your details to register a patient account.">
       {isCreated ? (
         <div className="mt-6">
-          <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Your account was created successfully. You can now sign in.</p>
-          <Link to="/login" className="button-primary mt-5 w-full">Sign in</Link>
+          <p role="status" className="rounded-xl bg-success-soft p-4 text-sm text-success">{t("Your account was created successfully. You can now sign in.")}</p>
+          <Link to="/login" className="button-primary mt-5 w-full">{t("Sign in")}</Link>
         </div>
       ) : (
         <>
           <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" aria-busy={isSubmitting}>
             <div>
-              <label htmlFor="name" className="form-label">Full name</label>
+              <label htmlFor="name" className="form-label">{t("Full name")}</label>
               <input id="name" autoComplete="name" className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
-              {errors.name && <p id="name-error" role="alert" className="field-error">{errors.name.message}</p>}
+              {errors.name && <p id="name-error" role="alert" className="field-error">{t(errors.name.message)}</p>}
             </div>
             <div>
-              <label htmlFor="email" className="form-label">Email address</label>
+              <label htmlFor="email" className="form-label">{t("Email address")}</label>
               <input id="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="form-input" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} {...register('email')} />
-              {errors.email && <p id="email-error" role="alert" className="field-error">{errors.email.message}</p>}
+              {errors.email && <p id="email-error" role="alert" className="field-error">{t(errors.email.message)}</p>}
             </div>
             <div>
-              <label htmlFor="password" className="form-label">Password</label>
+              <label htmlFor="password" className="form-label">{t("Password")}</label>
               <input id="password" type="password" autoComplete="new-password" className="form-input" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-help password-error' : 'password-help'} {...register('password')} />
-              <p id="password-help" className="mt-1 text-xs text-slate-500">At least 12 characters; at most 72 UTF-8 bytes.</p>
-              {errors.password && <p id="password-error" role="alert" className="field-error">{errors.password.message}</p>}
+              <p id="password-help" className="mt-1 text-xs text-muted">{t("At least 12 characters; at most 72 UTF-8 bytes.")}</p>
+              {errors.password && <p id="password-error" role="alert" className="field-error">{t(errors.password.message)}</p>}
             </div>
-            {errors.root && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errors.root.message}</p>}
-            <button type="submit" disabled={isSubmitting} className="button-primary w-full">{isSubmitting ? 'Creating account…' : 'Create account'}</button>
+            {errors.root && <p role="alert" className="rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">{t(errors.root.message)}</p>}
+            <button type="submit" disabled={isSubmitting} className="button-primary w-full">{t(isSubmitting ? 'Creating account…' : 'Create account')}</button>
           </form>
-          <p className="mt-5 text-center text-sm text-slate-600">Already registered? <Link to="/login" className="font-semibold text-primary underline underline-offset-4">Sign in</Link></p>
+          <p className="mt-5 text-center text-sm text-soft">{t("Already registered?")} <Link to="/login" className="font-semibold text-accent underline underline-offset-4">{t("Sign in")}</Link></p>
         </>
       )}
     </AuthCard>

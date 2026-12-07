@@ -1,10 +1,15 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
+import { usePreferences } from '../contexts/PreferencesContext.jsx';
+import { roleNames } from '../roles.js';
 import Brand from './Brand.jsx';
+import AppearanceControls from './AppearanceControls.jsx';
 
 export default function Header({ isSidebarOpen, onToggleSidebar }) {
   const { user, logout } = useAuth();
+  const { t } = usePreferences();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState('');
 
@@ -23,21 +28,26 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
   }
 
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <div className="flex items-center gap-3">
-          <button type="button" className="button-secondary px-3" aria-label="Toggle navigation" aria-controls="app-sidebar" aria-expanded={isSidebarOpen} onClick={onToggleSidebar}><Menu size={20} aria-hidden="true" /></button>
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 shadow-sm backdrop-blur-xl">
+      <div className="h-1 bg-linear-to-r from-primary via-indigo-400 to-secondary" />
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 py-4 sm:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <button type="button" className="icon-button" aria-label={t('Toggle navigation')} aria-controls="app-sidebar" aria-expanded={isSidebarOpen} onClick={onToggleSidebar}><Menu size={20} aria-hidden="true" /></button>
           <Brand />
         </div>
-        <div className="flex items-center gap-4">
-          <p className="hidden max-w-48 truncate text-sm font-medium text-slate-600 sm:block">{user.name}</p>
-          <button className="button-secondary shrink-0" onClick={handleLogout} disabled={isLoggingOut}>
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+          <AppearanceControls />
+          <Link to="/account" className="hidden items-center gap-3 rounded-xl border-s border-line ps-4 lg:flex">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft font-bold text-accent">{user.name.slice(0, 1).toUpperCase()}</span>
+            <span className="max-w-40"><bdi className="block truncate text-sm font-semibold">{user.name}</bdi><span className="block text-xs text-muted">{t(roleNames[user.role])}</span></span>
+          </Link>
+          <button type="button" className="button-secondary shrink-0" aria-label={t(isLoggingOut ? 'Signing out…' : 'Sign out')} onClick={handleLogout} disabled={isLoggingOut}>
             <LogOut size={17} aria-hidden="true" />
-            {isLoggingOut ? 'Signing out…' : 'Sign out'}
+            <span className="hidden min-[360px]:inline">{t(isLoggingOut ? 'Signing out…' : 'Sign out')}</span>
           </button>
         </div>
       </div>
-      {error && <p role="alert" className="mx-auto max-w-6xl px-5 pb-4 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mx-auto max-w-6xl px-5 pb-4 text-sm text-danger">{t(error)}</p>}
     </header>
   );
 }

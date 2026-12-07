@@ -125,7 +125,7 @@ revision conflict، legacy compatibility او simulated SafetyCheck شته؛ sig
 | Method | API | اجازه |
 | --- | --- | --- |
 | POST | /api/auth/signup | عام ثبت، رول ټاکل کېدای شي |
-| POST | /api/auth/signin | ننوتل |
+| POST | /api/auth/signin | ننوتل؛ اختیاري role باید د حساب له رول سره برابر وي |
 | POST | /api/auth/logout | د اوسني token session بندول |
 | GET | /api/auth/me | JWT غواړي |
 | POST | /api/auth/users | یوازې hospital_admin |
@@ -154,6 +154,13 @@ Authorization: Bearer YOUR_TOKEN
 signin وکړئ. د پخوانیو کاروونکو یا نورو DB معلوماتو پاکولو ته اړتیا نشته.
 
 مدیر د /api/auth/users له لارې name، email، password او role لېږي. رولونه hospital_admin، receptionist، doctor، hospital_pharmacist، external_pharmacist او patient دي. عام ثبت role مني؛ که role ونه لېږل شي، patient ټاکل کېږي.
+
+د ۲۰۲۶-۱۲-۰۷ د frontend بدلون: Signup فورم role نه لېږي او Patient حساب جوړوي.
+Login فورم email، password او role لېږي؛ ناسم یا نابرابر رول session نه جوړوي.
+نامعتبر role ته 400 او د حساب له رول سره نابرابر انتخاب ته د credentials عمومي 401 ورکول کېږي.
+رول په Login کې نه بدلېږي. زاړه Postman clients چې role نه لېږي لا کار کوي.
+د staff حساب د admin د `POST /api/auth/users` له لارې جوړېدای شي؛ د عام signup
+پخوانی role قرارداد هماغسې دی او د privilege provisioning معلومه تشه لا پاتې ده.
 
 JWT_SECRET شخصي وساتئ. موجودې protected غوښتنې token په Authorization header کې غواړي. د راتلونکي browser د CORS، cookies او session تګلاره په Backend پلان کې ده. د authentication کوډ لپاره لومړی `routes/authRoutes.js`، بیا `middleware/authMiddleware.js` او `controller/authController.js` ولولئ.
 

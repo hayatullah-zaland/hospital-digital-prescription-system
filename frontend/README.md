@@ -30,16 +30,20 @@ Vite د `/api` غوښتنې `http://127.0.0.1:5000` ته لېږي؛ backend کې
 
 ## لومړۍ برخه: Login او Logout
 
-- Email/password فورم، React Hook Form او Zod validation.
+- Email/password او د رول انتخاب، React Hook Form او Zod validation.
 - د password ښکاره کول او پټول، loading او د خطا پیغامونه.
-- Login: `POST /api/auth/signin`؛ role له backend راځي، په Login کې نه ټاکل کېږي.
+- Login: `POST /api/auth/signin`؛ ټاکلی role له email/password سره لېږل کېږي.
+  سرور یې له ثبت شوي رول سره پرتله کوي؛ انتخاب د حساب صلاحیت نه بدلوي.
 - د حساب خوندي پاڼه: `GET /api/auth/me` نوم، email او role ښيي.
 - Logout: `POST /api/auth/logout` اوسنی server session بندوي.
 - `401` ختم یا باطل session پاکوي او Login ته مو بیايي.
 - د حساب د لوستلو او Logout د شبکې خطا بیا هڅه کېدای شي.
-- Signup: `POST /api/auth/signup` نوم، email، password او ټاکلی role لېږي؛
-  بریالی ثبت Login ته لینک ښيي او په خپله Login نه کوي. د role انتخاب د موجود
-  backend پخوانۍ پرېکړه تعقیبوي؛ default یې patient دی.
+- Signup: `POST /api/auth/signup` یوازې نوم، email او password لېږي؛ backend
+  نوی حساب د patient په رول ثبتوي. بریالی ثبت Login ته لینک ښيي او په خپله Login نه کوي.
+- د ۲۰۲۶-۱۲-۰۷ غوښتنې له مخې د role انتخاب یوازې په Login کې دی؛ شپږ رولونه لري.
+  نوی ثبت شوی کارن Patient ټاکي. د staff لپاره باید موجود staff حساب وکارول شي؛
+  admin یې د موجود `POST /api/auth/users` له لارې په اړوند رول جوړولای شي.
+  د Postman پخوانی signup قرارداد لا role مني؛ دا بدلون د عام API د staff ثبت تشه نه بندوي.
 
 Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStorage ته نه ځي.
 له refresh یا د tab له بندېدو وروسته بیا Login پکار دی؛ پخوانی server session
@@ -113,10 +117,17 @@ Node.js باید د package.json د engines شرط پوره کړي؛ دا نصب
 
 ## چټکه ازموینه
 
+د ۲۰۲۶-۱۲-۰۷ پایله: Build، د auth اړوندې ۳۹ backend ازموینې او ټولې ۱۸ browser
+ازموینې بریالۍ شوې. Backend ازموینې جلا موقتي MongoDB کاروي؛ browser ازموینې
+خیالي API ځوابونه کاروي. د Login/Signup موبایل او desktop بڼه هم وکتل شوه.
+د کاروونکي database نه دی بدل شوی. د backend بشپړه suite بیا نه ده چلول شوې؛
+بدلون یوازې د signin اختیاري role پرتله ده او ګډ permission middleware نه دی بدل شوی.
+
 ۱. په browser کې `/` خلاص کړئ؛ له Login پرته باید `/login` ته لاړ شي.
 ۲. تش فورم او ناسم email وازمویئ؛ validation باید ښکاره شي.
 ۳. د خپل موجود حساب ناسم password وکاروئ؛ خطا باید راشي.
-۴. سم email/password وکاروئ؛ Dashboard باید ښکاره شي. My account کې د حساب معلومات وګورئ.
+۴. سم email/password او د حساب ثبت شوی role وکاروئ؛ Dashboard باید ښکاره شي.
+   ناسم role باید د ننوتلو خطا ورکړي. My account کې د حساب معلومات وګورئ.
 ۵. Sign out وکړئ؛ بیا باید Login ووینئ. Refresh هم بیا Login غواړي.
 
 `npm run test:auth` د همدې برخې browser tests چلوي. دا په Windows کې نصب شوی

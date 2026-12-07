@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
+import { roleNames } from '../roles.js';
 
 // Login کې موجود password نه بدلوو او نه یې تشې لرې کوو.
 const loginSchema = z.object({
@@ -14,6 +15,7 @@ const loginSchema = z.object({
     value => new TextEncoder().encode(value).length <= 72,
     'Password must be at most 72 UTF-8 bytes.',
   ),
+  role: z.enum(['patient', 'hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist']),
 });
 
 export default function LoginPage() {
@@ -21,7 +23,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', role: 'patient' },
   });
 
   if (user) {
@@ -35,7 +37,7 @@ export default function LoginPage() {
     } catch (error) {
       let message = 'Unable to connect. Check your connection and try again.';
       if (error.response?.status === 401) {
-        message = 'Invalid email or password.';
+        message = 'Invalid email, password or role.';
       } else if (error.response?.status === 429) {
         message = 'Too many attempts. Please try again later.';
       } else if (error.response) {
@@ -62,6 +64,14 @@ export default function LoginPage() {
                 </button>
               </div>
               {errors.password && <p id="password-error" role="alert" className="field-error">{errors.password.message}</p>}
+            </div>
+            <div>
+              <label htmlFor="role" className="form-label">Account role</label>
+              <select id="role" className="form-input" aria-invalid={Boolean(errors.role)} aria-describedby={errors.role ? 'role-help role-error' : 'role-help'} {...register('role')}>
+                {Object.entries(roleNames).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+              </select>
+              <p id="role-help" className="mt-1 text-xs text-slate-500">Choose the role assigned to your account.</p>
+              {errors.role && <p id="role-error" role="alert" className="field-error">{errors.role.message}</p>}
             </div>
             {errors.root && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{errors.root.message}</p>}
             <button type="submit" disabled={isSubmitting} className="button-primary w-full">

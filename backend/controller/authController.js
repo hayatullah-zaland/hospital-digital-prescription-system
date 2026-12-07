@@ -44,7 +44,7 @@ export const signup = async (req, res) => {
 
 export const signin = async (req, res) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, role } = req.body || {};
 
     if (typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required' });
@@ -52,9 +52,16 @@ export const signin = async (req, res) => {
     if (!validator.isEmail(email.trim()) || validator.isEmpty(password) || !validator.isByteLength(password, { max: 72 })) {
       return res.status(400).json({ message: 'Please enter a valid email and password' });
     }
+    if (role !== undefined && (typeof role !== 'string' || !validator.isIn(role, User.schema.path('role').enumValues))) {
+      return res.status(400).json({ message: 'Please select a valid user role' });
+    }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
     if (!user || user.isActive === false || !user.password || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+    // ټاکلی رول له ثبت شوي رول سره پرتله کوو؛ د حساب صلاحیت نه بدلوو.
+    if (role !== undefined && role !== user.role) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 

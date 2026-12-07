@@ -16,6 +16,7 @@ async function signIn(page, role, fields) {
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill('ExamplePassphrase123!');
+  await page.getByLabel('Account role').selectOption(role);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await expect(page.getByText('Unread notifications', { exact: true })).toBeVisible();

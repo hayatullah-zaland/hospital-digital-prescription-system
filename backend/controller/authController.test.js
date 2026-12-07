@@ -184,6 +184,45 @@ test('wrong passwords and unknown accounts create no sessions and disclose the s
   assert.equal(await AuthSession.countDocuments(), 0);
 });
 
+test('signup without a role creates a patient who cannot choose admin at signin', async () => {
+  const result = await request('POST', '/api/auth/signup', null, {
+    name: 'Fictional New Patient', email: 'new-patient@example.test', password,
+  }, 201);
+  assert.equal(result.user.role, 'patient');
+  await request('POST', '/api/auth/signin', null, {
+    email: result.user.email, password, role: 'hospital_admin',
+  }, 401);
+  assert.equal(await AuthSession.countDocuments(), 0);
+  const login = await request('POST', '/api/auth/signin', null, {
+    email: result.user.email, password, role: 'patient',
+  }, 200);
+  await request('GET', '/api/auth/admin', login.token, undefined, 403);
+  assert.equal((await User.findById(result.user.id)).role, 'patient');
+});
+
+test('signin accepts each assigned role and rejects mismatches before creating a session', async () => {
+  for (const role of User.schema.path('role').enumValues) {
+    const wrongRole = role === 'patient' ? 'hospital_admin' : 'patient';
+    const body = { email: users[role].email, password, role: wrongRole };
+    const beforeCount = await AuthSession.countDocuments();
+    const mismatch = await request('POST', '/api/auth/signin', null, body, 401);
+    assert.deepEqual(mismatch, { message: 'Invalid email or password' });
+    assert.equal(mismatch.token, undefined);
+    assert.equal(await AuthSession.countDocuments(), beforeCount);
+    body.role = role;
+    const login = await request('POST', '/api/auth/signin', null, body, 200);
+    assert.equal(login.user.role, role);
+    assert.equal((await User.findById(users[role].id)).role, role);
+  }
+});
+
+test('signin rejects invalid role values without creating a session', async () => {
+  for (const role of ['', 'admin', null, ['patient'], { $ne: 'patient' }]) {
+    await request('POST', '/api/auth/signin', null, { email: users.patient.email, password, role }, 400);
+  }
+  assert.equal(await AuthSession.countDocuments(), 0);
+});
+
 test('invalid signin input creates no sessions', async () => {
   for (const body of [undefined, {}, { email: null, password }, { email: 'not-email', password }, { email: users.patient.email, password: '' }, { email: users.patient.email, password: {} }, { email: users.patient.email, password: 'x'.repeat(73) }]) {
     await request('POST', '/api/auth/signin', null, body, 400);

@@ -15,7 +15,6 @@ const signupSchema = z.object({
     value => new TextEncoder().encode(value).length <= 72,
     'Password must be at most 72 UTF-8 bytes.',
   ),
-  role: z.enum(['patient', 'hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist']),
 });
 
 export default function SignupPage() {
@@ -23,7 +22,7 @@ export default function SignupPage() {
   const [isCreated, setIsCreated] = useState(false);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(signupSchema),
-    defaultValues: { name: '', email: '', password: '', role: 'patient' },
+    defaultValues: { name: '', email: '', password: '' },
   });
 
   if (user) {
@@ -32,6 +31,7 @@ export default function SignupPage() {
 
   async function onSubmit(values) {
     try {
+      // رول نه لېږو؛ backend نوی حساب Patient ثبتوي.
       await api.post('/auth/signup', values);
       setIsCreated(true);
     } catch (error) {
@@ -50,7 +50,7 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthCard title="Create an account" description="Enter your details to register your account.">
+    <AuthCard title="Create an account" description="Enter your details to register a patient account.">
       {isCreated ? (
         <div className="mt-6">
           <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Your account was created successfully. You can now sign in.</p>
@@ -74,18 +74,6 @@ export default function SignupPage() {
               <input id="password" type="password" autoComplete="new-password" className="form-input" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-help password-error' : 'password-help'} {...register('password')} />
               <p id="password-help" className="mt-1 text-xs text-slate-500">At least 12 characters; at most 72 UTF-8 bytes.</p>
               {errors.password && <p id="password-error" role="alert" className="field-error">{errors.password.message}</p>}
-            </div>
-            <div>
-              <label htmlFor="role" className="form-label">Account role</label>
-              <select id="role" className="form-input" aria-invalid={Boolean(errors.role)} aria-describedby={errors.role ? 'role-error' : undefined} {...register('role')}>
-                <option value="patient">Patient</option>
-                <option value="hospital_admin">Hospital administrator</option>
-                <option value="receptionist">Receptionist</option>
-                <option value="doctor">Doctor</option>
-                <option value="hospital_pharmacist">Hospital pharmacist</option>
-                <option value="external_pharmacist">External pharmacist</option>
-              </select>
-              {errors.role && <p id="role-error" role="alert" className="field-error">{errors.role.message}</p>}
             </div>
             {errors.root && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errors.root.message}</p>}
             <button type="submit" disabled={isSubmitting} className="button-primary w-full">{isSubmitting ? 'Creating account…' : 'Create account'}</button>

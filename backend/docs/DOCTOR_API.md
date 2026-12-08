@@ -7,6 +7,11 @@ login پر ځای جلا حساب نه دی. ټول endpointونه Bearer token 
 `controller/doctorController.js` او `routes/doctorRoutes.js`.
 Server یې په `/api/doctors` کې نښلوي.
 
+د ۲۰۲۶-۱۲-۰۸ Frontend برخه: Doctors لېست/search/pagination، admin active filter،
+پروفایل کتنه، admin account/profile creation او مجاز سمون شته. اوونیز وختونه
+فعلاً یوازې ښودل کېږي؛ د وختونو د سمون UI راتلونکی ګام دی. بشپړ لاسي جریان او
+محدودیتونه په [frontend README](../../frontend/README.md) کې دي.
+
 ## د کوډ د لوستلو ساده لار
 
 لومړی `models/Doctor.js` وګورئ: هلته لیکل شوي چې د ډاکټر کوم معلومات

@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { LayoutDashboard, UserRound, UsersRound } from 'lucide-react';
+import { LayoutDashboard, Stethoscope, UserRound, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -29,7 +29,10 @@ export default function AppLayout() {
           <nav aria-label={t("Main navigation")} className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link"><LayoutDashboard size={19} aria-hidden="true" />{t("Dashboard")}</NavLink>
             {['hospital_admin', 'receptionist', 'doctor'].includes(user.role) && (
-              <NavLink to="/patients" onClick={closeMobileNavigation} className="sidebar-link"><UsersRound size={19} aria-hidden="true" />{t("Patients")}</NavLink>
+              <>
+                <NavLink to="/patients" onClick={closeMobileNavigation} className="sidebar-link"><UsersRound size={19} aria-hidden="true" />{t("Patients")}</NavLink>
+                <NavLink to="/doctors" onClick={closeMobileNavigation} className="sidebar-link"><Stethoscope size={19} aria-hidden="true" />{t('Doctors')}</NavLink>
+              </>
             )}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />{t("My account")}</NavLink>
           </nav>

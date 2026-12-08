@@ -11,6 +11,7 @@
     "test:dashboard": "playwright test dashboard.spec.js",
     "test:patients": "playwright test patients.spec.js",
     "test:appearance": "playwright test appearance.spec.js",
+    "test:doctors": "playwright test doctors.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

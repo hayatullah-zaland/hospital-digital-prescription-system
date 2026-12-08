@@ -180,11 +180,61 @@ Navbar/Login او دري mobile Signup/ناروغ فورم screenshots وکتل 
 Backend code نه دی بدل شوی؛ د backend suites بیا چلولو یا د اصلي DB د بدلولو
 اړتیا نه وه. ازموینې د اصلي MongoDB سره د بشپړ end-to-end جریان بدیل نه دي.
 
+## پنځمه برخه: د ډاکټرانو حسابونه او پروفایلونه — ۲۰۲۶-۱۲-۰۸
+
+Doctors د Admin، Receptionist او Doctor په Sidebar کې ښکاري. د نوم، تخصص
+یا څانګې له مخې Search او لس-لس ریکارډونو pagination شته. Admin د فعال/غیرفعال
+پروفایلونو filter لري؛ نور مجاز کارکوونکي یوازې د backend فعاله directory ویني.
+له حذف شوي User سره پاتې پروفایل ته Account unavailable ښودل کېږي او ناسم لینک نه جوړېږي.
+
+د Admin لاسي جریان:
+
+۱. په Admin حساب Login او Doctors → Add doctor profile خلاص کړئ.
+۲. که Doctor login نه لرئ، Create doctor account کې نوم، email او password ولیکئ.
+   دا د موجود `POST /api/auth/users` له لارې ثابت `doctor` رول جوړوي؛ د Admin
+   اوسنی login نه بدلوي او password په browser storage یا navigation state کې نه ساتي.
+۳. نوی حساب په خپله ټاکل کېږي. تخصص، څانګه او د ثبت شمېره ولیکئ او Save profile وکړئ.
+   که حساب له مخکې موجود وي، په Doctor login account کې یې وټاکئ. حسابونه په
+   ۵۰-۵۰ پاڼو راځي؛ Next accounts د نورو حسابونو پاڼه راوړي، یوازې doctor انتخابونه ښکاري.
+۴. View کې معلومات وګورئ؛ Edit doctor profile د Admin لپاره څانګه، تخصص، د ثبت
+   شمېره او فعال حالت سموي. د حالت بدلون تایید غواړي او پخواني ریکارډونه ساتي.
+
+Receptionist پروفایل ګوري، خو حساب یا پروفایل نه شي جوړولای/سمولای. Doctor د
+My doctor profile له لارې خپل پروفایل، حتی غیرفعال، ګوري او یوازې خپل تخصص سموي.
+د بل Doctor سمون او د admin fields بدلون نه شي کولای. Patient او دواړه pharmacist
+رولونه د دې staff پاڼو اجازه نه لري. Backend اصلي اجازه او حساس fields محدودوي؛
+frontend د response نه ورکړل شوي registrationNumber معلومات نه ښيي.
+
+د API URL د تړلي `User._id` پر بنسټ دی، د Doctor پروفایل `_id` نه کاروي.
+د ثبت/سمون لپاره React Hook Form او Zod کارېږي؛ د Signup او admin account creation
+د نوم/email/password فورم یو ګډ `AccountForm` دی. د doctor profile login له account
+جوړولو جلا ګام دی: که پروفایل ثبت نه شي، login حساب پاتې کېږي؛ هماغه حساب وټاکئ
+او د پروفایل معلومات سم کړئ، حساب بیا مه جوړوئ. د شبکې له نامعلوم ځواب وروسته
+تر تکرار مخکې لېست وګورئ. Duplicate/conflict خطا لیکل شوي معلومات نه پاکوي.
+
+موجود weekly availability په کابل وخت ښودل کېږي. د اوونیزو وختونو سمون، د
+ملاقات slots/booking UI او بشپړ User management راتلونکې جلا برخې دي. د profile
+غیرفعالول د login حساب بندول نه دي. Backend یوازې د غوښتنې پر مهال د هممهاله save
+شخړې نیسي؛ د مخکې پرانیستي فورم د ټولو پخوانیو بدلونونو د version ساتنې ضمانت نشته.
+پروفایل سمون availability ته لاس نه وروړي. پروفایل حذفول نه دي ورزیات شوي.
+
+نوي source فولډرونه، dependencies، backend endpoints یا database schemas نشته.
+نوي متنونه English، پښتو او دري لري؛ Light/Dark، د پښتو Bahij Zar او ثابت LTR
+ترتیب ساتل شوي دي. نوې پاڼې او Dashboard/My account د اړتیا پر وخت lazy-load کېږي.
+
+`npm run test:doctors` یوازې د ډاکټرانو لس browser cases چلوي. خیالي API responses
+کاروي؛ له اصلي database سره حساب نه جوړوي او د اصلي DB د بشپړ end-to-end ازموینې بدیل نه دي.
+
+پایله: Build بریالی شو او د دې بدلون اړوندې ټولې ۲۳ browser ازموینې په یوه run کې
+بریالۍ شوې: ۱۰ د ډاکټرانو، ۸ auth/Signup او ۵ appearance. د directory د English
+desktop، پښتو Dark او دري mobile screenshots بڼه وکتل شوه. د ژباړې نوې کلیدونه
+په دواړو ژبو کې تایید شول. نور backend او د نامتاثرو frontend برخو suites بیا نه دي چلول شوي.
+
 ## فایلونه
 
 - `index.html`: د browser لومړنی HTML او root.
 - `main.jsx`: React پیلوي او CSS رااخلي.
-- `App.jsx`: د Login، Signup، Dashboard، حساب او ناروغانو routes.
+- `App.jsx`: د Login، Signup، Dashboard، حساب، ناروغانو او ډاکټرانو routes.
 - `http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
 - `components/Brand.jsx`: د پروژې نوم او نښه.
 - `components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
@@ -193,6 +243,9 @@ Backend code نه دی بدل شوی؛ د backend suites بیا چلولو یا 
 - `components/StatCard.jsx`: د Dashboard د یوه count کارت.
 - `components/ProtectedRoute.jsx`: مېلمه Login ته لېږي او د پاڼې allowed roles چک کوي.
 - `components/PatientForm.jsx`: د ناروغ د ثبت او سمون ګډ فورم او validation.
+- `components/AccountForm.jsx`: د Signup او Doctor account د ثبت ګډ فورم.
+- `components/DoctorAccountPicker.jsx`: د admin له موجود account لېست څخه د Doctor ټاکنه.
+- `components/DoctorForm.jsx`: د پروفایل ثبت/سمون او د رول مطابق fields.
 - `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
 - `contexts/PreferencesContext.jsx`: ګډه بڼه، ژبه، ژباړه او د انتخابونو ساتل.
 - `translations.js`: د اوسني UI پښتو او دري ژباړې؛ English اصلي متن دی.
@@ -204,6 +257,9 @@ Backend code نه دی بدل شوی؛ د backend suites بیا چلولو یا 
 - `pages/PatientsPage.jsx`: لټون، pagination او د ناروغانو لېست.
 - `pages/PatientDetailsPage.jsx`: د یوه ناروغ معلومات.
 - `pages/PatientFormPage.jsx`: د ثبت/سمون پاڼه او د API لیکل.
+- `pages/DoctorsPage.jsx`: د ډاکټرانو directory، Search، filter او pagination.
+- `pages/DoctorProfilePage.jsx`: د پروفایل کتنه، ثبت، سمون او د اوونیزو وختونو ښودل.
+- `pages/DoctorAccountPage.jsx`: د Admin له خوا Doctor login حساب جوړول.
 - `roles.js`: د roleونو ګډ ښودنیز نومونه.
 - `index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
 - `vite.config.js`: د React او Tailwind Vite plugins.

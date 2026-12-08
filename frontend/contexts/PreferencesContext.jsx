@@ -20,7 +20,8 @@ function readPreferences() {
 function applyPreferences(theme, language) {
   document.documentElement.dataset.theme = theme;
   document.documentElement.lang = language;
-  document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl';
+  // ژبه یوازې متن بدلوي؛ د Navbar، کارتونو او جدولونو ځای ثابت ساتو.
+  document.documentElement.dir = 'ltr';
 }
 
 // تر لومړي render مخکې سمه بڼه لګوو، څو روښانه رپ نه ښکاري.

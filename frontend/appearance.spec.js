@@ -33,7 +33,7 @@ test('language and theme persist across refresh and translate validation without
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   await page.locator('#ui-language').selectOption('ps');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ps');
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('heading', { name: 'بېرته ښه راغلاست' })).toBeVisible();
   await expect(page.getByLabel('برېښنالیک', { exact: true })).toHaveValue('person@example.test');
@@ -47,7 +47,7 @@ test('language and theme persist across refresh and translate validation without
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey)).toEqual({ theme: 'dark', language: 'fa' });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'خوش آمدید' })).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'تغییر به حالت روشن' }).click();
   await page.locator('#ui-language').selectOption('en');
@@ -69,26 +69,53 @@ test('all three languages fit compact login and signup forms on small screens', 
   await expect(page.getByText('حداقل ۱۲ نویسه استفاده کنید.')).toBeVisible();
 });
 
-test('navbar switches all current staff pages to RTL dark mode and keeps requests authenticated', async ({ page }, testInfo) => {
+test('language preserves navbar, sidebar, card and table positions with the Pashto web font', async ({ page }, testInfo) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   const originalSidebar = await page.locator('#app-sidebar').boundingBox();
+  const toggle = page.locator('button[aria-controls="app-sidebar"]');
+  const originalToggle = await toggle.boundingBox();
+  const originalLanguage = await page.locator('#ui-language').boundingBox();
+  const originalHeading = await page.locator('#dashboard-title').boundingBox();
+  const originalCard = await page.locator('dl > div').first().boundingBox();
+  const originalNavigation = await page.locator('#app-sidebar nav a').first().boundingBox();
   for (const language of ['en', 'ps', 'fa']) {
     await page.locator('#ui-language').selectOption(language);
-    const direction = language === 'en' ? 'ltr' : 'rtl';
-    await expect(page.locator('#app-sidebar')).toHaveCSS('direction', direction);
-    await expect(page.locator('#main-content')).toHaveCSS('direction', direction);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('#app-sidebar')).toHaveCSS('direction', 'ltr');
+    await expect(page.locator('#main-content')).toHaveCSS('direction', 'ltr');
+    await page.evaluate(() => document.fonts.ready);
     const sidebar = await page.locator('#app-sidebar').boundingBox();
     const main = await page.locator('#main-content').boundingBox();
     expect(sidebar.x).toBe(originalSidebar.x);
     expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(main.x);
-    const toggle = page.locator('button[aria-controls="app-sidebar"]');
+    expect((await toggle.boundingBox()).x).toBe(originalToggle.x);
+    expect((await page.locator('#ui-language').boundingBox()).x).toBe(originalLanguage.x);
+    expect((await page.locator('#dashboard-title').boundingBox()).x).toBe(originalHeading.x);
+    expect((await page.locator('dl > div').first().boundingBox()).x).toBe(originalCard.x);
+    expect((await page.locator('#app-sidebar nav a').first().boundingBox()).y).toBe(originalNavigation.y);
     await toggle.click();
     await expect(page.locator('#app-sidebar')).toBeHidden();
     await toggle.click();
     await expect(page.locator('#app-sidebar')).toBeVisible();
   }
   await page.locator('#ui-language').selectOption('ps');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('body')).toHaveCSS('font-family', /Bahij Zar/);
+  const fontCheck = await page.evaluate(() => ({
+    regular: document.fonts.check('400 16px "Bahij Zar"', 'پښتو'),
+    bold: document.fonts.check('700 16px "Bahij Zar"', 'پښتو'),
+    assets: performance.getEntriesByType('resource').filter(entry => entry.name.includes('BahijZar-')).length,
+  }));
+  expect(fontCheck).toEqual({ regular: true, bold: true, assets: 2 });
+  const client = await page.context().newCDPSession(page);
+  await client.send('DOM.enable');
+  await client.send('CSS.enable');
+  const document = await client.send('DOM.getDocument');
+  const node = await client.send('DOM.querySelector', { nodeId: document.root.nodeId, selector: '#dashboard-title' });
+  const rendered = await client.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
+  expect(rendered.fonts.some(font => font.familyName === 'Bahij Zar' && font.isCustomFont && font.glyphCount > 0)).toBe(true);
+  await client.detach();
   await expect(page.getByRole('heading', { name: 'عمومي کتنه', exact: true })).toBeVisible();
   await expect(page.getByText('نالوستي خبرتیاوې', { exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'اصلي مېنو' })).toBeVisible();
@@ -97,6 +124,10 @@ test('navbar switches all current staff pages to RTL dark mode and keeps request
   await expect(page.getByRole('table')).toContainText(patient.name);
   await expect(page.getByRole('columnheader', { name: 'د زېږېدو نېټه' })).toBeVisible();
   await expect(page.getByRole('table')).toContainText(patient.phone);
+  const firstColumn = await page.getByRole('columnheader', { name: 'ناروغ', exact: true }).boundingBox();
+  await page.locator('#ui-language').selectOption('fa');
+  expect((await page.getByRole('columnheader', { name: 'مریض', exact: true }).boundingBox()).x).toBe(firstColumn.x);
+  await page.locator('#ui-language').selectOption('ps');
   await page.getByRole('link', { name: 'ناروغ ثبت کړئ', exact: true }).click();
   await page.getByLabel('بشپړ نوم').fill('Fictional Patient');
   await page.getByRole('button', { name: 'ناروغ خوندي کړه' }).click();

@@ -143,13 +143,17 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
   error/success پیغامونه ګډ رنګیز متغیرونه کاروي. لومړی انتخاب د سیستم له بڼې اخیستل کېږي.
 - English، پښتو او دری شته. Login، Signup، Sidebar، Dashboard، My account او
   د ناروغانو پاڼې، validation، loading او error پیغامونه ژباړل شوي دي.
-- پښتو/دري متن `dir="rtl"` او English متن `dir="ltr"` کاروي؛ جدولونه او
-  د متن واټنونه د ژبې له مخې برابرېږي. د ۲۰۲۶-۱۲-۰۸ غوښتنې له مخې Sidebar
-  په ټولو ژبو کې چپ لوري ته ثابت دی؛ په موبایل کې د خلاصېدو/بندېدو پخوانی چلند لري.
-  ټیلیفون، email، password او نېټې LTR پاتې کېږي.
+- د ۲۰۲۶-۱۲-۰۸ وروستۍ غوښتنه: د ټولو ژبو لپاره د پاڼې ترتیب `dir="ltr"`
+  ثابت دی. د ژبې انتخاب یوازې متن بدلوي؛ Navbar، Sidebar، د محتوا برخې، کارتونه،
+  تڼۍ او د جدول ستونونه نه اړوي. Sidebar تل چپ لوري ته دی او د موبایل مېنو خپل پخوانی چلند لري.
+- د پښتو متن د Bahij Zar اصلي Regular/Bold WOFF2 فونټونه کاروي. فایلونه د frontend
+  په root کې دي او له خپل server څخه پورته کېږي؛ په وسیله کې د فونټ نصب ته اړتیا نشته.
+  English او دري خپل پخوانی فونټ ساتي. د فونټ سرچینه په `FONT_NOTES.txt` کې ده.
 
-  د Sidebar د ثابت چپ ځای د بدلون Build او پنځه focused appearance tests بریالي
-  شول؛ د English/پښتو/دري ځای، د متن لوری او د Sidebar بندېدل/خلاصېدل تایید شول.
+  د دې وروستي بدلون Build او پنځه focused appearance ازموینې بریالۍ شوې.
+  ازموینې د Navbar، Sidebar، لومړي کارت او د جدول د لومړي ستون ثابت ځای تاییدوي؛
+  browser د Bahij Zar دواړه فایلونه پورته کړل او د پښتو سرلیک glyphs یې په همدې
+  اصلي web font رسم کړل. Desktop/mobile انځورونه هم وکتل شول. Backend نه دی بدل شوی.
 - په `localStorage` کې یوازې `hospital-rx-preferences` د theme/language انتخابونه
   ساتي. Refresh او Logout یې نه پاکوي؛ token او د ناروغ معلومات نه ذخیره کېږي.
   که browser ذخیره بنده کړي، انتخابونه تر refresh پورې په حافظه کې کار کوي.
@@ -167,7 +171,7 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
 لاړ شئ، بیا Refresh وکړئ. انتخابونه باید پاتې وي؛ د موجود auth چلند له مخې
 Refresh بیا Login غواړي. همدا کنټرولونه د Login او Signup پر پاڼو هم شته.
 
-`npm run test:appearance` د بڼې، ژبې، RTL، موبایل، ذخیرې او refresh پنځه focused
+`npm run test:appearance` د بڼې، ژبې، ثابت ترتیب، فونټ، موبایل، ذخیرې او refresh پنځه focused
 browser tests چلوي. دا خیالي API ځوابونه کاروي او د کاروونکي database نه بدلوي.
 
 د دې پړاو پایله: `npm run build` او ټولې ۳۲ browser ازموینې په یوه run کې

@@ -1,5 +1,24 @@
 @import "tailwindcss";
 
+/* اصلي Bahij Zar فایلونه له همدې پروژې راځي؛ بهرني font server ته اړتیا نشته. */
+@font-face {
+  font-family: 'Bahij Zar';
+  src: url('./BahijZar-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'Bahij Zar';
+  src: url('./BahijZar-Bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 /* د پروژې ګډ رنګونه؛ bg-primary او text-secondary کې کارېږي. */
 @theme {
   --color-primary: #4f46e5;
@@ -84,9 +103,14 @@ input[type="email"], input[type="password"], input[type="tel"], input[type="date
   text-align: left;
 }
 
-/* پښتو او دري ته منطقي start/end واټنونه او سم لوری ورکوو. */
-html[dir="rtl"] .tracking-widest,
-html[dir="rtl"] .tracking-wider {
+/* پښتو ته Bahij Zar ورکوو؛ د پاڼې ترتیب له ژبې سره نه بدلېږي. */
+html[lang="ps"] body,
+[lang="ps"] {
+  font-family: 'Bahij Zar', 'Segoe UI', Tahoma, system-ui, sans-serif;
+}
+
+html:not([lang="en"]) .tracking-widest,
+html:not([lang="en"]) .tracking-wider {
   letter-spacing: normal;
 }
 

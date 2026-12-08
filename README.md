@@ -23,7 +23,7 @@ npm run dev
 [د frontend ساده لارښود](frontend/README.md)، build: `npm run build`.
 کوچني Login/Signup فورمونه، د role له مخې Dashboard، ګډ Header، راټولېدونکی
 Sidebar، My account او د ناروغانو ثبت، لټون، کتنه او سمون شته. د معلوماتو لپاره backend هم چالان کړئ.
-Navbar، د Light/Dark بڼې ساتل او English، پښتو، دري ژبې له RTL ملاتړ سره هم شته.
+Navbar، د Light/Dark بڼې ساتل او English، پښتو، دري ژبې شته؛ د ژبې په بدلېدو ترتیب ثابت پاتې کېږي.
 
 ## Backend
 

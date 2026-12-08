@@ -34,12 +34,14 @@ On 2026-12-07 the user requested polished, modern interfaces for every new part,
 while keeping the code understandable. Reuse the shared theme color variables
 and `usePreferences()` translation function for all future frontend UI, including
 validation and feedback. Support English, Pashto and Dari, persistent light/dark
-preferences, and RTL layouts for Pashto/Dari. Use logical start/end spacing and
+preferences, and correct Pashto/Dari text rendering. Use logical start/end spacing and
 keep user-entered names, medical content and API field values unchanged.
 
-On 2026-12-08 the user requested that the sidebar always stay on the left,
-including in Pashto and Dari. Keep the sidebar/content layout order fixed;
-only their text direction follows the language. Preserve mobile collapse behavior.
+On 2026-12-08 the user requested that language changes never mirror or reorder
+the navbar, sidebar, content, cards, controls or table columns. Keep the entire
+interface layout LTR in all three languages; translate text without changing
+element placement. Use the bundled Bahij Zar Regular/Bold fonts for Pashto.
+Preserve mobile collapse behavior and do not introduce automatic RTL layouts.
 
 Do not create further folders. Use the existing project directories for new files,
 including `backend/models`, `backend/controller`, `backend/routes`,

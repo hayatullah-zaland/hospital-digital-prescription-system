@@ -37,11 +37,11 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
         </div>
         <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
           <AppearanceControls />
-          <Link to="/account" className="hidden items-center gap-3 rounded-xl border-s border-line ps-4 lg:flex">
+          <Link to="/account" className="hidden w-52 shrink-0 items-center gap-3 rounded-xl border-s border-line ps-4 lg:flex">
             <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft font-bold text-accent">{user.name.slice(0, 1).toUpperCase()}</span>
-            <span className="max-w-40"><bdi className="block truncate text-sm font-semibold">{user.name}</bdi><span className="block text-xs text-muted">{t(roleNames[user.role])}</span></span>
+            <span className="min-w-0 flex-1"><bdi className="block truncate text-sm font-semibold">{user.name}</bdi><span className="block truncate text-xs text-muted">{t(roleNames[user.role])}</span></span>
           </Link>
-          <button type="button" className="button-secondary shrink-0" aria-label={t(isLoggingOut ? 'Signing out…' : 'Sign out')} onClick={handleLogout} disabled={isLoggingOut}>
+          <button type="button" className="button-secondary w-12 shrink-0 px-2 min-[360px]:w-28" aria-label={t(isLoggingOut ? 'Signing out…' : 'Sign out')} onClick={handleLogout} disabled={isLoggingOut}>
             <LogOut size={17} aria-hidden="true" />
             <span className="hidden min-[360px]:inline">{t(isLoggingOut ? 'Signing out…' : 'Sign out')}</span>
           </button>

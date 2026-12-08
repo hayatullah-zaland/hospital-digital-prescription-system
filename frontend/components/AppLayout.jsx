@@ -7,7 +7,8 @@ import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
 
 export default function AppLayout() {
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
+  const textDirection = language === 'en' ? 'ltr' : 'rtl';
   const { user } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
 
@@ -22,8 +23,9 @@ export default function AppLayout() {
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:block focus:bg-surface focus:p-3">{t("Skip to content")}</a>
       <Header isSidebarOpen={isSidebarOpen} onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-      <div className="flex flex-1 flex-col md:flex-row">
-        <aside id="app-sidebar" hidden={!isSidebarOpen} className="shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-e md:border-b-0">
+      {/* د Sidebar ځای چپ ساتو؛ د هرې برخې متن خپل ژبنی لوری لري. */}
+      <div dir="ltr" className="flex flex-1 flex-col md:flex-row">
+        <aside id="app-sidebar" dir={textDirection} hidden={!isSidebarOpen} className="shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-r md:border-b-0">
           <p className="mb-5 text-xs font-semibold uppercase tracking-wider text-muted">{t('{role} workspace', { role: t(roleNames[user.role]) })}</p>
           <nav aria-label={t("Main navigation")} className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link"><LayoutDashboard size={19} aria-hidden="true" />{t("Dashboard")}</NavLink>
@@ -34,7 +36,7 @@ export default function AppLayout() {
           </nav>
           <p className="mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">{t("University project")}<br />{t("Academic demonstration")}</p>
         </aside>
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-5 outline-none sm:p-8">
+        <main id="main-content" dir={textDirection} tabIndex={-1} className="min-w-0 flex-1 p-5 outline-none sm:p-8">
           <div className="mx-auto max-w-6xl"><Suspense fallback={<p role="status" className="text-soft">{t('Loading page…')}</p>}><Outlet /></Suspense></div>
         </main>
       </div>

@@ -37,6 +37,10 @@ validation and feedback. Support English, Pashto and Dari, persistent light/dark
 preferences, and RTL layouts for Pashto/Dari. Use logical start/end spacing and
 keep user-entered names, medical content and API field values unchanged.
 
+On 2026-12-08 the user requested that the sidebar always stay on the left,
+including in Pashto and Dari. Keep the sidebar/content layout order fixed;
+only their text direction follows the language. Preserve mobile collapse behavior.
+
 Do not create further folders. Use the existing project directories for new files,
 including `backend/models`, `backend/controller`, `backend/routes`,
 `backend/middleware`, and `backend/docs`.

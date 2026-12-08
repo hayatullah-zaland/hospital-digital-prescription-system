@@ -72,13 +72,26 @@ test('all three languages fit compact login and signup forms on small screens', 
 test('navbar switches all current staff pages to RTL dark mode and keeps requests authenticated', async ({ page }, testInfo) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  const originalSidebar = await page.locator('#app-sidebar').boundingBox();
+  for (const language of ['en', 'ps', 'fa']) {
+    await page.locator('#ui-language').selectOption(language);
+    const direction = language === 'en' ? 'ltr' : 'rtl';
+    await expect(page.locator('#app-sidebar')).toHaveCSS('direction', direction);
+    await expect(page.locator('#main-content')).toHaveCSS('direction', direction);
+    const sidebar = await page.locator('#app-sidebar').boundingBox();
+    const main = await page.locator('#main-content').boundingBox();
+    expect(sidebar.x).toBe(originalSidebar.x);
+    expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(main.x);
+    const toggle = page.locator('button[aria-controls="app-sidebar"]');
+    await toggle.click();
+    await expect(page.locator('#app-sidebar')).toBeHidden();
+    await toggle.click();
+    await expect(page.locator('#app-sidebar')).toBeVisible();
+  }
   await page.locator('#ui-language').selectOption('ps');
   await expect(page.getByRole('heading', { name: 'عمومي کتنه', exact: true })).toBeVisible();
   await expect(page.getByText('نالوستي خبرتیاوې', { exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'اصلي مېنو' })).toBeVisible();
-  const sidebar = await page.locator('#app-sidebar').boundingBox();
-  const main = await page.locator('#main-content').boundingBox();
-  expect(sidebar.x).toBeGreaterThan(main.x);
   await page.screenshot({ path: testInfo.outputPath('navbar-pashto-dark-desktop.png'), fullPage: true });
   await page.getByRole('link', { name: 'ناروغان', exact: true }).click();
   await expect(page.getByRole('table')).toContainText(patient.name);

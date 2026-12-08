@@ -143,8 +143,13 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
   error/success پیغامونه ګډ رنګیز متغیرونه کاروي. لومړی انتخاب د سیستم له بڼې اخیستل کېږي.
 - English، پښتو او دری شته. Login، Signup، Sidebar، Dashboard، My account او
   د ناروغانو پاڼې، validation، loading او error پیغامونه ژباړل شوي دي.
-- پښتو/دري `dir="rtl"` او English `dir="ltr"` کاروي؛ sidebar، جدولونه او
-  واټنونه د لوري له مخې برابرېږي. ټیلیفون، email، password او نېټې LTR پاتې کېږي.
+- پښتو/دري متن `dir="rtl"` او English متن `dir="ltr"` کاروي؛ جدولونه او
+  د متن واټنونه د ژبې له مخې برابرېږي. د ۲۰۲۶-۱۲-۰۸ غوښتنې له مخې Sidebar
+  په ټولو ژبو کې چپ لوري ته ثابت دی؛ په موبایل کې د خلاصېدو/بندېدو پخوانی چلند لري.
+  ټیلیفون، email، password او نېټې LTR پاتې کېږي.
+
+  د Sidebar د ثابت چپ ځای د بدلون Build او پنځه focused appearance tests بریالي
+  شول؛ د English/پښتو/دري ځای، د متن لوری او د Sidebar بندېدل/خلاصېدل تایید شول.
 - په `localStorage` کې یوازې `hospital-rx-preferences` د theme/language انتخابونه
   ساتي. Refresh او Logout یې نه پاکوي؛ token او د ناروغ معلومات نه ذخیره کېږي.
   که browser ذخیره بنده کړي، انتخابونه تر refresh پورې په حافظه کې کار کوي.

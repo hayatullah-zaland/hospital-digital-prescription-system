@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Stethoscope } from 'lucide-react';
 import DoctorForm from '../components/DoctorForm.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import api from '../http.js';
+
+const DoctorAvailabilityForm = lazy(() => import('../components/DoctorAvailabilityForm.jsx'));
 
 export default function DoctorProfilePage({ mode = 'view' }) {
   const { doctorUserId } = useParams();
@@ -18,11 +20,15 @@ export default function DoctorProfilePage({ mode = 'view' }) {
   const [doctor, setDoctor] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [editingAvailability, setEditingAvailability] = useState(false);
+  const [availabilitySaved, setAvailabilitySaved] = useState(false);
 
   // د URL لپاره د Doctor پروفایل ID نه، د تړلي User ID کاروو.
   useEffect(() => {
     setDoctor(null);
     setError('');
+    setEditingAvailability(false);
+    setAvailabilitySaved(false);
     if (!doctorUserId || (isWriting && !canEdit)) return;
     const controller = new AbortController();
     async function loadDoctor() {
@@ -73,8 +79,30 @@ export default function DoctorProfilePage({ mode = 'view' }) {
           </dl>
           {isAdmin && <p className="mt-6 text-xs leading-6 text-muted">{t('Profile status controls clinical availability. Login account status is managed separately.')}</p>}
         </div>
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7"><h2 className="text-lg font-semibold">{t('Weekly availability')}</h2><p className="mt-2 text-sm text-muted">{t('Asia/Kabul · 24-hour times')}</p>
-          {doctor.availability.length === 0 ? <p className="mt-5 text-sm text-soft">{t('No weekly availability recorded.')}</p> : <ul className="mt-5 space-y-3">{doctor.availability.map((period, index) => <li key={index} className="flex flex-wrap justify-between gap-3 rounded-xl bg-canvas p-4 text-sm"><span className="font-medium">{t(period.day)}</span><bdi className="tabular-nums">{period.startTime} – {period.endTime}</bdi></li>)}</ul>}
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-5 sm:p-7"><div className="flex flex-wrap items-center justify-between gap-4"><h2 className="text-lg font-semibold">{t('Weekly availability')}</h2>{canEdit && !editingAvailability && <button type="button" className="button-secondary" onClick={() => { setAvailabilitySaved(false); setEditingAvailability(true); }}>{t('Edit weekly availability')}</button>}</div><p className="mt-2 text-sm text-muted">{t('Asia/Kabul · 24-hour times')}</p>
+          {availabilitySaved && <p role="status" className="mt-5 rounded-xl bg-success-soft p-4 text-sm text-success">{t('Weekly availability saved successfully.')}</p>}
+          {editingAvailability && canEdit && <Suspense fallback={<p role="status" className="mt-5 text-soft">{t('Loading page…')}</p>}>
+            <DoctorAvailabilityForm
+              doctorUserId={doctorUserId}
+              availability={doctor.availability}
+              onSaved={updated => {
+                setDoctor(updated);
+                setEditingAvailability(false);
+                setAvailabilitySaved(true);
+              }}
+              onCancel={() => {
+                setEditingAvailability(false);
+                setAttempt(attempt + 1);
+              }}
+            />
+          </Suspense>}
+          {!editingAvailability && doctor.availability.length === 0 && <p className="mt-5 text-sm text-soft">{t('No weekly availability recorded.')}</p>}
+          {!editingAvailability && doctor.availability.length > 0 && <ul className="mt-5 space-y-3">
+            {doctor.availability.map((period, index) => <li key={index} className="flex flex-wrap justify-between gap-3 rounded-xl bg-canvas p-4 text-sm">
+              <span className="font-medium">{t(period.day)}</span>
+              <bdi className="tabular-nums">{period.startTime} – {period.endTime}</bdi>
+            </li>)}
+          </ul>}
         </div>
       </>}
     </section>

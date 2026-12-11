@@ -9,7 +9,7 @@ Server یې په `/api/doctors` کې نښلوي.
 
 د ۲۰۲۶-۱۲-۰۸ Frontend برخه: Doctors لېست/search/pagination، admin active filter،
 پروفایل کتنه، admin account/profile creation او مجاز سمون شته. اوونیز وختونه
-فعلاً یوازې ښودل کېږي؛ د وختونو د سمون UI راتلونکی ګام دی. بشپړ لاسي جریان او
+د ۲۰۲۶-۱۲-۱۱ له برخې وروسته د اډمین او خپل ډاکټر لپاره سمېدلای هم شي. بشپړ لاسي جریان او
 محدودیتونه په [frontend README](../../frontend/README.md) کې دي.
 
 ## د کوډ د لوستلو ساده لار

@@ -221,8 +221,10 @@ test('receptionist reads limited active profiles and cannot enter staff write ro
   await expect(page.getByLabel('Profile status', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Add doctor profile' })).toHaveCount(0);
   await page.getByRole('link', { name: 'View Fictional Doctor' }).click();
+  await expect(page.getByRole('heading', { name: doctor.user.name })).toBeVisible();
   await expect(page.getByText('Registration number', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Edit doctor profile' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit weekly availability' })).toHaveCount(0);
   const previousRequests = requests;
   for (const path of ['/doctors/new', '/doctors/account/new', '/doctors/' + doctorId + '/edit']) {
     await navigate(page, path);
@@ -265,5 +267,115 @@ test('directory and missing profiles show retry states and an expired session re
   await expect(page.getByRole('button', { name: 'Save profile' })).toHaveCount(0);
   await page.route('**/api/doctors/' + doctorId, route => route.fulfill({ status: 401, json: {} }));
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('admin validates and saves adjacent periods without changing profile fields', async ({ page }, testInfo) => {
+  let saves = 0;
+  let finish;
+  await page.route('**/api/doctors/' + doctorId, route => route.fulfill({ json: { doctor } }));
+  await page.route('**/api/doctors/' + doctorId + '/availability', async route => {
+    saves++;
+    expect(route.request().method()).toBe('PATCH');
+    expect(route.request().postDataJSON()).toEqual({ availability: [doctor.availability[0], { day: 'saturday', startTime: '12:00', endTime: '14:00' }] });
+    await new Promise(resolve => { finish = resolve; });
+    await route.fulfill({ json: { doctor: { ...doctor, availability: route.request().postDataJSON().availability } } });
+  });
+  await login(page);
+  await navigate(page, '/doctors/' + doctorId);
+  await page.getByRole('button', { name: 'Edit weekly availability' }).click();
+  await page.getByRole('button', { name: 'Add time period' }).click();
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByText('Enter a valid 24-hour time.').first()).toBeVisible();
+  await page.getByLabel('Start time', { exact: true }).nth(1).fill('10:00');
+  await page.getByLabel('End time', { exact: true }).nth(1).fill('09:00');
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByText('End time must be after start time on the same day.')).toBeVisible();
+  await page.getByLabel('End time', { exact: true }).nth(1).fill('14:00');
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByText('Time periods on the same day must not overlap.')).toBeVisible();
+  expect(saves).toBe(0);
+  await page.getByLabel('Start time', { exact: true }).nth(1).fill('12:00');
+  await page.screenshot({ path: testInfo.outputPath('availability-desktop.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+  await expect.poll(() => Boolean(finish)).toBe(true);
+  finish();
+  await expect(page.getByText('Weekly availability saved successfully.')).toBeVisible();
+  await expect(page.getByText('12:00 – 14:00')).toBeVisible();
+  expect(saves).toBe(1);
+});
+
+test('own doctor retains edits after failure, confirms clearing and reloads on cancel', async ({ page }) => {
+  let stored = { ...doctor, isActive: false };
+  let writes = 0;
+  await page.route('**/api/doctors/' + doctorId, route => route.fulfill({ json: { doctor: stored } }));
+  await page.route('**/api/doctors/' + doctorId + '/availability', async route => {
+    writes++;
+    if (writes === 1) return route.fulfill({ status: 409, json: {} });
+    expect(route.request().postDataJSON()).toEqual({ availability: [] });
+    stored = { ...stored, availability: [] };
+    await route.fulfill({ json: { doctor: stored } });
+  });
+  await login(page, 'doctor');
+  await navigate(page, '/doctors/' + doctorId);
+  await page.getByRole('button', { name: 'Edit weekly availability' }).click();
+  await page.getByLabel('End time', { exact: true }).fill('13:00');
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByRole('alert')).toContainText('The profile changed during saving.');
+  await expect(page.getByLabel('End time', { exact: true })).toHaveValue('13:00');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit weekly availability' }).click();
+  await expect(page.getByLabel('End time', { exact: true })).toHaveValue('12:00');
+  await page.getByRole('button', { name: 'Remove period 1', exact: true }).click();
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  expect(writes).toBe(1);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByText('Weekly availability saved successfully.')).toBeVisible();
+  await expect(page.getByText('No weekly availability recorded.')).toBeVisible();
+  expect(writes).toBe(2);
+});
+
+test('availability editor keeps values and LTR placement across languages and mobile theme changes', async ({ page }, testInfo) => {
+  await page.route('**/api/doctors/' + doctorId, route => route.fulfill({ json: { doctor } }));
+  await login(page);
+  await navigate(page, '/doctors/' + doctorId);
+  await page.getByRole('button', { name: 'Edit weekly availability' }).click();
+  await page.getByLabel('Start time', { exact: true }).fill('09:15');
+  const positions = await page.locator('input[type=time]').evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().x));
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  for (const language of ['ps', 'fa']) {
+    await page.locator('#ui-language').selectOption(language);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    expect(await page.locator('input[type=time]').evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().x))).toEqual(positions);
+    await expect(page.locator('input[type=time]').first()).toHaveValue('09:15');
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('availability-dari-mobile-dark.png'), fullPage: true });
+  await page.locator('#ui-language').selectOption('ps');
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: testInfo.outputPath('availability-pashto-mobile-dark.png'), fullPage: true });
+});
+
+test('other doctors cannot edit availability and an expired save returns to login', async ({ page }) => {
+  let expire = false;
+  const otherId = '707f1f77bcf86cd799439033';
+  await page.route('**/api/doctors/' + otherId, route => route.fulfill({ json: { doctor: { ...doctor, user: { _id: otherId, name: 'Other Doctor' } } } }));
+  await page.route('**/api/doctors/' + doctorId, route => route.fulfill({ json: { doctor } }));
+  await page.route('**/api/doctors/' + doctorId + '/availability', route => route.fulfill({ status: expire ? 401 : 403, json: {} }));
+  await login(page, 'doctor');
+  await navigate(page, '/doctors/' + otherId);
+  await expect(page.getByRole('heading', { name: 'Other Doctor' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit weekly availability' })).toHaveCount(0);
+  await navigate(page, '/doctors/' + doctorId);
+  await page.getByRole('button', { name: 'Edit weekly availability' }).click();
+  await page.getByRole('button', { name: 'Save availability' }).click();
+  await expect(page.getByRole('alert')).toContainText('Your account cannot change this availability');
+  expire = true;
+  await page.getByRole('button', { name: 'Save availability' }).click();
   await expect(page).toHaveURL(/\/login$/);
 });

@@ -5,6 +5,70 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د ۲۰۲۶-۱۲-۱۱ برخه: د ملاقاتونو مدیریت
+
+دا برخه د موجود Appointment Backend د ټولو شپږو لارو لپاره مخونه لري:
+د خالي وختونو GET، د ملاقات POST، د لېست GET، د جزئیاتو GET، د حالت PATCH او د reschedule POST.
+نوي فولډرونه، کتابخانې یا Backend منطق نه دي زیات شوي.
+
+### لاسي ازموینه
+
+1. یو ثبت شوی Patient ریکارډ او د فعال Doctor پروفایل له اوونیزو کاري وختونو سره ولرئ.
+2. د اډمین یا Receptionist په حساب **Appointments → Book appointment** پرانیزئ.
+3. ناروغ او ډاکټر د نوم له لټون او پاڼو څخه وټاکئ. د Patient ریکارډ ID او
+   د Doctor د User حساب ID کارول کېږي؛ په لاس د ID لیکلو اړتیا نشته.
+4. نن یا راتلونکې مناسبه نېټه وټاکئ. له سرور څخه راغلی ۳۰ دقیقې خالي وخت
+   وټاکئ او **Book appointment** کېکاږئ. معلومات او تاریخچه به پرانیستل شي.
+5. په لېست کې نېټه/حالت فلټر کړئ. د **Filter by patient or doctor** له لارې
+   ناروغ او ډاکټر هم ټاکلای شئ. **Apply filters** یې عملي کوي؛ **Clear filters** یې پاکوي.
+   ډاکټر یوازې خپل ملاقاتونه ګوري او د بل ډاکټر فلټر نه لري.
+6. د Receptionist یا اډمین په حساب جزئیات خلاص کړئ او **New status → Checked in**
+   وټاکئ. **Update status** له تایید وروسته حالت بدلوي.
+7. د هماغه ټاکل شوي ډاکټر په حساب Login وکړئ. د ملاقات د وخت له رسېدو وروسته
+   **In progress** او د معاینې په پای کې **Completed** وټاکئ.
+8. د اډمین/Receptionist په حساب scheduled یا checked_in ملاقات **Cancelled** کولای شئ؛
+   ۳–۳۰۰ توري دلیل او تایید غواړي. **No show** یوازې د scheduled ملاقات د پای له وخت وروسته شته.
+9. یوازې scheduled ملاقات **Reschedule appointment** لري. ناروغ او ډاکټر هماغه وي؛
+   نوې نېټه، نوی خالي وخت او دلیل وټاکئ. تایید یې کړئ او دواړه وختونه په تاریخچه کې وګورئ.
+10. **Refresh details** وروستی حالت له سرور څخه اخلي. د بشپړ، لغوه یا نه حاضر شوي
+    ملاقات لپاره د بیا پرانیستلو یا حذف تڼۍ نشته.
+
+د خوندي کولو پر مهال د فورمې کنټرولونه بندېږي. د booking/reschedule په 409 کې
+خالي وختونه تازه کېږي او پخوانی ټاکل شوی وخت پاکېږي؛ ناروغ، ډاکټر او دلیل ساتل کېږي.
+د حالت د ټکر په 409 کې **Refresh details** وکاروئ. که network ناکام شي، د ثبت د
+بیا تکرارولو مخکې لېست وګورئ؛ اوسنی Backend د booking لپاره idempotency key نه مني.
+401 ناستې ختموي او Login ته ځي. لغوه کول او reschedule تاریخچه نه پاکوي.
+
+ټول وختونه د **Asia/Kabul** له مخې ښودل کېږي، حتی که کمپیوټر بله سیمه ولري.
+په DB کې UTC وختونه خپل ځای لري. پښتو، دري، انګلیسي، Light/Dark او موبایل شته؛
+ژبه د مخ ترتیب نه اړوي او طبي نومونه، دلیلونه او API ارزښتونه نه ژباړل کېږي.
+
+فایلونه: `appointments.js` د ګډو حالتونو او کابل وخت لپاره،
+`AppointmentPersonPicker` د ناروغ/ډاکټر لټون لپاره، `AppointmentBookingForm`
+د ثبت او reschedule لپاره، `AppointmentActions` د حالتونو لپاره او `AppointmentStatus`
+د حالت نښې لپاره کارېږي. درې پاڼې `AppointmentsPage`، `AppointmentBookingPage` او
+`AppointmentDetailsPage` دي. د Dashboard حالتونه هم هماغه ګډ نومونه کاروي.
+
+ازموینې: ۱۶ Appointment، ۱۰ Dashboard او ۵ Appearance browser tests، ټولې **۳۱ بریالۍ**.
+که Vite په 5173 کې له مخکې روان وي، د frontend له terminal څخه:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'http://localhost:5173'
+npm run test:appointments
+Remove-Item Env:PLAYWRIGHT_BASE_URL
+```
+
+ازموینې د خیالي API ځوابونو له لارې دي؛ د کاروونکي اصلي database ته معلومات نه لیکي.
+د کمپیوټر او پښتو/دري موبایل screenshots هم وکتل شول.
+Production build بریالی دی؛ د اصلي JavaScript chunk د شاوخوا 526 kB اندازې مشورتي
+warning لا شته. د Backend suite بیا نه ده چلول شوې؛ Backend منطق نه دی بدل شوی.
+
+دا د موجود staff Appointment API مخونه بشپړوي. د Patient Portal ملاقاتونه به
+د هماغه جلا portal API له مخې په خپل پړاو کې راشي. Patient self-booking او اتومات
+appointment notifications په موجود Backend کې لا نشته. عمومي audit او د زاړه
+client read-version بشپړ ساتنه هم د دې API اوسني محدودیتونه دي.
+راتلونکی Frontend module **Medical Records او د ناروغ طبي تاریخچه** دی.
+
 ## د ۲۰۲۶-۱۲-۱۱ برخه: د ډاکټر اوونیز کاري وختونه
 
 په Doctors کې پروفایل پرانیزئ او **Edit weekly availability** وټاکئ.

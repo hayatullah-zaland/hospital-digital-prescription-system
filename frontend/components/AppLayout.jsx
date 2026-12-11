@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { LayoutDashboard, Stethoscope, UserRound, UsersRound } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, Stethoscope, UserRound, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -32,6 +32,7 @@ export default function AppLayout() {
               <>
                 <NavLink to="/patients" onClick={closeMobileNavigation} className="sidebar-link"><UsersRound size={19} aria-hidden="true" />{t("Patients")}</NavLink>
                 <NavLink to="/doctors" onClick={closeMobileNavigation} className="sidebar-link"><Stethoscope size={19} aria-hidden="true" />{t('Doctors')}</NavLink>
+                <NavLink to="/appointments" onClick={closeMobileNavigation} className="sidebar-link"><CalendarDays size={19} aria-hidden="true" />{t('Appointments')}</NavLink>
               </>
             )}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />{t("My account")}</NavLink>

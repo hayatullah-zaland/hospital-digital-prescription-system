@@ -5,11 +5,7 @@ import api from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import StatCard from '../components/StatCard.jsx';
-
-const appointmentLabels = {
-  scheduled: 'Scheduled', checked_in: 'Checked in', in_progress: 'In progress',
-  completed: 'Completed', cancelled: 'Cancelled', no_show: 'No show',
-};
+import { appointmentLabels } from '../appointments.js';
 
 export default function DashboardPage() {
   const { t, locale } = usePreferences();

@@ -51,6 +51,7 @@ export default function PatientDetailsPage() {
           <div><dt className="text-sm text-muted">{t("Patient ID")}</dt><dd className="mt-2 break-all font-mono text-sm"><bdi>{patient._id}</bdi></dd></div>
           <div className="sm:col-span-2"><dt className="text-sm text-muted">{t("Address")}</dt><dd className="mt-2 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.address || t('Not provided')}</dd></div>
         </dl>
+        {user.role === 'doctor' && <Link to={'/medical-records?patientId=' + patient._id} className="button-secondary mt-6">{t('View your patient history')}</Link>}
       </div>}
     </section>
   );

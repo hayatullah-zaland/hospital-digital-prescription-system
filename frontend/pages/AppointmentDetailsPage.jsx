@@ -68,6 +68,10 @@ export default function AppointmentDetailsPage() {
           <div className="sm:col-span-2"><dt className="text-sm text-muted">{t('Appointment ID')}</dt><dd className="mt-2 break-all font-mono text-xs"><bdi>{appointment._id}</bdi></dd></div>
         </dl>
         <p className="mt-5 text-xs text-muted">{t('All dates and times use Asia/Kabul.')}</p>
+        {user.role === 'doctor' && appointment.doctor?._id === user.id && <div className="mt-5 flex flex-wrap gap-3">
+          <Link to={'/medical-records?appointmentId=' + appointment._id} className="button-secondary">{t('View visit notes')}</Link>
+          {['in_progress', 'completed'].includes(appointment.status) && new Date(appointment.startAt) <= new Date() && appointment.patient && <Link to={'/appointments/' + appointment._id + '/medical-record/new'} className="button-primary">{t('Create medical note')}</Link>}
+        </div>}
         {!rescheduling && <div className="mt-6 border-t border-line pt-1">
           <AppointmentActions key={appointment._id + appointment.status} appointment={appointment} onSaved={updated => saved(updated, 'Appointment status updated successfully.')} />
           {canBook && appointment.status === 'scheduled' && appointment.doctor && <button type="button" className="button-secondary mt-5" onClick={() => { setMessage(''); setRescheduling(true); }}>{t('Reschedule appointment')}</button>}

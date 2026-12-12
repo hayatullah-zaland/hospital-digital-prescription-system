@@ -5,6 +5,71 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د دواوو او اجزاوو فهرست — ۲۰۲۶-۱۲-۱۲
+
+په Sidebar کې **Medicine catalog** د Admin، Hospital pharmacist او Doctor
+لپاره شته. دننه **Medicines** او **Ingredients** جلا لېستونه لري. د دواوو
+source/notice او د simulated محدودیت نښې ښکاره دي؛ فهرست د حقیقي ناروغ
+د درملنې، د دوا خوندیتوب تایید یا stock موجودیت ضمانت نه دی.
+
+دا برخه ټولې اووه موجودې لارې کاروي: د Ingredient ثبت/list/detail او د
+Medicine ثبت/list/detail/PATCH. Admin او Hospital pharmacist لیکلای شي؛
+Doctor یوازې فعالې دواوې او ټول اجزا لولي. Receptionist، Patient او
+External pharmacist UI او API ته اجازه نه لري. Backend وروستۍ اجازه ټاکي.
+
+### لاسي ازموینه
+
+1. په Admin یا Hospital pharmacist حساب Login وکړئ؛ **Medicine catalog →
+   Ingredients → Register ingredient** وټاکئ. یو خیالي code/name ثبت کړئ.
+   Code له ۲ تر ۴۰ انګلیسي تورو، شمېرو، `-` او `_` دی، په توري یا شمېره
+   پیلېږي. Name له ۲ تر ۱۵۰ تورو دی. سرور code uppercase ساتي؛ duplicate 409 دی.
+2. د جزء جزئیات source، sourceVersion او notice ښيي. اجزا د PATCH/DELETE
+   API نه لري؛ نوم او code یې نه بدلېږي. د تېروتنې لپاره سم جزء په نوي code ثبت کړئ.
+3. **Medicines → Register medicine** خلاص کړئ. code/name، Strength او Form
+   ولیکئ. Strength له ۱ تر ۸۰ تورو ښودنیز متن دی؛ دوز یا واحدونه نه محاسبه کوي.
+4. په **Choose simulated ingredient** کې موجود جزء وټاکئ او **Add ingredient**
+   ووهئ. له ۱ تر ۱۰ بېلابېل اجزا اړین دي. هر انتخاب په جلا لېست کې پاتې
+   کېږي؛ بیا ټاکل یې duplicate نه زیاتوي. له ۱۰ پورته Add بندېږي؛ Remove یې لرې کوي.
+5. Notes اختیاري او Active medicine boolean دی. Save یوازې مجاز fields او
+   ingredient IDs لېږي؛ source، notice، actors او snapshots سرور ټاکي.
+6. جزئیات د اجزاوو مخونو ته لینک لري. **Edit medicine** د دوا نوم، قوت، بڼه،
+   اجزا، Notes او active حالت بدلوي؛ code ثابت پاتې کېږي. د حالت بدلون
+   confirmation غواړي. د حذف API نشته؛ غیرفعالول د record ړنګول نه دي.
+7. PATCH یوازې بدل شوي fields او د وروستي GET/PATCH numeric version لېږي.
+   تش Notes پاکېږي. بې بدلون سمون locally بندېږي. 409 لیکلي معلومات ساتي؛
+   **Reload catalog record** د ناخوندي بدلونونو له تایید وروسته تازه ریکارډ راوړي.
+8. نوم/code Search، Form، Active status او Filter by ingredient وازمویئ.
+   paging فلټرونه ساتي. د جزء له detail څخه **View medicines with this ingredient**
+   هماغه فلټر پرانیزي. Ingredient لېست یوازې search/page/limit لېږي.
+9. د Doctor حساب وکاروئ: ثبت/سمون تڼۍ نشته؛ inactive دوا detail په سرور کې
+   404 ده. `isActive=false` په UI کې د فعالو دواوو محدودیت ښيي. Reader ته
+   د ناروغ ملاقات پکار نه دی؛ فهرست د ناروغانو شخصي ریکارډونو اجازه نه زیاتوي.
+
+Loading، retry، empty، 400/403/404/409 او expired-session 401 feedback شته.
+د network د نامعلومې لیکنې له پایلې وروسته له بیا ثبتولو مخکې لېست وګورئ؛
+create API client idempotency key نه لري. API اوس یوازې وروستی updatedBy/time
+ساتي؛ د فهرست بشپړه immutable audit history یا ingredient correction flow نه لري.
+
+`CatalogForm` د ثبت/سمون ګډه فورمه ده، `MedicineIngredients` څو اجزا ساتي،
+او موجود `IngredientPicker` بیا کارول شوی. Picker اوس اختیاري دوهم argument
+کې ټاکل شوی record هم ورکوي؛ پخوانی allergy callback خپل ID هماغسې اخلي.
+نوي فولډرونه، کتابخانې او Backend منطق نه دي زیات شوي. درې ژبې، ثابت LTR،
+Bahij Zar، theme او mobile بڼه ساتل شوې؛ نومونه او API values نه ژباړل کېږي.
+
+راتلونکې برخه: د ملاقات لپاره structured prescription Draft جوړول او سمول،
+بیا simulated safety، signing او pharmacy جریانونه د خپلو موجودو APIs له مخې.
+
+### د Catalog ازموینې
+
+۳۱ جلا browser cases تایید شوې: ۱۵ Catalog او ۱۶ Allergies. لومړنۍ ۳۰ ټولې
+بریالۍ وې؛ د لسو اجزاوو نوی حد، د فلټر د ټاکلي ID ساتنه، وروستۍ ژباړې او
+د پخواني allergy mapping اړوند څلور focused cases هم بریالي شول.
+ازموینې فرضي API ځوابونه کاروي؛ د حقیقي Database سره end-to-end ازموینه نه ده.
+د English desktop او پښتو/دري dark mobile انځورونه وکتل شول. Production build
+بریالی دی؛ د ګډ لومړني JavaScript د شاوخوا 571 kB حجم خبرتیا لا شته.
+نوې Catalog پاڼې lazy loading لري. `npm run test:catalog` د دواړو Catalog
+test فایلونو ۱۵ cases چلوي؛ د خپل روان Vite لپاره `PLAYWRIGHT_BASE_URL` وکاروئ.
+
 ## د Login ساتل له Refresh وروسته — ۲۰۲۶-۱۲-۱۲
 
 د کاروونکي په غوښتنه AuthContext یوازې Login token په `localStorage` کې
@@ -76,7 +141,7 @@ English، پښتو او دري د فورمو، validation او feedback لپار
 راپورونه او د فورمې طبي معلومات نه ذخیره کېږي.
 د allergy-check preview او prescription safety مخونه د راتلونکو برخو کار دی؛
 دا د حساسیت د راپورونو مدیریت دی، د دوا خوندیتوب معتبره ارزونه نه ده.
-راتلونکې برخه: د دواوو او اجزاوو catalog مخونه، بیا د نسخې جوړول او safety جریان.
+د دواوو او اجزاوو catalog مخونه د همدې ورځې په بله برخه کې جوړ شول؛ پورته لارښود وګورئ.
 
 ### د حساسیتونو د برخې ازموینې
 

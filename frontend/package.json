@@ -15,6 +15,7 @@
     "test:appointments": "playwright test appointments.spec.js",
     "test:medical-records": "playwright test medical-records.spec.js",
     "test:allergies": "playwright test allergies.spec.js",
+    "test:catalog": "playwright test catalog.spec.js catalog-selection.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

@@ -1,6 +1,9 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Checking your session…': 'ستاسو د ننوتلو حالت کتل کېږي…',
+    'Unable to restore your session. Check your connection and try again.': 'ستاسو د ننوتلو حالت تایید نه شو. اړیکه وګورئ او بیا هڅه وکړئ.',
+    'Return to sign in': 'Login ته بېرته تلل',
     'Allergy': 'حساسیت',
     'Sensitivity': 'حساس غبرګون',
     'Patient reported': 'د ناروغ راپور',
@@ -481,6 +484,9 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Checking your session…': 'در حال بررسی نشست شما…',
+    'Unable to restore your session. Check your connection and try again.': 'نشست شما بازیابی نشد. اتصال را بررسی و دوباره کوشش کنید.',
+    'Return to sign in': 'بازگشت به ورود',
     'Allergy': 'حساسیت',
     'Sensitivity': 'واکنش حساسیتی',
     'Patient reported': 'گزارش مریض',

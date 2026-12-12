@@ -45,7 +45,7 @@ export function PreferencesProvider({ children }) {
     applyPreferences(theme, language);
     document.title = translations[language]?.['Hospital Digital Prescription System'] || 'Hospital Digital Prescription System';
     try {
-      // یوازې بڼه او ژبه ساتو؛ token او طبي معلومات نه ساتو.
+      // دلته یوازې بڼه او ژبه ساتو؛ د Login token په AuthContext کې ساتل کېږي.
       localStorage.setItem(storageKey, JSON.stringify({ theme, language }));
     } catch {
       // د ذخیرې ستونزه د سیستم کار نه بندوي.

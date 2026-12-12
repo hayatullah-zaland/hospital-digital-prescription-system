@@ -5,6 +5,27 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د Login ساتل له Refresh وروسته — ۲۰۲۶-۱۲-۱۲
+
+د کاروونکي په غوښتنه AuthContext یوازې Login token په `localStorage` کې
+ساتي. د اپ په بیا پرانیستلو کې `/api/auth/me` د token اعتبار، حساب او رول
+تاییدوي. تر ځواب مخکې د session د کتنې پیغام ښکاري او پخوانۍ پاڼه نه
+پرانیستل کېږي. په دې توګه د ناروغ/ملاقات مستقیم URL هم له Refresh وروسته پاتې کېږي.
+
+د لاسي ازموینې لپاره یو ځل Login وکړئ، یوې خوندي پاڼې ته لاړ شئ او Refresh
+وکړئ؛ حساب او URL باید پاتې وي. Sign out وکړئ او بیا Refresh کړئ؛ Login
+باید ښکاره شي او `hospital-rx-token` باید پاک وي. د ختم شوي/لغوه شوي token
+هر 401 یې پاکوي. د Backend موقتي ناکامي token نه پاکوي؛ Try again یا
+Return to sign in شته. د ذخیرې بندېدل اوسنی Login نه بندوي، خو persistence نه لري.
+د theme/language پخوانی key ساتل کېږي؛ password، user object او طبي معلومات
+نه ذخیره کېږي. د سرور د token یو ساعته expiry نه دی بدل شوی.
+
+ازموینه: د ګډ AuthContext د بدلون له امله بشپړ Frontend browser suite وچلېد؛
+ټولې ۹۶ ازموینې بریالۍ شوې. Refresh/401، Logout، د تایید تر ځواب انتظار،
+د سرور اصلي رول، network retry او blocked storage هم پکې دي. API ځوابونه
+فرضی دي؛ عادي Database نه دی بدل شوی. Production build بریالی دی؛ د ګډ
+لومړني bundle د شاوخوا 560 kB حجم پخوانۍ خبرتیا لا شته.
+
 ## د ۲۰۲۶-۱۲-۱۲ بله برخه: د ناروغ حساسیتونه
 
 دا برخه د PatientAllergy موجود POST، list GET، detail GET او PATCH کاروي؛
@@ -51,7 +72,8 @@ version ساتي، خو د create لپاره client idempotency key نه لري.
 
 English، پښتو او دري د فورمو، validation او feedback لپاره کارېږي؛ د ناروغ
 او catalog متن نه ژباړل کېږي. ثابت LTR ترتیب، Bahij Zar، light/dark او mobile
-ساتل شوي. Token، راپورونه او د فورمې طبي معلومات په localStorage کې نه ساتل کېږي.
+ساتل شوي. د تازه auth بدلون له مخې یوازې token په localStorage کې ساتل کېږي؛
+راپورونه او د فورمې طبي معلومات نه ذخیره کېږي.
 د allergy-check preview او prescription safety مخونه د راتلونکو برخو کار دی؛
 دا د حساسیت د راپورونو مدیریت دی، د دوا خوندیتوب معتبره ارزونه نه ده.
 راتلونکې برخه: د دواوو او اجزاوو catalog مخونه، بیا د نسخې جوړول او safety جریان.
@@ -270,9 +292,15 @@ Vite د `/api` غوښتنې `http://127.0.0.1:5000` ته لېږي؛ backend کې
   admin یې د موجود `POST /api/auth/users` له لارې په اړوند رول جوړولای شي.
   د Postman پخوانی signup قرارداد لا role مني؛ دا بدلون د عام API د staff ثبت تشه نه بندوي.
 
-Token یوازې په JavaScript حافظه کې دی؛ localStorage/sessionStorage ته نه ځي.
-له refresh یا د tab له بندېدو وروسته بیا Login پکار دی؛ پخوانی server session
-تر خپل expiry پورې پاتې کېدای شي. د Login token عمر په backend کې یو ساعت دی.
+د ۲۰۲۶-۱۲-۱۲ وروستۍ غوښتنې له مخې token په `hospital-rx-token` localStorage
+key کې ساتل کېږي. له Refresh یا browser بیا پرانیستلو وروسته `/auth/me`
+session تاییدوي؛ user او role له سرور اخلو، له ذخیره شوي User object څخه نه.
+تر تایید مخکې خوندي پاڼې نه ښکاره کېږي. د Login token عمر په backend کې یو
+ساعت دی؛ Refresh دا موده نه غځوي او refresh-token API نه دی زیات شوی.
+هر 401 او بریالی Logout token پاکوي؛ د network/5xx ناکامي token ساتي او Retry
+ښيي. که browser ذخیره بنده کړي، Login په حافظه کې کار کوي، خو Refresh یې نه ساتي.
+Password او طبي معلومات نه ذخیره کېږي. LocalStorage د JavaScript له لارې
+لوستل کېږي؛ د XSS پر وړاندې د HttpOnly cookie ساتنه نه لري.
 که Logout ناکام شي، خطا ښودل کېږي او بیا هڅه کولای شئ؛ بریالی Logout یې session بندوي.
 د frontend route ساتنه د server د permission بدیل نه ده؛ backend اصلي اجازه چک کوي.
 
@@ -379,8 +407,9 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
   ازموینې د Navbar، Sidebar، لومړي کارت او د جدول د لومړي ستون ثابت ځای تاییدوي؛
   browser د Bahij Zar دواړه فایلونه پورته کړل او د پښتو سرلیک glyphs یې په همدې
   اصلي web font رسم کړل. Desktop/mobile انځورونه هم وکتل شول. Backend نه دی بدل شوی.
-- په `localStorage` کې یوازې `hospital-rx-preferences` د theme/language انتخابونه
-  ساتي. Refresh او Logout یې نه پاکوي؛ token او د ناروغ معلومات نه ذخیره کېږي.
+- په `localStorage` کې `hospital-rx-preferences` د theme/language انتخابونه
+  ساتي. Refresh او Logout یې نه پاکوي؛ AuthContext جلا `hospital-rx-token`
+  ساتي. Password او د ناروغ معلومات نه ذخیره کېږي.
   که browser ذخیره بنده کړي، انتخابونه تر refresh پورې په حافظه کې کار کوي.
 - د کاروونکو نومونه، پتې او ثبت شوي طبي معلومات نه ژباړل کېږي. API رولونه او
   نېټې نه بدلېږي. نېټې هماغه Gregorian دي؛ د native date input بڼه د browser پورې اړه لري.
@@ -393,8 +422,8 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
 وکاروئ. موجود Indigo/Emerald رنګونه ساتل شوي دي.
 
 د لاسي ازموینې لپاره د Navbar ژبه او بڼه بدله کړئ، Patients او My account ته
-لاړ شئ، بیا Refresh وکړئ. انتخابونه باید پاتې وي؛ د موجود auth چلند له مخې
-Refresh بیا Login غواړي. همدا کنټرولونه د Login او Signup پر پاڼو هم شته.
+لاړ شئ، بیا Refresh وکړئ. انتخابونه او معتبر Login باید پاتې وي؛ session د
+سرور له لارې تاییدېږي. همدا کنټرولونه د Login او Signup پر پاڼو هم شته.
 
 `npm run test:appearance` د بڼې، ژبې، ثابت ترتیب، فونټ، موبایل، ذخیرې او refresh پنځه focused
 browser tests چلوي. دا خیالي API ځوابونه کاروي او د کاروونکي database نه بدلوي.
@@ -503,7 +532,7 @@ desktop، پښتو Dark او دري mobile screenshots بڼه وکتل شوه. �
 ۳. د خپل موجود حساب ناسم password وکاروئ؛ خطا باید راشي.
 ۴. سم email/password او د حساب ثبت شوی role وکاروئ؛ Dashboard باید ښکاره شي.
    ناسم role باید د ننوتلو خطا ورکړي. My account کې د حساب معلومات وګورئ.
-۵. Sign out وکړئ؛ بیا باید Login ووینئ. Refresh هم بیا Login غواړي.
+۵. Sign out وکړئ؛ بیا باید Login ووینئ. له Logout مخکې Refresh معتبر Login ساتي.
 
 `npm run test:auth` د همدې برخې browser tests چلوي. دا په Windows کې نصب شوی
 Microsoft Edge کاروي؛ له عادي database سره نه نښلي او د auth خیالي API ځوابونه کاروي.

@@ -85,31 +85,86 @@ test('login sends credentials, prevents duplicate clicks and logout revokes the 
   await expect(page.locator('dd').getByText('Doctor', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'My account' })).toHaveCount(0);
 });
 
-test('expired sessions return to login and refresh does not persist tokens', async ({ page }) => {
+test('refresh restores the account with its token and expired sessions remove it', async ({ page }) => {
   await allowLogin(page);
   await fillLogin(page);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
   await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
-  expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: ['hospital-rx-preferences'], session: [] });
+  expect(await page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage) }))).toEqual({ local: ['hospital-rx-preferences', 'hospital-rx-token'], session: [] });
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-token');
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(password);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('hospital-rx-preferences')))).toEqual({ theme: 'light', language: 'en' });
   await page.reload();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
 
   await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: { message: 'Session expired' } }));
-  await page.getByLabel('Email address', { exact: true }).fill(user.email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Account role').selectOption(user.role);
-  const expiredResponse = page.waitForResponse(response => response.url().endsWith('/api/auth/me') && response.status() === 401);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await openAccount(page);
-  await expiredResponse;
+  await page.reload();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
+});
+
+test('restoration waits for the server and uses its current role instead of stored user data', async ({ page }) => {
+  await allowLogin(page);
+  await page.route('**/api/patients?*', route => route.fulfill({ json: { patients: [], pagination: { page: 1, totalPages: 0, total: 0 } } }));
+  await page.goto('/login');
+  await page.evaluate(() => {
+    localStorage.setItem('hospital-rx-token', 'fictional-token');
+    localStorage.setItem('user', JSON.stringify({ role: 'hospital_admin' }));
+  });
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/auth/me', async route => {
+    await pending;
+    await route.fulfill({ json: { user } });
+  });
+  await page.goto('/patients');
+  await expect(page.getByText('Checking your session…')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toHaveCount(0);
+  release();
+  await expect(page.getByRole('link', { name: 'My account', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Register patient', exact: true })).toHaveCount(0);
+});
+
+test('temporary restore failures retain the token and retry without exposing protected content', async ({ page }) => {
+  await allowLogin(page);
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.route('**/api/auth/me', route => route.fulfill({ status: 503, json: {} }));
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Unable to restore your session');
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-token');
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+});
+
+test('failed restore can return to login and blocked storage still allows memory login', async ({ page }) => {
+  await allowLogin(page);
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.route('**/api/auth/me', route => route.fulfill({ status: 503, json: {} }));
+  await page.reload();
+  await page.getByRole('button', { name: 'Return to sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => { throw new Error('Storage blocked'); };
+    Storage.prototype.setItem = () => { throw new Error('Storage blocked'); };
+  });
+  await fillLogin(page);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 });
 
 test('account loading and failed logout can be retried', async ({ page }) => {

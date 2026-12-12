@@ -5,6 +5,72 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د ۲۰۲۶-۱۲-۱۲ بله برخه: د ناروغ حساسیتونه
+
+دا برخه د PatientAllergy موجود POST، list GET، detail GET او PATCH کاروي؛
+اختیاري mapping د موجود Ingredient GET/search/pagination له لارې کېږي.
+نوي فولډرونه، کتابخانې یا Backend منطق نه دي زیات شوي. مخونه یوازې د Doctor
+رول دي. سرور فعال doctor profile او له همدې ناروغ سره خپل رسېدلی
+`in_progress` ملاقات غواړي. یوازې پخوانی یا `completed` ملاقات اجازه نه ورکوي.
+بل ډاکټر د خپل روان ملاقات له اجازې سره د ناروغ پخواني حساسیتونه هم ویني؛
+دا د Medical Records د نورو ډاکټرانو یادښتونو ته اجازه نه زیاتوي.
+
+### لاسي ازموینه
+
+1. Admin/Receptionist ملاقات ثبت او Check in کوي؛ ټاکل شوی Doctor یې د وخت
+   تر رسېدو وروسته Start visit کوي. خپل فعال Doctor profile ولرئ.
+2. د ملاقات په جزئیاتو کې **Patient allergies** وټاکئ. د ناروغ په پاڼه کې هم
+   همدا لینک شته؛ که روان ملاقات ونه لرئ، د اجازې پیغام ښکاري.
+3. **Record allergy report** وټاکئ. **Reported substance**، **Report kind**،
+   **Reported reaction** او **Report source** ولیکئ. Notes اختیاري دي.
+   نوی راپور تل **Unconfirmed** دی؛ په ثبت کې status، version یا server metadata نه لېږو.
+4. د جزء د ټاکلو لپاره **Optional ingredient mapping → Select a simulated ingredient**
+   وټاکئ، ولټوئ او یو موجود جزء غوره کړئ. ټاکنه په paging کې ساتل کېږي.
+   یوازې `ingredientId` لېږل کېږي؛ snapshot او سرچینه سرور ټاکي. دا اړیکه
+   لاسي او simulated ده، د نومونو اتومات برابرول یا معتبر clinical safety نه ده.
+5. **Save allergy report** جزئیات پرانیزي. **Edit or review report** د سمون
+   فورمه ده؛ هر سمون **Update reason** له ۳ تر ۵۰۰ تورو غواړي.
+6. یوازې بدل شوي fields او د وروستي GET/PATCH numeric `version` لېږل کېږي.
+   د Notes تشول `notes: ""` لېږي؛ د mapping لرې کول `ingredientId: null` لېږي.
+   بې بدلون سمون نه لېږل کېږي. زوړ version یا duplicate راپور 409 ښيي او
+   لیکلي معلومات نه پاکوي؛ **Reload report** له تایید وروسته تازه ریکارډ راوړي.
+7. **Clinical review** کې Confirmed، Refuted یا Unconfirmed په څرګنده وټاکئ؛
+   جلا دلیل او confirmation غواړي. عادي انتخاب د Backend قواعد کاروي:
+   د substance، mapping، kind، reaction یا source بدلون تایید ناتایید شوی کوي؛
+   یوازې Notes اوسنی تایید ساتي. د مادې بدلون پخوانی mapping پاکوي، مګر که
+   هماغه یا بل جزء په څرګنده بیا وټاکئ. هماغه PATCH کې explicit review هم کېدای شي.
+8. **Report history** هره پخوانۍ کاپي، دلیل، actor، ملاقات او وخت ساتي.
+   پخوانۍ بې‌mapping کاپي ته د اوسني جزء معلومات نه زیاتېږي. Refuted راپورونه
+   په عادي لېست کې پاتې دي؛ DELETE نشته. د ډول او تایید حالت فلټرونه او paging شته.
+9. ملاقات Complete کړئ او لېست Refresh کړئ؛ راتلونکی API لاسرسی 403 کېږي،
+   پخوانی لېست/فورمه نه ښودل کېږي. ختم شوی session Login ته ځي.
+
+تش لېست د حساسیت نشتوالی نه تاییدوي. د network د نامعلومې لیکنې له پایلې
+وروسته له بیا ثبتولو مخکې لېست وګورئ. API د نوم/kind duplicate او update
+version ساتي، خو د create لپاره client idempotency key نه لري.
+
+English، پښتو او دري د فورمو، validation او feedback لپاره کارېږي؛ د ناروغ
+او catalog متن نه ژباړل کېږي. ثابت LTR ترتیب، Bahij Zar، light/dark او mobile
+ساتل شوي. Token، راپورونه او د فورمې طبي معلومات په localStorage کې نه ساتل کېږي.
+د allergy-check preview او prescription safety مخونه د راتلونکو برخو کار دی؛
+دا د حساسیت د راپورونو مدیریت دی، د دوا خوندیتوب معتبره ارزونه نه ده.
+راتلونکې برخه: د دواوو او اجزاوو catalog مخونه، بیا د نسخې جوړول او safety جریان.
+
+### د حساسیتونو د برخې ازموینې
+
+۴۱ جلا browser cases تایید شوې: ۱۶ allergies، ۱۶ appointments او ۹ patients.
+لومړی run کې ۳۸ له ۳۹ بریالۍ وې؛ د تاریخچې د ورته متن لپاره test locator
+سم شو. بیا هماغه case او دوه نوي retry/validation cases ټول بریالي شول.
+دا ازموینې فرضي API ځوابونه کاروي؛ د حقیقي Backend/Database بشپړه
+end-to-end ازموینه نه ده. English desktop او پښتو/دري dark mobile انځورونه
+وکتل شول. د ۶۲ مستقیمو UI متنونو دواړه ژباړې هم چک شوې.
+
+`npm run test:allergies` د دې برخې ازموینې چلوي. که خپل Vite server په 5173
+چلېږي، په PowerShell کې لومړی `$env:PLAYWRIGHT_BASE_URL='http://localhost:5173'`
+وټاکئ، څو ازموینه هماغه server وکاروي؛ دوهم Vite process ته اړتیا نشته.
+`npm run build` بریالی دی. د لومړني ګډ JavaScript bundle د شاوخوا 558 kB
+حجم لپاره د Vite خبرتیا لا شته؛ نوې پاڼې lazy loading لري.
+
 ## د ۲۰۲۶-۱۲-۱۲ برخه: طبي یادښتونه او خپله لیکلې تاریخچه
 
 دا برخه د Medical Records موجود شپږ API کارونه نښلوي: create، list، detail،
@@ -54,7 +120,7 @@ validation په English، پښتو او دري دي؛ LTR ترتیب، Bahij Zar
 د اوسني API حد: دا د همدې ډاکټر خپله لیکلې تاریخچه ده، د ټولو ډاکټرانو ګډ
 clinical history نه ده. د Patient Portal خپل finalized records به د هغه جلا
 module په مخ کې راشي. CareAssignment او د اډمین audited clinical access لا جلا پاتې کار دی.
-د حساسیتونو ثبت او review راتلونکی Frontend module دی.
+د حساسیتونو ثبت او review د همدې ورځې په بله برخه کې جوړ شول؛ پورته لارښود وګورئ.
 
 ### د دې برخې ازموینې
 

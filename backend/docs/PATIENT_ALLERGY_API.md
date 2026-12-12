@@ -3,6 +3,11 @@
 نېټه: ۲۰۲۶-۱۱-۲۲
 د ingredient mapping تازه کول: ۲۰۲۶-۱۱-۲۴
 
+د ۲۰۲۶-۱۲-۱۲ Frontend برخه: د ناروغ/ملاقات له پاڼې د راپور لېست، فلټرونه،
+ثبت، جزئیات، version لرونکی سمون/review، تاریخچه او اختیاري manual mapping
+له موجود API سره نښلول شوي دي. Backend منطق نه دی بدل شوی.
+لاسي ازموینه او محدودیتونه په [frontend README](../../frontend/README.md) کې دي.
+
 د Patient Allergies لومړۍ برخه جوړه ده: ثبت، کتنه، review او د سمون
 تاریخچه. د Medicine Catalog ازمایښتي بنسټ اوس په `MEDICINE_API.md` کې دی؛
 اختیاري ingredient mapping او د exact IDs ازمایښتي preview اوس شته؛

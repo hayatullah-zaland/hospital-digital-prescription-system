@@ -70,6 +70,7 @@ export default function AppointmentDetailsPage() {
         <p className="mt-5 text-xs text-muted">{t('All dates and times use Asia/Kabul.')}</p>
         {user.role === 'doctor' && appointment.doctor?._id === user.id && <div className="mt-5 flex flex-wrap gap-3">
           <Link to={'/medical-records?appointmentId=' + appointment._id} className="button-secondary">{t('View visit notes')}</Link>
+          {appointment.status === 'in_progress' && appointment.patient && <Link to={'/patients/' + appointment.patient._id + '/allergies'} className="button-secondary">{t('Patient allergies')}</Link>}
           {['in_progress', 'completed'].includes(appointment.status) && new Date(appointment.startAt) <= new Date() && appointment.patient && <Link to={'/appointments/' + appointment._id + '/medical-record/new'} className="button-primary">{t('Create medical note')}</Link>}
         </div>}
         {!rescheduling && <div className="mt-6 border-t border-line pt-1">

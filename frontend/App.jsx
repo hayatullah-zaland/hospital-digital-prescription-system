@@ -19,6 +19,8 @@ const AppointmentBookingPage = lazy(() => import('./pages/AppointmentBookingPage
 const MedicalRecordsPage = lazy(() => import('./pages/MedicalRecordsPage.jsx'));
 const MedicalRecordDetailsPage = lazy(() => import('./pages/MedicalRecordDetailsPage.jsx'));
 const MedicalRecordFormPage = lazy(() => import('./pages/MedicalRecordFormPage.jsx'));
+const PatientAllergiesPage = lazy(() => import('./pages/PatientAllergiesPage.jsx'));
+const AllergyDetailsPage = lazy(() => import('./pages/AllergyDetailsPage.jsx'));
 
 export default function App() {
   // خوندي پاڼې یوازې ننوتلی کاروونکی د خپل رول له مخې لیدلی شي.
@@ -31,6 +33,8 @@ export default function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route element={<ProtectedRoute allowedRoles={['doctor']} />}>
+            <Route path="/patients/:patientId/allergies" element={<PatientAllergiesPage />} />
+            <Route path="/patients/:patientId/allergies/:allergyId" element={<AllergyDetailsPage />} />
             <Route path="/medical-records" element={<MedicalRecordsPage />} />
             <Route path="/medical-records/:id" element={<MedicalRecordDetailsPage />} />
             <Route path="/medical-records/:id/edit" element={<MedicalRecordFormPage />} />

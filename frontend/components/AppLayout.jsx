@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { CalendarDays, ClipboardList, LayoutDashboard, Pill, Stethoscope, UserRound, UsersRound } from 'lucide-react';
+import { CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, Stethoscope, UserRound, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -36,6 +36,7 @@ export default function AppLayout() {
               </>
             )}
             {user.role === 'doctor' && <NavLink to="/medical-records" onClick={closeMobileNavigation} className="sidebar-link"><ClipboardList size={19} aria-hidden="true" />{t('Medical records')}</NavLink>}
+            {['hospital_admin', 'doctor'].includes(user.role) && <NavLink to="/prescriptions" onClick={closeMobileNavigation} className="sidebar-link"><FilePenLine size={19} aria-hidden="true" />{t('Prescriptions')}</NavLink>}
             {['hospital_admin', 'hospital_pharmacist', 'doctor'].includes(user.role) && <NavLink to="/medicines" onClick={closeMobileNavigation} className="sidebar-link"><Pill size={19} aria-hidden="true" />{t('Medicine catalog')}</NavLink>}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />{t("My account")}</NavLink>
           </nav>

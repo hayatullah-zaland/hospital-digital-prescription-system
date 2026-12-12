@@ -5,6 +5,78 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د نسخې Draft جوړول او سمون — ۲۰۲۶-۱۲-۱۲
+
+دا برخه د موجود `POST /prescriptions/drafts`، `PATCH /prescriptions/:id`،
+list GET او detail GET سره نښلول شوې. Doctor خپل prescriptions ویني؛
+Admin د Backend د موجودې عمومي اجازې له مخې یوازې لوستلای شي. Receptionist،
+Patient او دواړه Pharmacist رولونه د staff دې مخونو ته اجازه نه لري؛ د هغوی
+portal/pharmacy مخونه جلا APIs کاروي. د Admin بشپړ audited clinical access
+د موجود Backend معلوم حد دی؛ دا UI یې امنیتي پراختیا نه ادعا کوي.
+
+### لاسي ازموینه
+
+1. یو فعال Doctor profile، خیالي Patient، فعاله Catalog دوا او د خپل ډاکټر
+   رسېدلی `in_progress` ملاقات ولرئ. Scheduled، completed، راتلونکی او
+   د بل ډاکټر ملاقات د Draft لیکلو اجازه نه ورکوي.
+2. د ملاقات له جزئیاتو **Create prescription draft** پرانیزئ. سرور Patient
+   او Doctor له ملاقات/session اخلي؛ د client له Body څخه نه ټاکل کېږي.
+3. Diagnosis له ۲ تر ۵۰۰ تورو ولیکئ. **Choose active medicine** کې دوا وټاکئ
+   او **Add medicine line** ووهئ. د نوم/code لټون، retry او paging شته؛
+   ټاکلې دوا او لیکل شوي fields د لټون/ژبې په بدلېدو نه ورکېږي.
+4. هره کرښه Dosage، Frequency او Duration له ۱ تر ۱۰۰ تورو غواړي؛
+   Instructions اختیاري او تر ۳۰۰ تورو دي. دا متنونه د ډاکټر لیکنې دي؛
+   دوز، واحدونه یا clinical accuracy نه محاسبه کېږي. له ۱ تر ۲۰ بېلابېلې
+   دواوې شته؛ د هماغې دوا بیا Add بند دی، Remove کرښه لرې کوي.
+5. Notes اختیاري او تر ۱۰۰۰ تورو دي. **Save prescription draft** یوازې
+   appointmentId، diagnosis، medicineId/دوز fields او notes لېږي. سرور
+   format، draft status، revision 1، medicine/ingredient snapshots او source ټاکي.
+   نوی POST هر ځل جلا Draft جوړوي؛ د ورته ملاقات د Draft unique شرط نشته.
+6. په جزئیاتو کې خوندي شوي medicine/ingredient snapshots، قوت، form،
+   catalogVersion، د ډاکټر متن او revision وګورئ. د Catalog راتلونکی بدلون
+   په خپله دا کاپۍ نه بدلوي. یوازې د Draft کتنه یې د دوا د اوسني خوندیتوب
+   یا dispensing اجازه نه ده.
+7. **Edit prescription draft** د هماغه اصلي روان ملاقات اجازه بیا چک کوي.
+   PATCH یوازې بدل شوي diagnosis/notes او numeric revision لېږي. د Notes
+   پاکول تش متن لېږي. بې بدلون سمون نه لېږل کېږي.
+8. د یوې medicine کرښې زیاتول، لرې کول یا دوز/تکرار/مودې/لارښوونو بدلون
+   ټول لېست بیا لېږي او سرور یې له اوسني فعال Catalog څخه بیا جوړوي.
+   د **Explicitly refresh all medicine snapshots…** checkbox هماغه بې‌بدلونه
+   لېست په څرګنده تازه کوي. د notes/diagnosis-only سمون پخوانۍ کاپۍ ساتي.
+   د لېست تازه کول ممکن د غیرفعالې/ناموجودې دوا یا له ۴۰ distinct اجزاوو
+   پورته composition له امله رد شي؛ Backend یې وروستۍ کتنه کوي.
+9. د زړې revision یا state conflict 409 لیکلي معلومات ساتي؛ Back to prescription
+   او Edit بېرته پرانیزئ څو وروستۍ revision واخلئ او بدلون بیا وارزوئ.
+   د profile/visit 403 او catalog 404 هم متن ساتي؛ 401 Login ته ستنېږي.
+   د ناکامې لیکنې له نامعلومې پایلې وروسته له بیا POST مخکې لېست وګورئ؛
+   create API client idempotency key نه لري.
+10. Sidebar **Prescriptions** خپل مجاز لېست، patient filter او paging لري.
+    د ناروغ او ملاقات له پاڼو **Patient prescriptions** هم شته. دا د ناروغ
+    ټولې مجازې نسخې دي؛ API د appointment یا status filter نه لري او UI یې نه لېږي.
+    پخواني free-text او signed records یوازې لوستل کېږي، په خپله catalog Draft
+    ته نه اوړي. Signed label د signature integrity یا cancellation حالت تایید نه دی.
+
+نوي فایلونه په موجودو components/pages او frontend root کې دي. React Hook
+Form، useFieldArray او Zod کارېږي. CatalogNotice، د ناروغ picker، formatter،
+theme او ژباړې بیا کارول شوي. نوې dependency، source فولډر یا Backend منطق
+نه دی زیات شوی. درې ژبې، ثابت LTR، Bahij Zar، light/dark او mobile ساتل شوي؛
+دوز، نومونه او طبي متن نه ژباړل کېږي او په localStorage کې نه ساتل کېږي.
+
+راتلونکې برخه: د همدې prescription revision لپاره simulated SafetyCheck
+مخ، ورپسې academic signing، verification او pharmacy جریانونه. Draft edit
+تاریخي revisions جلا نه ساتي؛ د signing په وخت ثابت snapshot/audit د جلا API کار دی.
+
+### د نسخې د برخې ازموینې
+
+۴۳ جلا browser cases تایید شوې: ۱۸ prescriptions، ۱۶ appointments او ۹ patients.
+لومړنۍ ۴۲ ټولې بریالۍ شوې؛ وروسته د اصلي ملاقات د اړیکې/ناکامو لیکنو نوی
+case او د شلو دواوو د حد پراخه paging case هم بریالي شول. API ځوابونه
+خیالي mock دي؛ دا د حقیقي Backend/Database بشپړه end-to-end ازموینه نه ده.
+د English desktop او پښتو/دري dark mobile انځورونه هم وکتل شول؛ د ۶۴ UI
+متنونو دواړه ژباړې تایید شوې. `npm run test:prescriptions` د دې برخې ۱۸
+cases چلوي. Production build بریالی دی؛ د لومړني ګډ JavaScript د شاوخوا
+584 kB حجم پخوانۍ خبرتیا لا شته. نوې prescription پاڼې lazy loading لري.
+
 ## د دواوو او اجزاوو فهرست — ۲۰۲۶-۱۲-۱۲
 
 په Sidebar کې **Medicine catalog** د Admin، Hospital pharmacist او Doctor
@@ -56,8 +128,8 @@ create API client idempotency key نه لري. API اوس یوازې وروست�
 نوي فولډرونه، کتابخانې او Backend منطق نه دي زیات شوي. درې ژبې، ثابت LTR،
 Bahij Zar، theme او mobile بڼه ساتل شوې؛ نومونه او API values نه ژباړل کېږي.
 
-راتلونکې برخه: د ملاقات لپاره structured prescription Draft جوړول او سمول،
-بیا simulated safety، signing او pharmacy جریانونه د خپلو موجودو APIs له مخې.
+د ملاقات لپاره structured prescription Draft مخونه د همدې ورځې په بله برخه
+کې جوړ شول؛ پورته لارښود وګورئ. Safety، signing او pharmacy مخونه لا ورپسې دي.
 
 ### د Catalog ازموینې
 

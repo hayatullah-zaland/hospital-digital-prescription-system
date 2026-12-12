@@ -23,6 +23,9 @@ const PatientAllergiesPage = lazy(() => import('./pages/PatientAllergiesPage.jsx
 const AllergyDetailsPage = lazy(() => import('./pages/AllergyDetailsPage.jsx'));
 const CatalogPage = lazy(() => import('./pages/CatalogPage.jsx'));
 const CatalogDetailsPage = lazy(() => import('./pages/CatalogDetailsPage.jsx'));
+const PrescriptionsPage = lazy(() => import('./pages/PrescriptionsPage.jsx'));
+const PrescriptionDetailsPage = lazy(() => import('./pages/PrescriptionDetailsPage.jsx'));
+const PrescriptionFormPage = lazy(() => import('./pages/PrescriptionFormPage.jsx'));
 
 export default function App() {
   // خوندي پاڼې یوازې ننوتلی کاروونکی د خپل رول له مخې لیدلی شي.
@@ -34,6 +37,10 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'doctor']} />}>
+            <Route path="/prescriptions" element={<PrescriptionsPage />} />
+            <Route path="/prescriptions/:id" element={<PrescriptionDetailsPage />} />
+          </Route>
           <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'hospital_pharmacist', 'doctor']} />}>
             <Route path="/medicines" element={<CatalogPage key="medicines" isMedicine />} />
             <Route path="/medicines/:id" element={<CatalogDetailsPage key="medicine" isMedicine />} />
@@ -41,6 +48,8 @@ export default function App() {
             <Route path="/ingredients/:id" element={<CatalogDetailsPage key="ingredient" />} />
           </Route>
           <Route element={<ProtectedRoute allowedRoles={['doctor']} />}>
+            <Route path="/appointments/:appointmentId/prescription/new" element={<PrescriptionFormPage />} />
+            <Route path="/prescriptions/:id/edit" element={<PrescriptionFormPage />} />
             <Route path="/patients/:patientId/allergies" element={<PatientAllergiesPage />} />
             <Route path="/patients/:patientId/allergies/:allergyId" element={<AllergyDetailsPage />} />
             <Route path="/medical-records" element={<MedicalRecordsPage />} />

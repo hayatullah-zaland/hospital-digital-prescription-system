@@ -2,6 +2,11 @@
 
 نېټه: ۲۰۲۶-۱۱-۲۶
 
+د ۲۰۲۶-۱۲-۱۲ Frontend برخه: د خپل روان ملاقات Draft ثبت، revision لرونکی
+سمون، د فعالو دواوو ټاکل، د snapshots څرګند refresh، مجاز list/detail او
+patient history له موجود API سره نښلول شوي دي. Backend منطق نه دی بدل شوی.
+لاسي ازموینه او محدودیتونه په [frontend README](../../frontend/README.md) کې دي.
+
 په دې برخه کې ډاکټر د خپل روان ملاقات لپاره unsigned Draft جوړوي او سموي.
 دواوې له موجود simulated catalog څخه ټاکل کېږي. ټول معلومات تعلیمي او خیالي
 دي؛ د اصلي ناروغانو د درملنې لپاره معتبر نه دي. د نسخې simulated SafetyCheck اوس شته؛

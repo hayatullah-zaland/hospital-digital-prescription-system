@@ -52,6 +52,7 @@ export default function PatientDetailsPage() {
           <div className="sm:col-span-2"><dt className="text-sm text-muted">{t("Address")}</dt><dd className="mt-2 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.address || t('Not provided')}</dd></div>
         </dl>
         {user.role === 'doctor' && <Link to={'/medical-records?patientId=' + patient._id} className="button-secondary mt-6">{t('View your patient history')}</Link>}
+        {['hospital_admin', 'doctor'].includes(user.role) && <div className="mt-4"><Link to={'/prescriptions?patientId=' + patient._id} className="button-secondary">{t('Patient prescriptions')}</Link></div>}
         {user.role === 'doctor' && <div className="mt-4"><Link to={'/patients/' + patient._id + '/allergies'} className="button-secondary">{t('Patient allergies')}</Link><p className="mt-2 text-xs leading-6 text-muted">{t('An in-progress visit is required to access allergy reports.')}</p></div>}
       </div>}
     </section>

@@ -25,6 +25,7 @@ async function setup(page, { role = 'doctor', prescription = rx, language = 'en'
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
   await page.route('**' + base, route => route.fulfill({ json: { prescription } }));
   await page.route('**' + base + '/safety-checks/latest', route => route.fulfill({ status: 404, json: { message: 'Safety check not found' } }));
+  await page.route('**' + base + '/signature', route => route.fulfill({ status: 503, json: {} }));
 }
 async function open(page) {
   await page.goto('/prescriptions/' + rxId);

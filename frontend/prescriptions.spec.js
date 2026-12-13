@@ -25,6 +25,7 @@ async function login(page, role = 'doctor') {
   await page.route('**/api/medicines?*', route => route.fulfill({ json: { medicines: [medicine], pagination: { page: 1, totalPages: 1, total: 1 } } }));
   await page.route('**/api/prescriptions/' + rxId, route => route.fulfill({ json: { prescription: rx } }));
   await page.route('**/api/prescriptions/' + rxId + '/safety-checks/latest', route => route.fulfill({ status: 404, json: { message: 'Safety check not found' } }));
+  await page.route('**/api/prescriptions/' + rxId + '/signature', route => route.fulfill({ status: 503, json: {} }));
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill('ExamplePassphrase123!');

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { appointmentTime } from '../appointments.js';
 import api from '../http.js';
+import PrescriptionSigning from './PrescriptionSigning.jsx';
 
 const statuses = { warning: 'Simulated warning', unknown: 'Insufficient simulated data', clear: 'No warning in covered simulated data' };
 const freshnessLabels = { current: 'Current at last read', stale: 'Outdated evidence', incomplete: 'Incomplete coverage' };
@@ -36,12 +37,13 @@ function safetyError(error) {
   return 'Unable to complete the safety request. Read the latest check before repeating a write.';
 }
 
-export default function PrescriptionSafety({ record }) {
+export default function PrescriptionSafety({ record, onSigned, onBusyChange }) {
   const { t, locale } = usePreferences();
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState(true);
+  const [signing, setSigning] = useState(false);
   const [checkId, setCheckId] = useState('');
   const [request, setRequest] = useState({ id: 'latest', attempt: 0 });
   const writeController = useRef(null);
@@ -99,11 +101,18 @@ export default function PrescriptionSafety({ record }) {
   }
 
   const check = result?.safetyCheck;
+  const canSign = check?.mode === 'simulated' && check.status === 'clear' && check.coverageComplete === true
+    && check.allergy.coverage.complete && check.interaction.coverage.complete
+    && check.revision === record.revision && result.freshness?.state === 'current' && record.medicines.length > 0;
+  function signingBusy(value) {
+    setSigning(value);
+    onBusyChange(value);
+  }
   return <section aria-labelledby="prescription-safety-title" className="mt-7 rounded-2xl border border-line bg-surface p-5 sm:p-7">
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-accent">{t('Academic demonstration')}</p><h2 id="prescription-safety-title" className="mt-2 text-xl font-bold">{t('Prescription safety check')}</h2></div><span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">{t('Simulated only')}</span></div>
     <p className="mt-4 rounded-xl border border-line bg-canvas p-4 text-sm leading-7 text-soft">{t('Simulated results are unsuitable for actual patient care. Clear does not establish clinical safety or authorize signing or dispensing.')}</p>
-    <div className="mt-5 flex flex-wrap gap-3"><button type="button" disabled={busy} className="button-primary" onClick={createCheck}>{t('Run new simulated check')}</button><button type="button" disabled={busy} className="button-secondary" onClick={() => setRequest({ id: 'latest', attempt: request.attempt + 1 })}>{t('Read latest check')}</button></div>
-    <form onSubmit={readCheck} className="mt-5 flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><label htmlFor="safety-check-id" className="text-sm font-semibold">{t('Saved safety check ID')}</label><input id="safety-check-id" value={checkId} onChange={event => setCheckId(event.target.value)} disabled={busy} maxLength={24} className="form-input mt-2 w-full" dir="ltr" /></div><button type="submit" disabled={busy} className="button-secondary">{t('Read saved check')}</button></form>
+    <div className="mt-5 flex flex-wrap gap-3"><button type="button" disabled={busy || signing} className="button-primary" onClick={createCheck}>{t('Run new simulated check')}</button><button type="button" disabled={busy || signing} className="button-secondary" onClick={() => setRequest({ id: 'latest', attempt: request.attempt + 1 })}>{t('Read latest check')}</button></div>
+    <form onSubmit={readCheck} className="mt-5 flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><label htmlFor="safety-check-id" className="text-sm font-semibold">{t('Saved safety check ID')}</label><input id="safety-check-id" value={checkId} onChange={event => setCheckId(event.target.value)} disabled={busy || signing} maxLength={24} className="form-input mt-2 w-full" dir="ltr" /></div><button type="submit" disabled={busy || signing} className="button-secondary">{t('Read saved check')}</button></form>
     {busy && <p role="status" className="mt-5 text-sm text-soft">{t('Loading safety result…')}</p>}
     {error && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}
     {empty && <p role="status" className="mt-5 rounded-xl bg-canvas p-4 text-sm text-soft">{t('No saved safety check yet. Run a new simulated check for this draft.')}</p>}
@@ -120,6 +129,8 @@ export default function PrescriptionSafety({ record }) {
         </article>;
       })}</div>
       <details className="rounded-xl border border-line p-4 text-xs text-muted"><summary className="cursor-pointer font-semibold">{t('Saved evidence metadata')}</summary><div className="mt-3 space-y-2 break-all"><p><bdi>{check.mode} · {check.source} · {check.sourceVersion} · {check.algorithmVersion}</bdi></p><p><bdi>{check.notice}</bdi></p><p>{t('Content hash')}: <bdi>{check.contentHash}</bdi></p><p>{t('Input hash')}: <bdi>{check.inputHash}</bdi></p><p>{t('Checked by')}: <bdi>{check.checkedBy}</bdi></p><p>{t('Hashes detect changes; they are not digital signatures.')}</p></div></details>
+      {canSign && <PrescriptionSigning key={check._id} record={record} check={check} onSigned={onSigned} onBusy={signingBusy} />}
+      {!canSign && <p className="text-sm leading-7 text-muted">{t('Academic signing requires a current, complete clear simulated check for this revision. Warnings and unknown results cannot be overridden.')}</p>}
     </div>}
   </section>;
 }

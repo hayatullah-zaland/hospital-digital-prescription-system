@@ -5,6 +5,55 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## تعلیمي لاسلیک او تصدیق — ۲۰۲۶-۱۲-۱۳
+
+د خپل Doctor د Draft په Safety Check برخه کې، د همدې revision تازه، بشپړه clear
+ازمایښتي پایله د **Academic prescription signing** فورمه پرانیزي. Warning، unknown،
+stale یا incomplete پایلې نه شي override کېدای؛ سرور اجازه او inputs بیا تاییدوي.
+
+1. خپل رسېدلی `in_progress` ملاقات، فعال Doctor profile او catalog Draft ولرئ.
+   نوی simulated check وکړئ یا وروستۍ پایله ولولئ. دا حقیقي clinical منظوري نه ده.
+2. د هرې دوا **Total stock units** په اصلي ترتیب کې، له ۱ تر ۱۰۰۰۰۰۰ صحیح شمېر
+   ولیکئ. دا د stock واحدونه دي؛ له دوز څخه نه محاسبه کېږي. مقدارونه د لاسلیک
+   په ثابت payload کې خوندي کېږي او د راتلونکي pharmacy transmission لپاره لازم دي.
+3. د تعلیمي ازمایښت څرګنده موافقه وټاکئ او اوسنی پاسورډ تایید کړئ. **Sign academic
+   prescription** یوازې revision، safetyCheckId، password، mode:simulated،
+   acknowledgeSimulation:true او dispensePlan لېږي. پاسورډ نه trim کېږي او تر ۷۲ UTF-8
+   bytes محدود دی؛ له هرې لېږل شوې هڅې وروسته پاکېږي او په localStorage کې نه ساتل کېږي.
+4. د انتظار پر مهال فورمه، د Safety لوستلو/جوړولو تڼۍ او Refresh details بندې وي.
+   POST په خپله نه تکرارېږي. بریا جزئیات بیا GET کوي او signed نسخه د سمون/ارزونې
+   controls نه لري. Status په خپله د signature integrity تایید نه دی.
+5. خپل Doctor او Admin د signed جزئیاتو **Academic signature verification** کې
+   `GET /prescriptions/:id/signature` لولي. یوازې integrity:valid د تایید نښه، ثابت
+   patient/doctor نومونه، signed revision، مقدارونه او metadata ښيي. د تصدیق تکرار
+   پخوانۍ بریا پاکوي؛ invalid، unavailable او شبکيزې تېروتنې یې پر ځای بریا نه ښيي.
+6. د سرور په ځواب کې cancellation او linked corrections هم ښکاري؛ د هغوی د جوړولو
+   controls راتلونکی پړاو دی. Valid HMAC د قانوني هویت، اوسني طبي خوندیتوب یا دوا
+   ورکولو اجازه نه ده. زاړه لاسلیکونه چې quantity plan نه لري، څرګند محدودیت ښيي.
+7. د `/sign` ځانګړی `401: Approval password is incorrect` Login نه ختموي؛ پاسورډ بیا
+   ولیکئ. نور 401 ځوابونه session پاکوي او Login ته ځي. 429 له ۱۵ دقیقو وروسته بیا
+   هڅه غواړي؛ 503 د سرور د جلا signing key تنظیم غواړي. Key frontend ته نه راځي.
+8. په 409 کې جزئیات تازه کړئ، Draft او medicine snapshots بیا وګورئ او نوی بشپړ clear
+   check وکړئ. د نامعلومې POST پایلې وروسته له بیا هڅې مخکې Refresh details وکړئ؛
+   کېدای شي سرور لاسلیک کړی وي. لاسلیک شوې محتوا نه شي په عادي Edit بدلېدای.
+
+دوه نوي components په موجود components فولډر کې دي. مستقیم api.get/api.post،
+React Hook Form، Zod، درې ژبې، ثابت LTR، Bahij Zar او ګډ light/dark theme کارېږي.
+`npm run test:signing` خیالي API browser tests چلوي؛ اصلي DB نه بدلوي.
+د Backend بشپړ قرارداد: [PRESCRIPTION_SIGNING_API.md](../backend/docs/PRESCRIPTION_SIGNING_API.md).
+راتلونکې برخه: د signed نسخې traceable cancellation او linked correction Draft.
+
+د دې پړاو پایله: د frontend ټولې **۱۶۷ browser ازموینې په یوه run کې بریالۍ شوې**؛
+۲۱ نوې د signing/verification ازموینې او ۱۴۶ پخوانۍ دي. بشپړه suite ځکه وچلول شوه
+چې د ګډ AuthContext د 401 مدیریت کې محدوده استثنا زیاته شوه. د انتظار تڼۍ، دقیق
+body او quantities ترتیب، validation، consent، warning/stale/unknown مخنیوی، ناسم
+پاسورډ، expiry، 429/503 او invalid/unavailable signature شواهد تایید شول. د Admin/Doctor
+لوستل، زاړه بې‌quantity لاسلیکونه او cancellation/correction metadata هم ازمویل شول.
+Desktop او پښتو/دري dark mobile انځورونه وکتل شول؛ نوې UI ژباړې بشپړې دي.
+وروستی build بریالی دی؛ د initial bundle پخوانی advisory لا شته (۶۱۱ kB، gzip ۱۸۵ kB).
+دا mocked API ازموینې دي؛ اصلي database او Backend application کوډ نه دي بدل شوي،
+نو Backend suites بیا نه دي چلول شوې.
+
 ## د نسخې ازمایښتي ارزونه — ۲۰۲۶-۱۲-۱۳
 
 د نسخې په جزئیاتو کې خپل Doctor د `catalog_v1` Draft لپاره **Prescription safety check**
@@ -35,7 +84,7 @@ Admin، نور رولونه، signed او legacy نسخې د دې برخې contr
 درې ژبې، Bahij Zar، ثابت LTR ترتیب او light/dark/mobile د ګډ theme له لارې ساتل کېږي.
 `npm run test:safety` د خیالي API ځوابونو browser ازموینې چلوي؛ اصلي database نه بدلوي.
 د backend قرارداد: [PRESCRIPTION_SAFETY_API.md](../backend/docs/PRESCRIPTION_SAFETY_API.md).
-راتلونکې برخه د څرګندې تعلیمي موافقې سره academic signing او signature verification ده.
+د څرګندې تعلیمي موافقې سره academic signing او signature verification اوس شته؛ پورته برخه وګورئ.
 
 د دې پړاو تایید: ۳۵ جلا browser cases بریالي شول (۱۷ safety او ۱۸ prescriptions).
 لومړني run کې ۳۰ تېرې شوې؛ د متن نښې، د test د Sign out غلط انتخاب او د picker
@@ -103,7 +152,7 @@ theme او ژباړې بیا کارول شوي. نوې dependency، source فو�
 دوز، نومونه او طبي متن نه ژباړل کېږي او په localStorage کې نه ساتل کېږي.
 
 د همدې prescription revision لپاره simulated SafetyCheck مخ اوس شته؛
-academic signing، verification او pharmacy جریانونه لا پاتې دي. Draft edit
+academic signing او verification هم شته؛ pharmacy جریانونه لا پاتې دي. Draft edit
 تاریخي revisions جلا نه ساتي؛ د signing په وخت ثابت snapshot/audit د جلا API کار دی.
 
 ### د نسخې د برخې ازموینې

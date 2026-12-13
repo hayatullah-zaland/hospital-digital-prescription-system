@@ -23,7 +23,10 @@ export function AuthProvider({ children }) {
     const interceptor = api.interceptors.response.use(
       response => response,
       error => {
-        if (error.response?.status === 401) {
+        // د لاسلیک ناسم پاسورډ session نه ختموي؛ نور 401 بیا Login ته ځي.
+        const wrongApprovalPassword = /^\/prescriptions\/[a-f\d]{24}\/sign$/i.test(error.config?.url || '')
+          && error.response?.data?.message === 'Approval password is incorrect';
+        if (error.response?.status === 401 && !wrongApprovalPassword) {
           clearSession();
         }
         return Promise.reject(error);

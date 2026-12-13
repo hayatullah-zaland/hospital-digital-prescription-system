@@ -24,6 +24,7 @@ async function login(page, role = 'doctor') {
   await page.route('**/api/patients?*', route => route.fulfill({ json: { patients: [patient], pagination: { page: 1, totalPages: 1, total: 1 } } }));
   await page.route('**/api/medicines?*', route => route.fulfill({ json: { medicines: [medicine], pagination: { page: 1, totalPages: 1, total: 1 } } }));
   await page.route('**/api/prescriptions/' + rxId, route => route.fulfill({ json: { prescription: rx } }));
+  await page.route('**/api/prescriptions/' + rxId + '/safety-checks/latest', route => route.fulfill({ status: 404, json: { message: 'Safety check not found' } }));
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill('ExamplePassphrase123!');
@@ -52,6 +53,9 @@ for (const role of ['doctor', 'hospital_admin']) {
     await page.getByRole('link', { name: 'Prescriptions', exact: true }).click();
     await page.getByRole('button', { name: 'Filter by patient', exact: true }).click();
     await page.getByLabel('Choose patient', { exact: true }).selectOption(patientId);
+    // د ناروغ picker پټوو، څو د نسخو paging تڼۍ روښانه وټاکل شي.
+    await page.getByRole('button', { name: 'Filter by patient', exact: true }).click();
+    await expect(page.getByText('11 prescriptions · Page 1 of 2')).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).last().click();
     await expect(page.getByText('11 prescriptions · Page 2 of 2')).toBeVisible();
     expect(queries.at(-1)).toEqual({ page: '2', limit: '10', patientId });

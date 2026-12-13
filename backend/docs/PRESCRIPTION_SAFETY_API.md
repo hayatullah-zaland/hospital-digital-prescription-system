@@ -123,7 +123,16 @@ POST `409` ورکوي. په Draft PATCH کې د medicines بشپړ لېست په
 دا برخه د signing لپاره atomic ثبوت، عمومي audit یا معتبر clinical provider
 نه دی. راتلونکی signing باید بیا validation او مناسب concurrency تضمین ولري.
 
-## ازموینې
+## Frontend — ۲۰۲۶-۱۲-۱۳
+
+Doctor د خپلې catalog Draft په جزئیاتو کې د همدې دریو APIs له لارې نوې ارزونه،
+وروستۍ پایله او د ID په وسیله ځانګړې پخوانۍ ارزونه ګوري. Client یوازې revision
+لېږي؛ freshness، findings او coverage له سرور څخه اخلي. Signed/legacy او Admin
+controls نه لري؛ فعال profile او د اصلي روان ملاقات اجازه Backend تاییدوي.
+د جزئیاتو لاسي ازموینه او محدودیتونه په `frontend/README.md` کې دي. Signing
+controls لا نه دي جوړ شوي؛ ارزونه د dispensing اجازه نه ده. Backend منطق نه دی بدل شوی.
+
+## د Backend پخوانۍ ازموینې
 
 ```powershell
 node --test controller/prescriptionDraftController.test.js controller/patientAllergyController.test.js controller/medicineController.test.js

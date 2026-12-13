@@ -5,6 +5,46 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د نسخې ازمایښتي ارزونه — ۲۰۲۶-۱۲-۱۳
+
+د نسخې په جزئیاتو کې خپل Doctor د `catalog_v1` Draft لپاره **Prescription safety check**
+ویني. عادي `api.get()` او `api.post()` کارېږي؛ نوی API wrapper یا فولډر نشته.
+سرور فعال Doctor profile او د هماغه اصلي رسېدلي `in_progress` ملاقات اجازه تاییدوي؛
+Admin، نور رولونه، signed او legacy نسخې د دې برخې controls نه لري.
+
+1. Doctor → Prescriptions → خپل Draft پرانیزئ. وروستۍ ارزونه په خپله لوستل کېږي.
+   یوازې د سرور `Safety check not found` ځواب تش حالت ښيي؛ ناموجود ناروغ/نسخه خطا ده.
+2. **Run new simulated check** یوازې numeric `revision` د
+   `POST /prescriptions/:id/check-safety` له لارې لېږي. سرور دواوې، پایلې او hashes جوړوي.
+   د انتظار پر مهال تڼۍ بندې وي؛ ناکامه لیکنه په خپله نه تکرارېږي.
+3. د حساسیت او تعامل جلا findings، warning/unknown/clear، coverage، نیمګړي معلومات،
+   ارزول شوی revision، وخت، source او hashes وګورئ. طبي نومونه او متنونه نه ژباړل کېږي.
+   Clear یوازې د پوښل شوو خیالي معلوماتو پایله ده؛ د واقعي خوندیتوب یا دوا ورکولو اجازه نه ده.
+4. **Read latest check** د `GET /prescriptions/:id/safety-checks/latest` له لارې
+   تازه‌والی بیا پرتله کوي. Current یوازې د وروستي server read وخت ښيي، ژوندی تضمین نه دی.
+   Stale دلیلونه، لکه د revision، catalog، allergy یا rule بدلون، په څرګنده ښودل کېږي.
+5. **Saved safety check ID** کې پخوانی ۲۴ توری پېژند ولیکئ؛ **Read saved check**
+   `GET /prescriptions/:id/safety-checks/:checkId` لولي. دا جلا عمومي history list نه دی؛
+   Backend یې نه لري. پخوانی revision د اوسني Draft revision پر ځای نه ټاکل کېږي.
+6. په 409 کې **Refresh details** ووهئ، Draft سم کړئ او د اړتیا پر وخت د دواوو کاپۍ
+   په څرګنده تازه کړئ. بیا نوې ارزونه وکړئ. له نامعلومې شبکيزې خطا وروسته له بیا POST
+   مخکې وروستۍ ارزونه ولولئ؛ هر بریالی POST نوی ثابت record جوړوي.
+7. Completed ملاقات یا inactive profile حتی د پخوانۍ ارزونې لوستل هم بندوي.
+   په 401 کې Login ته ستنېږئ. ارزونې او طبي معلومات په localStorage کې نه ساتل کېږي.
+
+درې ژبې، Bahij Zar، ثابت LTR ترتیب او light/dark/mobile د ګډ theme له لارې ساتل کېږي.
+`npm run test:safety` د خیالي API ځوابونو browser ازموینې چلوي؛ اصلي database نه بدلوي.
+د backend قرارداد: [PRESCRIPTION_SAFETY_API.md](../backend/docs/PRESCRIPTION_SAFETY_API.md).
+راتلونکې برخه د څرګندې تعلیمي موافقې سره academic signing او signature verification ده.
+
+د دې پړاو تایید: ۳۵ جلا browser cases بریالي شول (۱۷ safety او ۱۸ prescriptions).
+لومړني run کې ۳۰ تېرې شوې؛ د متن نښې، د test د Sign out غلط انتخاب او د picker
+د paging مبهم انتخاب سم شول، بیا پاتې پنځه هم بریالۍ شوې. د فایلونو د بدلون پر
+مهال د Vite reload پرې شوې ازموینه هم له ثابت کوډ سره تېره شوه. Desktop او پښتو/دري
+dark mobile بڼه وکتل شوه؛ د نوې برخې ټولې ژباړې شته. وروستی build بریالی دی؛
+د ګډ initial bundle د ۵۰۰ kB پخوانی advisory لا شته (شاوخوا ۵۹۶ kB، gzip ۱۸۱ kB).
+Backend application کوډ نه دی بدل شوی، نو د Backend suite بیا نه ده چلول شوې.
+
 ## د نسخې Draft جوړول او سمون — ۲۰۲۶-۱۲-۱۲
 
 دا برخه د موجود `POST /prescriptions/drafts`، `PATCH /prescriptions/:id`،
@@ -62,8 +102,8 @@ theme او ژباړې بیا کارول شوي. نوې dependency، source فو�
 نه دی زیات شوی. درې ژبې، ثابت LTR، Bahij Zar، light/dark او mobile ساتل شوي؛
 دوز، نومونه او طبي متن نه ژباړل کېږي او په localStorage کې نه ساتل کېږي.
 
-راتلونکې برخه: د همدې prescription revision لپاره simulated SafetyCheck
-مخ، ورپسې academic signing، verification او pharmacy جریانونه. Draft edit
+د همدې prescription revision لپاره simulated SafetyCheck مخ اوس شته؛
+academic signing، verification او pharmacy جریانونه لا پاتې دي. Draft edit
 تاریخي revisions جلا نه ساتي؛ د signing په وخت ثابت snapshot/audit د جلا API کار دی.
 
 ### د نسخې د برخې ازموینې

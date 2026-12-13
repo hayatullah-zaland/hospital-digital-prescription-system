@@ -1,5 +1,12 @@
 # د درملتونونو ثبت او اداري تایید
 
+د ۲۰۲۶-۱۲-۱۳ frontend تازه حالت: Sidebar **Pharmacies** کې لټون، paging، ثبت،
+جزئیات، contact سمون، تایید او suspension شته. Admin لیکي، Doctor/Pharmacists
+یوازې د موجود API scope له مخې لولي. غړیتوب هم په جزئیاتو کې شته؛
+[د frontend لارښود](../../frontend/README.md) یې د اوسني چلند او ازموینو مرجع ده.
+لاندې د ۲۰۲۶-۱۲-۰۱ متن د هغه پړاو تاریخي راپور دی؛ Transmission/dispensing
+backend وروسته جوړ شوی، frontend یې لا راتلونکې برخه ده.
+
 نېټه: ۲۰۲۶-۱۲-۰۱
 
 دا د transmission د جوړېدو بنسټ دی. `Pharmacy` د خیالي روغتون یا بهرني

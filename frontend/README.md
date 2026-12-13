@@ -5,6 +5,58 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د درملتونونو ثبت، تایید او غړیتوب — ۲۰۲۶-۱۲-۱۳
+
+Sidebar **Pharmacies** د Admin، Doctor او دواړو Pharmacist رولونو لپاره دی.
+Patient او Receptionist لاسرسی نه لري. Admin ټول حالتونه لټوي؛ Doctor یوازې
+approved/active او Pharmacist یوازې خپل مناسب فعال غړیتوب لرونکي درملتونونه ویني.
+وروستۍ اجازه backend په هر request کې بیا ګوري.
+
+1. Admin په **Register pharmacy** کې code، name، type، اختیاري address/phone/email
+   او دلیل ثبتوي. `POST /pharmacies` نوی pending/inactive record جوړوي. Code او
+   type ثابت دي. د ثبت، contact او membership فورمونه React Hook Form/Zod کاروي.
+2. لېست `GET /pharmacies` ته search/type/page/limit او یوازې د Admin لپاره
+   approvalStatus لېږي. لټون، paging، loading، empty/error او retry حالتونه شته.
+3. **View pharmacy** د scoped GET له لارې جزئیات راوړي. Admin په **Edit pharmacy
+   contacts** کې نوم او اړیکې سموي؛ تش contact پاکېږي. PATCH یوازې د منل شوو
+   contact fields، دلیل او اوسنی numeric version لېږي؛ code/type نه لېږي.
+4. **Approve pharmacy** او **Suspend pharmacy** د دلیل او confirmation وروسته
+   جلا POST کاروي. Pending/Suspended تاییدېږي؛ Approved ځنډېږي. Suspension ټول
+   غړي بندوي، بیا approval یوازې نه‌لغوه شوي غړي بېرته فعال لاسرسي ته پرېږدي.
+5. **Pharmacy memberships** یوازې Admin ته GET کوي. Active/revoked/all filter او
+   paging لري. API نومونه نه populate کوي؛ roster اصلي User IDs ښيي، نوم نه اټکلوي.
+6. **Grant membership** د موجود `/auth/users` لېست پاڼه په پاڼه لولي او یوازې له
+   pharmacy.type سره برابر رول ښيي. ټاکنه په paging کې ساتل کېږي. POST یوازې
+   userId/version/reason لېږي؛ role/actor/status سرور ټاکي. د نوي pharmacist حساب
+   جوړولو frontend لا نه دی شامل؛ Admin یې د موجود `POST /auth/users` له لارې جوړوي.
+7. **Revoke membership** دلیل او confirmation غواړي؛ suspended pharmacy کې هم
+   revoke کېږي. بیا grant هماغه پخوانی membership ID ساتي. تر ۵۰ distinct حسابونو
+   حد backend پلي کوي؛ UI د revoked حسابونو حذف نه وړاندې کوي.
+8. Contact/approval/membership ټول یو pharmacy version کاروي. Mutation response
+   جزئیات او roster تازه کوي. د roster او detail version نابرابري membership write
+   بندوي. 409/نامعلومه ناکامي معلومات ساتي؛ **Reload pharmacy** په څرګنده تایید تازه
+   ریکارډ راوړي. اتومات write retry نشته؛ له تکرار مخکې خوندي شوی حالت وګورئ.
+
+مستقیم api.get/api.post/api.patch، درې ژبې، ثابت LTR، Bahij Zar، light/dark او
+mobile بڼه کارول کېږي. رمزونه یا طبي معلومات په browser storage کې نه ساتل کېږي.
+نوی فولډر، dependency، backend بدلون یا د اجازو پراخوالی نشته. دا خیالي directory
+ده؛ د clinical کار لپاره مناسبه نه ده. Transmission، dispensing او inventory APIs
+په backend کې شته، خو frontend یې جلا راتلونکې برخې دي.
+
+`npm run test:pharmacies` خیالي API browser ازموینې چلوي؛ اصلي DB نه بدلوي.
+قراردادونه: [PHARMACY_API.md](../backend/docs/PHARMACY_API.md) او
+[PHARMACY_MEMBERSHIP_API.md](../backend/docs/PHARMACY_MEMBERSHIP_API.md).
+
+تایید: **۳۶ browser tests بریالي شول** — ۲۱ د درملتونونو، ۱۰ Dashboard او ۵ appearance.
+د رولونو scope، دقیق body/query، د ثبت validation، contact edit/pending controls،
+تایید/ځنډول/بیا تایید، grant/revoke/regrant او هر نوی ګډ version، account paging،
+roster filters، stale version، 409/500، empty/retry او invalid ID وازمویل شول.
+د Patient/Receptionist رد ته څرګند انتظار هم په جلا focused بیاکتنه کې شته.
+Desktop او پښتو/دري dark mobile screenshots وکتل شول؛ ټول نوي UI متنونه ژباړې لري.
+اصلي DB نه دی بدل شوی او shared Auth/backend logic نه دي بدل شوي، نو بشپړې suites
+بیا نه دي چلول شوې. Build بریالی دی؛ د initial bundle پخوانی >500 kB advisory شته.
+راتلونکې برخه: تایید شوي درملتون ته د signed نسخې لېږل (Transmission frontend).
+
 ## د تعامل ازمایښتي قواعد — ۲۰۲۶-۱۲-۱۳
 
 Sidebar **Interaction rules** اوس د Admin، hospital_pharmacist او Doctor لپاره شته.
@@ -41,7 +93,7 @@ Sidebar **Interaction rules** اوس د Admin، hospital_pharmacist او Doctor 
 LTR، Bahij Zar او light/dark/mobile ساتل شوي. نوې dependency یا فولډر نشته.
 `npm run test:interactions` د خیالي API browser ازموینې چلوي؛ اصلي DB نه بدلوي.
 Backend قرارداد: [INTERACTION_API.md](../backend/docs/INTERACTION_API.md).
-راتلونکې برخه: د درملتونونو ثبت، تایید او د درملتون د کارکوونکو غړیتوب.
+د درملتونونو ثبت، تایید او غړیتوب frontend اوس پورته تشریح شوی.
 
 تایید: **۴۹ browser tests په یوه run کې بریالي شول** — ۱۹ نوي rules، ۱۵ catalog/
 ingredient selection، ۵ appearance او ۱۰ dashboard/navigation cases. د دوو مجازو

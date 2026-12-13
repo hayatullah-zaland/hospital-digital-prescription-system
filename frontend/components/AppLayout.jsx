@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, ShieldAlert, Stethoscope, UserRound, UsersRound } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, ShieldAlert, Stethoscope, UserRound, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -39,6 +39,7 @@ export default function AppLayout() {
             {['hospital_admin', 'doctor'].includes(user.role) && <NavLink to="/prescriptions" onClick={closeMobileNavigation} className="sidebar-link"><FilePenLine size={19} aria-hidden="true" />{t('Prescriptions')}</NavLink>}
             {['hospital_admin', 'hospital_pharmacist', 'doctor'].includes(user.role) && <NavLink to="/medicines" onClick={closeMobileNavigation} className="sidebar-link"><Pill size={19} aria-hidden="true" />{t('Medicine catalog')}</NavLink>}
             {['hospital_admin', 'hospital_pharmacist', 'doctor'].includes(user.role) && <NavLink to="/interaction-rules" onClick={closeMobileNavigation} className="sidebar-link"><ShieldAlert size={19} aria-hidden="true" />{t('Interaction rules')}</NavLink>}
+            {['hospital_admin', 'doctor', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <NavLink to="/pharmacies" onClick={closeMobileNavigation} className="sidebar-link"><Building2 size={19} aria-hidden="true" />{t('Pharmacies')}</NavLink>}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />{t("My account")}</NavLink>
           </nav>
           <p className="mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">{t("University project")}<br />{t("Academic demonstration")}</p>

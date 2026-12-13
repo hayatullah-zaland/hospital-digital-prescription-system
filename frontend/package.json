@@ -21,6 +21,7 @@
     "test:signing": "playwright test prescription-signing.spec.js",
     "test:prescription-actions": "playwright test prescription-lifecycle.spec.js",
     "test:interactions": "playwright test interaction-rules.spec.js",
+    "test:pharmacies": "playwright test pharmacies.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

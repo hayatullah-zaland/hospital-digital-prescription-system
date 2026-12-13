@@ -19,6 +19,7 @@
     "test:prescriptions": "playwright test prescriptions.spec.js",
     "test:safety": "playwright test prescription-safety.spec.js",
     "test:signing": "playwright test prescription-signing.spec.js",
+    "test:prescription-actions": "playwright test prescription-lifecycle.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

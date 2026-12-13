@@ -5,6 +5,65 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د لاسلیک شوې نسخې لغوه کول او اصلاحي مسوده — ۲۰۲۶-۱۲-۱۳
+
+د خپل Doctor د signed catalog نسخې په جزئیاتو کې، د signature بریالی تصدیق د
+**Cancellation and correction** برخه پرانیزي. Admin یوازې شواهد لولي. لغوه شوې،
+legacy، draft او invalid/unavailable signature نسخې دا controls نه لري. فعال Doctor
+profile او د مخکې ورکړل شوې دوا محدودیت Backend په هر mutation کې بیا ګوري.
+
+1. **Cancel signed prescription** ووهئ. ساده دلیل له ۲ تر ۵۰۰ تورو ولیکئ؛ `<`، `>`،
+   newline او کنټرولي توري نه منل کېږي. په تایید کې `POST /prescriptions/:id/cancel`
+   یوازې reason او نوی UUID v4 requestId لېږي. اصلي signed محتوا/HMAC نه بدلېږي؛
+   cancellation جلا immutable record دی او موجود delivery cancelled کېږي.
+2. د cancellation بریا signature GET بیا لولي، دلیل او وخت ښکاره کوي او د بیا mutation
+   controls پټوي. عمومي Prescription status هماغه signed پاتې کېږي؛ دا UI یې په پټه
+   cancelled ته نه بدلوي. Current integrity د فعال order یا dispensing اجازه نه ده.
+3. د اصلاح لپاره لومړی مستقل Cancel مه وهئ. **Create prescription correction** خپله
+   اصلي نسخه لغوه کوي او نوې تړلې Draft جوړوي. خپل رسېدلی `in_progress` ملاقات د
+   همدې ناروغ لپاره وټاکئ؛ اصلي ملاقات completed کېدای شي. د ملاقاتونو GET یوازې
+   patientId/status/page/limit لېږي؛ Backend doctor scope محدودوي. Paging، retry او
+   refresh شته؛ راتلونکی، completed، د بل Doctor او ناموجود Patient ملاقات نه ښودل کېږي.
+4. **Confirm prescription correction** وروسته `POST /prescriptions/:id/corrections`
+   یوازې appointmentId، reason او UUID v4 requestId لېږي. نوی replacement جلا ID او
+   revision 1 لري؛ د هغه جزئیات پرانیستل کېږي. **Edit prescription draft** کې کاپي شوې
+   دواوې/متن وارزوئ او سم یې کړئ؛ ضرورت وي snapshots تازه کړئ. بیا نوې safety ارزونه،
+   څرګنده موافقه، مقدارونه او نوی لاسلیک پکار دي. پخوانی check/signature نه کاپي کېږي.
+5. د اصلي signed نسخې signature برخه cancellation او original/replacement لینکونه
+   ښيي. په هر original یوازې یوه مستقیمه correction شته؛ د replacement وروسته اصلاح
+   خپله نوې اړیکه جوړوي. د unsigned replacement په عمومي GET کې د اصل رابطه نه راځي؛
+   د اصل له verified signature څخه یې تړاو وګورئ.
+6. که کوم مقدار مخکې ورکړل شوی وي، حتی partial، سرور دا دواړه عملیات په 409 ردوي.
+   UI د signature له GET څخه د dispensing balance نه شي اټکلولای؛ سرور وروستی واک لري.
+   د حقیقي clinical return یا له dispensing وروسته correction flow په دې برخه کې نشته.
+7. د شبکې/5xx نامعلومې پایلې وروسته هماغه requestId/body یوازې په حافظه کې ساتل کېږي.
+   **Check latest prescription status** یا **Verify signature again** یې له ورکولو پرته
+   signature بیا لولي. که بریا معلومه شي، د موجودې پایلې/بدیل لینک کاروئ؛ که نه،
+   **Retry same prescription request** هماغه پېژند او دلیل/ملاقات بیا لېږي. اتومات retry
+   نشته. د نامعلومې غوښتنې دلیل او ملاقات نه بدلېږي؛ عمومي Refresh details هم بند وي.
+8. Browser refresh یا له دې پاڼې وتل حافظه پاکوي؛ طبي reason یا request body په
+   localStorage/sessionStorage کې نه ساتل کېږي. له بېرته راتلو وروسته وروستی verified
+   حالت/تړاو وګورئ. Backend unique records د دویم cancellation/correction مخه نیسي.
+   400/403/404/409 fields ساتي او بیا سمون ته یې پرېږدي؛ 401 Login ته ځي. 503 د
+   سرور تنظیماتو کتنه غواړي. د transaction لپاره MongoDB replica set ضرور دی.
+
+فایلونه په موجود components او frontend root کې دي؛ نوي فولډرونه یا dependencies
+نشته. ساده api.get/api.post، React Hook Form، Zod، درې ژبې، ثابت LTR او ګډ theme کارېږي.
+`npm run test:prescription-actions` خیالي browser API ازموینې چلوي؛ اصلي DB نه بدلوي.
+Backend قرارداد: [TRANSMISSION_API.md](../backend/docs/TRANSMISSION_API.md).
+راتلونکې برخه: د ازمایښتي درملیزو تعاملاتو د قواعدو مدیریت.
+
+تایید: **۶۰ جلا اړوند browser cases** تایید شوې — ۲۱ د cancellation/correction،
+۲۱ signing او ۱۸ Draft/history. په لومړني ۵۹-case run کې ۳۹ پخوانۍ ټولې تېرې شوې؛
+د نوي selector د paging ټاکنه سمه شوه او د cancellation خیالي ځوابونو createdAt
+بشپړ شو. بیا د نوي module ټولې ۲۱ ازموینې بریالۍ شوې، د signed replacement د
+بلې اصلاح د اړیکې نوې case هم پکې شامله ده. دقیق POST fields، UUID replay، pending
+locks، confirmation، validation، اجازه، expiry، 409/503 او status recovery تایید شول.
+Desktop او پښتو/دري dark mobile بڼه وکتل شوه، ژباړې بشپړې دي او وروستی build بریالی دی.
+د initial bundle پخوانی advisory لا شته: شاوخوا ۶۲۲ kB، gzip ۱۸۷ kB. API ځوابونه mock
+دي؛ اصلي DB نه دی بدل شوی. Auth او Backend application کوډ نه دي بدل شوي، نو بشپړه
+frontend/backend suite بیا نه ده چلول شوې.
+
 ## تعلیمي لاسلیک او تصدیق — ۲۰۲۶-۱۲-۱۳
 
 د خپل Doctor د Draft په Safety Check برخه کې، د همدې revision تازه، بشپړه clear
@@ -28,7 +87,7 @@ stale یا incomplete پایلې نه شي override کېدای؛ سرور اجا
    patient/doctor نومونه، signed revision، مقدارونه او metadata ښيي. د تصدیق تکرار
    پخوانۍ بریا پاکوي؛ invalid، unavailable او شبکيزې تېروتنې یې پر ځای بریا نه ښيي.
 6. د سرور په ځواب کې cancellation او linked corrections هم ښکاري؛ د هغوی د جوړولو
-   controls راتلونکی پړاو دی. Valid HMAC د قانوني هویت، اوسني طبي خوندیتوب یا دوا
+   controls په پورته برخه کې جوړ شوي دي. Valid HMAC د قانوني هویت، اوسني طبي خوندیتوب یا دوا
    ورکولو اجازه نه ده. زاړه لاسلیکونه چې quantity plan نه لري، څرګند محدودیت ښيي.
 7. د `/sign` ځانګړی `401: Approval password is incorrect` Login نه ختموي؛ پاسورډ بیا
    ولیکئ. نور 401 ځوابونه session پاکوي او Login ته ځي. 429 له ۱۵ دقیقو وروسته بیا
@@ -41,7 +100,7 @@ stale یا incomplete پایلې نه شي override کېدای؛ سرور اجا
 React Hook Form، Zod، درې ژبې، ثابت LTR، Bahij Zar او ګډ light/dark theme کارېږي.
 `npm run test:signing` خیالي API browser tests چلوي؛ اصلي DB نه بدلوي.
 د Backend بشپړ قرارداد: [PRESCRIPTION_SIGNING_API.md](../backend/docs/PRESCRIPTION_SIGNING_API.md).
-راتلونکې برخه: د signed نسخې traceable cancellation او linked correction Draft.
+د signed نسخې traceable cancellation او linked correction Draft اوس شته؛ پورته برخه وګورئ.
 
 د دې پړاو پایله: د frontend ټولې **۱۶۷ browser ازموینې په یوه run کې بریالۍ شوې**؛
 ۲۱ نوې د signing/verification ازموینې او ۱۴۶ پخوانۍ دي. بشپړه suite ځکه وچلول شوه

@@ -78,3 +78,14 @@ Cancellation جلا immutable record لري؛ signed محتوا او HMAC نه �
 هماغه request/body retry موجود replacement ورکوي. Cancellation، draft، correction link، audit او خبرتیا یو transaction دی.
 `GET signature` او patient Portal د correction اړیکې هم ښيي؛ patient ته unsigned draft محتوا نه خپروي.
 له dispensing وروسته دا endpoint correction/return نه مني؛ د حقیقي clinical returns workflow جلا اړتیا ده.
+
+## Frontend — ۲۰۲۶-۱۲-۱۳
+
+Doctor د خپلې signed catalog نسخې په verified signature برخه کې cancellation او
+correction forms لري. مستقیم POST calls یوازې reason/requestId او د correction لپاره
+appointmentId لېږي. UI د همدې ناروغ own reached in_progress ملاقاتونه په paginated
+GET لولي؛ Backend وروستۍ اجازه او dispensing limit تاییدوي. بریا signature بیا لولي
+یا د نوي replacement Draft جزئیات پرانیزي؛ اصلي signed ریکارډ نه بدلېږي.
+د نامعلومې پایلې وروسته هماغه UUID/body په حافظه کې ساتل کېږي، د status GET یې نه
+ورکوي او explicit retry ورته body لېږي. Storage ته reason/body نه ځي. لاسي ګامونه
+په `frontend/README.md` کې دي. Backend application منطق په دې پړاو کې نه دی بدل شوی.

@@ -174,7 +174,7 @@ Doctor د خپل catalog Draft په Safety Check برخه کې د current، comp
 لپاره مقدارونه هم وساتي. سرور لا هم د ټولو اجازو، password او تازه evidence وروستی تایید کوي.
 خپل Doctor او Admin د signed جزئیاتو له لارې signature GET او بیا verification کوي؛
 یوازې valid ځواب ثابت snapshots/مقدارونه/metadata ښيي. Cancellation او correction
-metadata لوستل کېږي، خو د جوړولو controls لا جلا پړاو دی. د Frontend لاسي ګامونه
+metadata لوستل کېږي؛ د جوړولو controls هم اوس په TRANSMISSION_API.md کې بیان شوي دي. د Frontend لاسي ګامونه
 په `frontend/README.md` کې دي. Backend منطق او key په دې پړاو کې نه دي بدل شوي.
 
 ### د Backend ازموینې

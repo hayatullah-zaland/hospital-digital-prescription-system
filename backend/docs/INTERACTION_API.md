@@ -153,6 +153,19 @@ uncovered_ingredient_pairs او no_distinct_ingredient_pair دي. missingPairCou
 
 ## ۴. ازموینې او حدود
 
+### Frontend — ۲۰۲۶-۱۲-۱۳
+
+د rules لېست، ingredient filter، paging، ثابت ثبت او detail اوس frontend لري.
+Admin/hospital_pharmacist ثبتوي؛ Doctor لوستلای شي. IngredientPicker بیا کارول شوی،
+client یوازې ingredientIds/outcome ثبتوي او د backend unsupported query/fields نه لېږي.
+Rule GET خام ingredient IDs لري؛ detail یې دوه نومونه په جلا موازي GET لولي او د
+ناموجود نوم پر مهال اصلي reference ساتي. د Ingredient details څخه filtered rules لینک
+شته. دا د قواعدو مدیریت دی؛ د patient interaction-preview جلا endpoint په دې UI کې
+نه دی نښلول شوی. د نسخې ساتل شوی SafetyCheck له مخکې frontend لري. Backend application
+کوډ نه دی بدل شوی. لاسي ګامونه او UI حدود په `frontend/README.md` کې دي.
+
+### د Backend حدود او پخوانۍ ازموینې
+
 ناسم JSON/body/query/IDs `400`، ناسم یا بند session `401`، د role/profile/
 ملاقات د اجازې نشتوالی `403`، ناموجود patient/فعاله دوا `404` او د ثبت
 تکراري جوړه `409` ورکوي. DB failure خوندي generic `500` ورکوي؛ clear نه ورکوي.

@@ -5,6 +5,54 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د تعامل ازمایښتي قواعد — ۲۰۲۶-۱۲-۱۳
+
+Sidebar **Interaction rules** اوس د Admin، hospital_pharmacist او Doctor لپاره شته.
+لومړي دوه رولونه قاعده ثبتوي؛ Doctor یوازې لېست او جزئیات لولي. Receptionist، Patient
+او external_pharmacist دا routes او API معلومات نه شي غوښتلای. Backend خپله اجازه بیا ګوري.
+
+1. **Interaction rules** لېست `GET /interaction-rules` لولي. د جز فلټر او paging
+   یوازې ingredientId/page/limit لېږي. د outcome یا نوم query نشته؛ UI یې نه اختراع کوي.
+   لېست raw Ingredient IDs ښيي، ځکه API نومونه نه populate کوي. هر پېژند د جز لینک لري.
+2. **Register interaction rule** کې د First ingredient او Second ingredient لپاره
+   موجود IngredientPicker کارېږي: لټون، retry، paging او د ټاکنې ساتل شته. دوه بېلابېل
+   اوسني خیالي اجزا وټاکئ؛ د هماغه جز تکرار client او server دواړه ردوي.
+3. Outcome په څرګنده `warning` یا `no_demo_interaction` وټاکئ. وروستۍ پایله یوازې
+   د خیالي تمرین منفي بېلګه ده؛ د حقیقي تعامل نشتوالی یا clinical safety نه ثابتوي.
+   د ثابت ثبت تایید وروسته `POST /interaction-rules` یوازې ingredientIds او outcome
+   لېږي. Source، mode، actor، pairKey، severity یا طبي evidence client نه ټاکي.
+4. د انتظار پر مهال فورم، Cancel او Refresh بند دي. بریا د جزئیاتو GET ته ځي.
+   Backend IDs په canonical ترتیب ساتي؛ سرچپه جوړه هماغه یوه قاعده ده او 409 ورکوي.
+   Duplicate او نورې تېروتنې ټاکنې ساتي. **View rules for first ingredient** د موجودې
+   جوړې په کتلو کې مرسته کوي. له نامعلومې لیکنې مخکې تازه لېست وګورئ؛ اتومات retry نشته.
+5. د جزئیاتو `GET /interaction-rules/:id` ثابت outcome، pairKey، source/notice، actor
+   او createdAt ښيي. د دوو اجزاوو نومونه د هغوی له GET څخه په موازي ډول لوستل کېږي.
+   دا current Catalog نومونه دي، د rule snapshots نه دي. که یو نوم unavailable وي،
+   قاعده او اصلي پېژند ساتل کېږي او Retry/Reload شته؛ د نوم له نشتوالي څخه safe نه اټکل کېږي.
+6. د Ingredient details څخه **View interaction rules for this ingredient** هم شته.
+   د قواعدو PATCH/DELETE نشته، نو Edit/Delete controls نه جوړوو. د حقیقي provider،
+   severity، evidence، rule correction/import او version management کار لا جلا پاتې دی.
+7. نوې قاعده د نسخې پخوانۍ ساتل شوې ارزونه په خپله نه بدلوي. خپل Draft کې Safety
+   Check بیا ولولئ/وچلوئ؛ اړوند input بدلون پخواني شواهد stale کولای شي. یوازې قواعد
+   ثبتول د academic signing شرایط، warning یا unknown نه override کوي.
+
+مستقیم api.get/api.post، React Hook Form او Zod کارېږي. IngredientPicker نه دی بدل شوی؛
+نوي helpers یوازې error/outcome متنونه ګډوي، request wrapper نه جوړوي. درې ژبې، ثابت
+LTR، Bahij Zar او light/dark/mobile ساتل شوي. نوې dependency یا فولډر نشته.
+`npm run test:interactions` د خیالي API browser ازموینې چلوي؛ اصلي DB نه بدلوي.
+Backend قرارداد: [INTERACTION_API.md](../backend/docs/INTERACTION_API.md).
+راتلونکې برخه: د درملتونونو ثبت، تایید او د درملتون د کارکوونکو غړیتوب.
+
+تایید: **۴۹ browser tests په یوه run کې بریالي شول** — ۱۹ نوي rules، ۱۵ catalog/
+ingredient selection، ۵ appearance او ۱۰ dashboard/navigation cases. د دوو مجازو
+لیکونکو ثبت، Doctor read-only، درې منع شوي رولونه، دقیق body/query، duplicate جوړه،
+confirmation، pending controls، picker retry/paging، ناکام writes، partial ingredient
+lookup، empty/invalid filters او session expiry وازمویل شول. Desktop او پښتو/دري dark
+mobile بڼه وکتل شوه؛ د نوي module ټول UI متنونه ژباړې لري. ازموینو موجود Vite 5173
+سرور وکاراوه او mock API ځوابونه یې لرل؛ اصلي DB نه دی بدل شوی. وروستی build بریالی
+دی؛ د initial bundle پخوانی advisory شته (شاوخوا ۶۳۲ kB، gzip ۱۹۰ kB). Backend او
+shared Auth نه دي بدل شوي، نو بشپړې frontend/backend suites بیا نه دي چلول شوې.
+
 ## د لاسلیک شوې نسخې لغوه کول او اصلاحي مسوده — ۲۰۲۶-۱۲-۱۳
 
 د خپل Doctor د signed catalog نسخې په جزئیاتو کې، د signature بریالی تصدیق د
@@ -51,7 +99,7 @@ profile او د مخکې ورکړل شوې دوا محدودیت Backend په ه
 نشته. ساده api.get/api.post، React Hook Form، Zod، درې ژبې، ثابت LTR او ګډ theme کارېږي.
 `npm run test:prescription-actions` خیالي browser API ازموینې چلوي؛ اصلي DB نه بدلوي.
 Backend قرارداد: [TRANSMISSION_API.md](../backend/docs/TRANSMISSION_API.md).
-راتلونکې برخه: د ازمایښتي درملیزو تعاملاتو د قواعدو مدیریت.
+د ازمایښتي درملیزو تعاملاتو د قواعدو مدیریت اوس شته؛ پورته برخه وګورئ.
 
 تایید: **۶۰ جلا اړوند browser cases** تایید شوې — ۲۱ د cancellation/correction،
 ۲۱ signing او ۱۸ Draft/history. په لومړني ۵۹-case run کې ۳۹ پخوانۍ ټولې تېرې شوې؛

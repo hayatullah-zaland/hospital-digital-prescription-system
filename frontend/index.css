@@ -148,8 +148,45 @@ html:not([lang="en"]) .tracking-wider {
     @apply flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-soft hover:bg-canvas focus-visible:outline-2 focus-visible:outline-primary;
   }
 
+  .sidebar-link svg {
+    flex-shrink: 0;
+  }
+
   .sidebar-link[aria-current="page"] {
     @apply bg-accent-soft text-accent;
+  }
+}
+
+/* په کمپیوټر کې Sidebar کوچنی کوو؛ نښې او د کیبورډ لینکونه پاتې وي. */
+@media (min-width: 768px) {
+  .app-sidebar[data-minimized="true"] {
+    width: 5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .app-sidebar[data-minimized="true"] .sidebar-link {
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+  }
+
+  .app-sidebar[data-minimized="true"] .sidebar-label {
+    @apply sr-only;
+  }
+
+  .app-sidebar[data-minimized="true"] .sidebar-caption {
+    visibility: hidden;
+  }
+
+  .app-sidebar[data-minimized="true"] .sidebar-footer {
+    display: none;
+  }
+}
+
+/* په موبایل کې پخوانی پرانیستل او تړل ساتو. */
+@media (max-width: 767px) {
+  .app-sidebar[data-minimized="true"] {
+    display: none;
   }
 }
 

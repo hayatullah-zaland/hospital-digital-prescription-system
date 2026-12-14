@@ -38,7 +38,8 @@ test('admin dashboard uses server counts, Kabul date filter and responsive navig
   await expect(card(page, 'Prescriptions')).toContainText('All time');
   await page.screenshot({ path: testInfo.outputPath('dashboard-desktop.png'), fullPage: true });
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
-  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+  await expect(page.locator('#app-sidebar')).toHaveCSS('width', '80px');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await page.getByRole('link', { name: 'My account', exact: true }).click();

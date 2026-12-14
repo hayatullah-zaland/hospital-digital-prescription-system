@@ -95,7 +95,9 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
     expect((await page.locator('dl > div').first().boundingBox()).x).toBe(originalCard.x);
     expect((await page.locator('#app-sidebar nav a').first().boundingBox()).y).toBe(originalNavigation.y);
     await toggle.click();
-    await expect(page.locator('#app-sidebar')).toBeHidden();
+    await expect(page.locator('#app-sidebar')).toBeVisible();
+    await expect(page.locator('#app-sidebar')).toHaveCSS('width', '80px');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
     await expect(page.locator('#app-sidebar')).toBeVisible();
   }
@@ -147,6 +149,45 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([storageKey]);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'خوش آمدید' })).toBeVisible();
+});
+
+test('minimized sidebar keeps icon links, accessible names and active navigation in all languages', async ({ page }, testInfo) => {
+  await signIn(page);
+  const sidebar = page.locator('#app-sidebar');
+  const toggle = page.locator('button[aria-controls="app-sidebar"]');
+  const originalMain = await page.locator('#main-content').boundingBox();
+  await toggle.click();
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toHaveCSS('width', '80px');
+  expect((await page.locator('#main-content').boundingBox()).x).toBeLessThan(originalMain.x);
+  const names = { en: 'My account', ps: 'زما حساب', fa: 'حساب من' };
+  for (const language of ['en', 'ps', 'fa']) {
+    await page.locator('#ui-language').selectOption(language);
+    await expect(sidebar).toHaveCSS('width', '80px');
+    expect((await sidebar.boundingBox()).x).toBe(0);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    const account = sidebar.getByRole('link', { name: names[language], exact: true });
+    await expect(account).toHaveAttribute('title', names[language]);
+    await expect(account.locator('svg')).toBeVisible();
+    await expectNoOverflow(page);
+  }
+  await page.locator('#ui-language').selectOption('en');
+  const account = sidebar.getByRole('link', { name: 'My account', exact: true });
+  await account.focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'My account', exact: true })).toBeVisible();
+  await expect(account).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar).toHaveCSS('width', '80px');
+  await page.screenshot({ path: testInfo.outputPath('sidebar-minimized-light-desktop.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await page.locator('#ui-language').selectOption('ps');
+  await page.screenshot({ path: testInfo.outputPath('sidebar-minimized-pashto-dark.png'), fullPage: true });
+  await toggle.click();
+  await expect(sidebar).toHaveCSS('width', '240px');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await toggle.click(); await expect(sidebar).toBeHidden();
+  await toggle.click(); await expect(sidebar).toBeVisible();
+  await expectNoOverflow(page);
 });
 
 test('system dark preference and malformed saved settings have safe defaults', async ({ page }) => {

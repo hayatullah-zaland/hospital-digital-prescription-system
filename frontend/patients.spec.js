@@ -7,6 +7,8 @@ const patient = {
 };
 
 async function login(page, role = 'hospital_admin') {
+  await page.route('**/api/patients/*/account-link', route => route.fulfill({ json: { link: null, version: 0 } }));
+  await page.route('**/api/auth/users?*', route => route.fulfill({ json: { users: [], pagination: { totalPages: 0 } } }));
   const user = { id: 'fictional-user', name: 'Fictional Staff', email: 'staff@example.test', role };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { token: 'patient-test-token', user } }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: { role, notifications: { unread: 0 }, generatedAt: '2026-12-07T06:00:00Z' } } }));

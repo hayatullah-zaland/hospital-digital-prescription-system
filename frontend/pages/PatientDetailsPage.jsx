@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import api from '../http.js';
+import PatientAccountLink from '../components/PatientAccountLink.jsx';
 
 export default function PatientDetailsPage() {
   const { t } = usePreferences();
@@ -55,6 +56,7 @@ export default function PatientDetailsPage() {
         {['hospital_admin', 'doctor'].includes(user.role) && <div className="mt-4"><Link to={'/prescriptions?patientId=' + patient._id} className="button-secondary">{t('Patient prescriptions')}</Link></div>}
         {user.role === 'doctor' && <div className="mt-4"><Link to={'/patients/' + patient._id + '/allergies'} className="button-secondary">{t('Patient allergies')}</Link><p className="mt-2 text-xs leading-6 text-muted">{t('An in-progress visit is required to access allergy reports.')}</p></div>}
       </div>}
+      {patient && user.role === 'hospital_admin' && <PatientAccountLink key={patient._id} patient={patient} />}
     </section>
   );
 }

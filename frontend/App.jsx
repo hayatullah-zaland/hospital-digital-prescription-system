@@ -34,6 +34,7 @@ const TransmissionsPage = lazy(() => import('./pages/TransmissionsPage.jsx'));
 const TransmissionDetailsPage = lazy(() => import('./pages/TransmissionDetailsPage.jsx'));
 
 const InventoryPage = lazy(() => import('./pages/InventoryPage.jsx'));
+const PatientPortalPage = lazy(() => import('./pages/PatientPortalPage.jsx'));
 
 export default function App() {
   // خوندي پاڼې یوازې ننوتلی کاروونکی د خپل رول له مخې لیدلی شي.
@@ -45,6 +46,10 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['patient']} />}>
+            <Route path="/portal" element={<PatientPortalPage key="overview" />} />
+            {['appointments', 'history', 'prescriptions', 'allergies', 'dispenses'].map(section => <Route key={section} path={'/portal/' + section} element={<PatientPortalPage key={section} section={section} />} />)}
+          </Route>
           <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'hospital_pharmacist', 'external_pharmacist']} />}>
             <Route path="/inventory" element={<InventoryPage />} />
             <Route path="/pharmacies/:id/inventory" element={<InventoryPage />} />

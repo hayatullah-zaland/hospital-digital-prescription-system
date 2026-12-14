@@ -30,6 +30,7 @@ export default function AppLayout() {
           <p className="mb-5 h-10 text-xs font-semibold uppercase tracking-wider text-muted">{t('{role} workspace', { role: t(roleNames[user.role]) })}</p>
           <nav aria-label={t("Main navigation")} className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link"><LayoutDashboard size={19} aria-hidden="true" />{t("Dashboard")}</NavLink>
+            {user.role === 'patient' && <NavLink to="/portal" onClick={closeMobileNavigation} className="sidebar-link"><ClipboardList size={19} aria-hidden="true" />{t('Patient portal')}</NavLink>}
             {['hospital_admin', 'receptionist', 'doctor'].includes(user.role) && (
               <>
                 <NavLink to="/patients" onClick={closeMobileNavigation} className="sidebar-link"><UsersRound size={19} aria-hidden="true" />{t("Patients")}</NavLink>

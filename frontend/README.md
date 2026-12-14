@@ -5,6 +5,76 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د ناروغ شخصي پاڼه او تایید شوی حساب — ۲۰۲۶-۱۲-۱۴
+
+### د Browser له لارې کتنه
+
+1. د ناروغ **login account** باید `patient` رول ولري او د روغتون Patient record
+   هم موجود وي. دا دوه جلا ریکارډونه او جلا IDs دي؛ یو بل په اتومات نه جوړوي.
+2. د Admin په حساب **Patients → View → Patient portal access** ته لاړ شئ.
+   **Patient login account** کې موجود patient حساب وټاکئ. لېست `/auth/users`
+   page/limit لولي، یوازې patient رول ښيي او انتخاب د پاڼې په بدلون کې ساتي.
+   که په دې پاڼه کې patient نه وي، بله account page وګورئ یا login حساب لومړی ثبت کړئ.
+3. د کس هویت په مستقیم ډول تایید کړئ، checkbox ووهئ، دلیل ولیکئ او
+   **Link verified account** تایید کړئ. ورته نوم، تلیفون یا ایمیل د هویت ثبوت نه دی.
+   مستقیم POST د `userId/version/reason/identityVerified:true` له لارې دی.
+   فعال link د بل حساب په ټاکلو نه بدلېږي؛ لومړی یې باید لغوه کړئ.
+4. Admin **Revoke access** له دلیل او confirmation سره اوسنی version لېږي؛ دا د
+   ناروغ account یا clinical record نه حذفوي. د ناروغ موجود token ته هم راتلونکی
+   portal request بندېږي. له لغوه کولو وروسته بیا explicit verified link جوړېدای شي.
+5. د patient په حساب ننوزئ او Sidebar **Patient portal** پرانیزئ. **Overview** خپل
+   نوم، زېږون، جنس، تماس او د پنځو برخو لینکونه ښيي. بې verified active link حساب
+   معلومات نه ویني؛ د Admin د تایید لارښوونه او read retry ویني.
+6. **Update my contact** یوازې phone/address سموي. phone له ۷ تر ۱۵ digits، اختیاري
+   country code او display separators مني؛ address تر ۳۰۰ plain-text تورو دی او
+   تشول یې پته پاکوي. نوم، جنس، زېږون او role editable نه دي. مستقیم PATCH یوازې
+   phone/address لېږي؛ patientId یا userId نه لېږي.
+7. **Appointments، Medical history، Prescriptions، Allergies and sensitivities،
+   Dispense history** جلا server-paginated cards دي. `/me/*` یوازې page/limit اخلي؛
+   د ناروغ پېژند سرور له اوسني link څخه ټاکي. Staff detail APIs یا links نه کاروي.
+   Backend یوازې finalized طبي تاریخچه او signed نسخې خپروي؛ draft پکې نشته.
+8. د نسخې snapshot یوازې `integrity:valid` وخت ښودل کېږي؛ invalid/unavailable
+   ځواب کې محتوا پټه ده، حتی که payload ورسره وي. Cancellation او linked correction
+   references، delivery status او quantity/dispensed جلا ښکاري. Valid HMAC د اوسني
+   اعتبار یا clinical safety ثبوت نه دی. بدیله draft نسخه یوازې reference لري؛
+   محتوا ته staff link نه جوړېږي. نالېږل شوې نسخه په اټکل received نه ښیو.
+9. **Report an allergy or sensitivity** کې substance له ۲ تر ۱۵۰ او reaction له
+   ۲ تر ۵۰۰ plain-text توري غواړي. POST یوازې substance/kind/reaction لېږي؛ server
+   source:patient_reported، verificationStatus:unconfirmed او بې ingredient mapping
+   ټاکي. د تایید، ردولو، mapping، edit/delete اجازه د ناروغ په UI کې نشته.
+10. نامعلومه پایله، validation/conflict یا duplicate وروسته write تر تازه GET بند
+    وي. **Reload and review** یا Admin **Reload current access** اوسنی حالت لولي؛
+    اتومات write retry نشته. ناکام fields په حافظه کې تر review پورې پاتې وي.
+    له مخه وتل/refresh یې پاکوي؛ Abort د server commit د لغوه کېدو ضمانت نه دی.
+    د لغوه link `403` پخوانۍ ښکاره clinical معلومات پټوي؛ `401` Login ته ځي.
+
+Clinical معلومات، patient IDs او ناکام body په localStorage/sessionStorage کې نه
+ساتو. API کې چې doctor/pharmacy/medicine نوم نه وي populated، دقیق reference ID
+ښیو؛ نوم نه اټکلوو. هماغه shared themes، انګلیسي/پښتو/دري، ثابت LTR، Bahij Zar او
+RHF/Zod کارول شوي. نوي فولډرونه، dependencies یا backend/Auth بدلونونه نشته.
+Portal mutations د موجود MongoDB replica-set transactions غواړي. دا تعلیمي
+simulation ده؛ د واقعي ناروغ د درملنې لپاره نه ده.
+
+قرارداد: [PATIENT_PORTAL_API.md](../backend/docs/PATIENT_PORTAL_API.md).
+اوس د frontend څلور لویې ډلې پاتې دي: Notifications، Reports/analytics،
+Users/sessions، Settings/audit؛ ورپسې وروستۍ ګډه کتنه.
+
+تایید: **۳۲ بېلابېلې focused browser ازموینې بریالۍ** — ۲۳ نوې Portal/link او
+۹ اغېزمنې patient management ازموینې. د دواړو runونو ټول executions ۳۴ دي؛ د ژباړې
+له سمون وروسته دوه mobile cases بیا وچلېدل. Identity checkbox، versioned link/revoke/
+relink، picker paging، role boundaries، 409/503/unknown outcomes، contact validation،
+پنځه scoped lists، signed integrity gating، cancellation/corrections، self-report او
+revocation/401 پوښل شوي. Desktop او ps/fa dark mobile screenshots وکتل شول؛ د
+module ټول ۱۰۶ UI متنونه د دواړو ژبو ژباړې لري. Build بریالی دی؛ د initial chunk
+پخوانی >500 kB advisory شته (شاوخوا ۷۱۸ kB، gzip ۲۰۹ kB). Mock APIs او خیالي معلومات
+کارول شوي؛ د واقعي DB transactions end-to-end نه دي چلول شوي. Backend suite بیا نه
+ده چلول شوې، ځکه backend application کوډ نه دی بدل شوی.
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'http://localhost:5173'
+npm run test:portal
+```
+
 ## د دواوو ذخیره — ۲۰۲۶-۱۲-۱۴
 
 Sidebar **Medicine inventory** د Admin، hospital_pharmacist او external_pharmacist

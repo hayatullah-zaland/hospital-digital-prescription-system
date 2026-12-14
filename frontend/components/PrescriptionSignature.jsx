@@ -5,6 +5,7 @@ import { appointmentTime } from '../appointments.js';
 import api from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import PrescriptionLifecycle from './PrescriptionLifecycle.jsx';
+import PrescriptionTransmission from './PrescriptionTransmission.jsx';
 
 export default function PrescriptionSignature({ id, record, onBusyChange }) {
   const { t, locale } = usePreferences();
@@ -15,6 +16,7 @@ export default function PrescriptionSignature({ id, record, onBusyChange }) {
   const [attempt, setAttempt] = useState(0);
   const [actionBusy, setActionBusy] = useState(false);
   const [pendingRequest, setPendingRequest] = useState(null);
+  const [transmissionLocked, setTransmissionLocked] = useState(false);
   const [message, setMessage] = useState('');
   function changed(text) {
     setMessage(text);
@@ -22,9 +24,9 @@ export default function PrescriptionSignature({ id, record, onBusyChange }) {
   }
   // نامعلومه لیکنه د جزئیاتو Refresh نه پرېږدو چې د retry پېژند ورک کړي.
   useEffect(() => {
-    onBusyChange(actionBusy || Boolean(pendingRequest));
+    onBusyChange(actionBusy || Boolean(pendingRequest) || transmissionLocked);
     return () => onBusyChange(false);
-  }, [actionBusy, pendingRequest, onBusyChange]);
+  }, [actionBusy, pendingRequest, transmissionLocked, onBusyChange]);
   // یوازې د تصدیق د بریالي ځواب شواهد ښیو؛ signed نوم په یوازې ځان بس نه دی.
   useEffect(() => {
     const controller = new AbortController();
@@ -60,7 +62,7 @@ export default function PrescriptionSignature({ id, record, onBusyChange }) {
     if (correction.original === id) hasReplacement = true;
   }
   return <section aria-labelledby="signature-title" className="mt-7 rounded-2xl border border-line bg-surface p-5 sm:p-7">
-    <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="signature-title" className="text-xl font-bold">{t('Academic signature verification')}</h2><button type="button" className="button-secondary" disabled={busy || actionBusy} onClick={() => setAttempt(attempt + 1)}>{t('Verify signature again')}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="signature-title" className="text-xl font-bold">{t('Academic signature verification')}</h2><button type="button" className="button-secondary" disabled={busy || actionBusy || transmissionLocked} onClick={() => setAttempt(attempt + 1)}>{t('Verify signature again')}</button></div>
     <p className="mt-4 rounded-xl bg-canvas p-4 text-sm leading-7 text-soft">{t('Verification checks stored content integrity with the server key. It does not confirm current medical safety, legal identity or permission to dispense.')}</p>
     {busy && <p role="status" className="mt-5 text-soft">{t('Verifying signature…')}</p>}
     {error && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}
@@ -72,7 +74,10 @@ export default function PrescriptionSignature({ id, record, onBusyChange }) {
       {result.cancellation && <div className="rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger"><p className="font-bold">{t('This prescription has been cancelled.')}</p><p className="break-words"><bdi>{result.cancellation.reason}</bdi></p><p><bdi>{appointmentTime(result.cancellation.createdAt, locale)}</bdi></p></div>}
       {result.corrections?.length > 0 && <div className="rounded-xl border border-line p-4"><h3 className="font-semibold">{t('Linked prescription corrections')}</h3><ul className="mt-3 space-y-4 text-sm">{result.corrections.map(item => <li key={item._id}><p className="break-words"><bdi>{item.reason}</bdi></p><div className="mt-2 flex flex-wrap gap-3"><Link className="break-all text-accent underline" to={'/prescriptions/' + item.original}>{t('Original prescription')}</Link><Link className="break-all text-accent underline" to={'/prescriptions/' + item.replacement}>{t('Replacement prescription')}</Link></div></li>)}</ul></div>}
       <details className="rounded-xl border border-line p-4 text-xs text-muted"><summary className="cursor-pointer font-semibold">{t('Verified signature metadata')}</summary><div className="mt-3 space-y-3 break-all"><p><bdi>{signature.algorithm} · {signature.keyId}</bdi></p><p><bdi>{payload.notice}</bdi></p><p>{t('Saved safety check ID')}: <bdi>{payload.safetyEvidence.id}</bdi></p><p>{t('Checked at')}: <bdi>{appointmentTime(payload.safetyEvidence.checkedAt, locale)}</bdi></p><p>{t('Content hash')}: <bdi>{payload.contentHash}</bdi></p><p>{t('Signed by')}: <bdi>{payload.signedBy}</bdi></p></div></details>
-      {user.role === 'doctor' && record.doctor?._id === user.id && !result.cancellation && !hasReplacement && <PrescriptionLifecycle record={record} pendingRequest={pendingRequest} onPending={setPendingRequest} onChanged={changed} onBusy={setActionBusy} />}
+      {user.role === 'doctor' && record.doctor?._id === user.id && !result.cancellation && !hasReplacement && <>
+        <fieldset disabled={transmissionLocked} className="min-w-0"><PrescriptionLifecycle record={record} pendingRequest={pendingRequest} onPending={setPendingRequest} onChanged={changed} onBusy={setActionBusy} /></fieldset>
+        {Array.isArray(payload.dispensePlan) && payload.dispensePlan.length > 0 && <fieldset disabled={actionBusy || Boolean(pendingRequest)} className="min-w-0"><PrescriptionTransmission id={id} onLockChange={setTransmissionLocked} /></fieldset>}
+      </>}
     </div>}
   </section>;
 }

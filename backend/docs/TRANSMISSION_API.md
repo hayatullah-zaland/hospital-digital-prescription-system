@@ -1,5 +1,15 @@
 # تعلیمي Prescription Transmission
 
+## Frontend تازه حالت — ۲۰۲۶-۱۲-۱۴
+
+د خپل Doctor په verified signed prescription کې د approved/active درملتون ټاکنه
+او مستقیم send POST شته. یوازې pharmacyId او UUID requestId لېږي؛ د نامعلومې پایلې
+retry هماغه body په حافظه کې ساتي. Browser storage ته طبي محتوا نه ځي. د Sidebar
+**Prescription transmissions** لېست او detail د موجود scoped GET له لارې لوستل کېږي.
+Detail stored signed snapshot ښيي؛ cryptographic verification نه ادعا کوي. د pharmacist
+acknowledge/accept/reject او dispense frontend راتلونکی پړاو دی. Backend منطق نه دی بدل
+شوی. [د frontend ترتیب او حدود](../../frontend/README.md).
+
 دا یوازې د خیالي معلوماتو simulated workflow دی، د حقیقي ناروغ د درملنې لپاره مناسب نه دی.
 MongoDB replica set پکار دی؛ standalone ته mutations `503` ورکوي. د کاروونکي عادي DB په اتومات نه بدلوو.
 MongoDB transactions د prescription lock، pharmacy permission lock، delivery او audit لیکنې یوځای ساتي.

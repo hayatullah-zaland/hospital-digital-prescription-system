@@ -5,6 +5,68 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## تایید شوي درملتون ته د نسخې لېږل — ۲۰۲۶-۱۲-۱۴
+
+د خپلې signed catalog نسخې په verified signature برخه کې **Send to pharmacy** شته.
+دا یوازې د لیکونکي Doctor لپاره ده؛ cancelled، corrected، draft، legacy، invalid
+signature او بې dispensePlan نسخې یې نه لري. فعال Doctor او وروستۍ اجازه backend
+بیا ګوري. د Admin او نورو رولونو لپاره د لېږلو فورم نشته.
+
+1. **Choose destination pharmacy** ووهئ. د درملتون نوم/code ولټوئ او approved/active
+   درملتون وټاکئ. Hospital او External ډولونه دواړه منل کېږي. د ټاکنې لېست paging،
+   retry او refresh لري؛ ټاکل شوی درملتون د پاڼو او لټون تر منځ ساتل کېږي.
+2. **Confirm prescription transmission** د confirmation وروسته مستقیم
+   `POST /prescriptions/:id/transmissions` ته یوازې pharmacyId او UUID v4 requestId
+   لېږي. Patient، medicines، مقدار، role او signature client نه بدلوي. سرور signed
+   dispensePlan، integrity، cancellation، own doctor او pharmacy approval بیا ګوري.
+3. هره نسخه یوازې یو مقصد لري. د rejected نسخې بل درملتون ته انتقال او بیا لېږل
+   دلته نشته؛ backend duplicate destination/request conflict ردوي. بریالی send
+   د transmission جزئیاتو GET ته ځي؛ queued حالت د pharmacy acceptance معنا نه لري.
+4. د send انتظار کې destination، Cancel، signature verification، outer Refresh او
+   cancellation/correction controls بند دي. د network/5xx نامعلومې پایلې لپاره هماغه
+   requestId/body په React حافظه کې ساتل کېږي؛ **Retry same transmission request**
+   هماغه غوښتنه تکراروي. اتومات retry او browser storage نشته. له دې پاڼې وتل یا
+   refresh key له منځه وړي؛ له نوي send مخکې **Review transmissions** وګورئ. د پاڼې
+   پرېښودلو پر مهال client request لغوه کېږي، څو ناوخته ځواب مسیر بدل نه کړي؛ سرور
+   ښايي تر هغه مخکې لیکنه بشپړه کړې وي. د یوې
+   نسخې unique destination سرور ساتي، خو دا د ټولو navigation حالاتو durable retry نه دی.
+5. Sidebar **Prescription transmissions** او د Pharmacy details **View pharmacy
+   transmissions** لېست ته ځي. مجاز Admin ټول، Doctor خپل، Pharmacists د خپلو فعالو
+   approved/type-matched memberships درملتونونو لېږل شوي ریکارډونه لولي. Patient او
+   Receptionist دا routes نه لري؛ pharmacy membership عمومي patient history نه ورکوي.
+6. `GET /prescription-transmissions` یوازې pharmacyId/status/page/limit کاروي؛
+   د prescriptionId، نوم، نېټې یا patient لټون API نشته. UI یې نه اختراع کوي. List
+   raw IDs ښيي، ځکه API نومونه نه populate کوي. Detail scoped GET د لېږلو حالت،
+   references، version، وختونه، ثابت signed snapshot او quantity/dispensed/remaining
+   ښيي. د دوا نوم د snapshot له medicine ID څخه اخلي؛ current Catalog نه راولي.
+7. د transmission detail GET د signature cryptographic verification نه کوي.
+   UI یې stored snapshot بولي؛ verified approval یا د دوا ورکولو اجازه نه اعلانوي.
+   Missing snapshot خام references او څرګند پیغام ساتي؛ معلومات نه اټکلوي. ناکام
+   refresh پخوانۍ محتوا پټوي، په ځانګړي ډول که غړیتوب revoke یا pharmacy suspend شي.
+
+ټول معلومات خیالي دي او د واقعي ناروغ د درملنې لپاره مناسب نه دي. Send د backend
+موجود MongoDB replica-set transactions او ثابت signing key غواړي. نوی فولډر،
+dependency، backend یا shared Auth بدلون نشته. مستقیم api calls، RHF/Zod، درې ژبې،
+ثابت LTR، Bahij Zar، light/dark او responsive بڼه کارېږي.
+
+`npm run test:transmissions` د خیالي API browser ازموینې چلوي؛ د اصلي database
+send نه کوي. راتلونکې برخه د recipient Pharmacist acknowledge/accept/reject او
+dispensing frontend ده؛ هغه backend APIs له مخکې شته. د pharmacy processing buttons
+په دې پړاو کې نه دي شامل. [د backend قرارداد](../backend/docs/TRANSMISSION_API.md).
+
+تایید: **۸۳ بېلابېلې browser ازموینې په focused runs کې بریالۍ شوې** — ۲۶ نوې
+transmission، ۲۱ signing، ۲۱ cancellation/correction، ۱۰ Dashboard او ۵ appearance.
+په لومړي run کې ۸۰ تېرې شوې؛ یوه نوې ازموینه د lazy page تر ښکاره کېدو مخکې د
+پخواني مخ تکراري متن لوست. څرګند heading انتظار یې سم شو. د send lifecycle وروستۍ
+کتنې څلور focused cases بیا تېر کړل، چې دوه یې نوي leave/pending-cancellation cases دي.
+ټولې بریالۍ suites بې ضرورته بیا نه دي تکرار شوې. UUID/body، pending locks، approved
+picker/search/paging/retry، roles، 404/409/503، stale/missing snapshots، empty/invalid
+filters، session expiry، درې ژبې او LTR وکتل شول. Desktop او پښتو/دري dark mobile
+screenshots هم وکتل شول؛ ټول نوي متنونه ps/fa ژباړې لري. وروستی build بریالی دی؛ د
+initial bundle پخوانی >500 kB advisory شته (شاوخوا ۶۶۵ kB، gzip ۱۹۷ kB). ازموینې
+خیالي API ځوابونه لري؛ د اصلي MongoDB سره end-to-end send نه دی چلول شوی. Backend
+منطق او shared Auth نه دي بدل شوي، نو بشپړې suites بیا نه دي چلول شوې.
+
 ## د درملتونونو ثبت، تایید او غړیتوب — ۲۰۲۶-۱۲-۱۳
 
 Sidebar **Pharmacies** د Admin، Doctor او دواړو Pharmacist رولونو لپاره دی.
@@ -55,7 +117,7 @@ roster filters، stale version، 409/500، empty/retry او invalid ID وازم�
 Desktop او پښتو/دري dark mobile screenshots وکتل شول؛ ټول نوي UI متنونه ژباړې لري.
 اصلي DB نه دی بدل شوی او shared Auth/backend logic نه دي بدل شوي، نو بشپړې suites
 بیا نه دي چلول شوې. Build بریالی دی؛ د initial bundle پخوانی >500 kB advisory شته.
-راتلونکې برخه: تایید شوي درملتون ته د signed نسخې لېږل (Transmission frontend).
+د signed نسخې لېږلو frontend اوس پورته تشریح شوی.
 
 ## د تعامل ازمایښتي قواعد — ۲۰۲۶-۱۲-۱۳
 

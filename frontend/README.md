@@ -5,6 +5,79 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د دواوو ذخیره — ۲۰۲۶-۱۲-۱۴
+
+Sidebar **Medicine inventory** د Admin، hospital_pharmacist او external_pharmacist
+لپاره دی. approved/active pharmacy وټاکئ او **Open pharmacy inventory** ووهئ. د
+Pharmacy details او Transmission details **Manage pharmacy inventory** هم هماغه
+مخ ته ځي. Doctor، Patient او Receptionist stock routes نه لري؛ backend د مناسب
+فعال غړیتوب او pharmacy type اجازه په هر request کې بیا ګوري.
+
+1. څلور summary cards د batches، ټول units، unexpired او expired units شمېرونه
+   ښيي. Batch list د expiry له مخې server ترتیبوي؛ expired/zero batches هم د حساب
+   لپاره پاتې دي. Summary، batch list او movements جلا reads دي، ګډ atomic snapshot
+   نه دي. د summary checkedAt د کابل له مخې ښودل کېږي.
+2. **Receive stock batch** کې Admin او hospital_pharmacist د موجود MedicinePicker
+   له search/paging/retry څخه فعال medicine ټاکي او **Use this medicine** وهي.
+   د picker پخوانی default Add medicine line چلند د نسخو لپاره ساتل شوی.
+3. external_pharmacist د Catalog GET اجازه نه لري؛ UI دا endpoint نه غواړي او د
+   اډمین ورکړل شوی Medicine ID په څرګند valid reference field کې اخلي. Server یې
+   current active simulated eligibility تاییدوي. د رولونو اجازه نه ده پراخه شوې.
+4. Batch number له ۲ تر ۸۰ plain-text توري، quantity له ۱ تر ۱۰۰۰۰۰۰ بشپړ stock
+   units، دقیق future expiry او دلیل له ۲ تر ۵۰۰ تورو غواړي. datetime-local تل
+   **Asia/Kabul** دی؛ `+04:30` په دقیق UTC instant بدلېږي، د کمپیوټر timezone نه کاروي.
+   ناممکنې نېټې هم ردوي. د بستو/dose اتومات conversion نشته. Server batch number
+   trim/uppercase کوي؛ medicine، pharmacy، batch number او expiry وروسته ثابت دي.
+5. Confirmation وروسته مستقیم `POST /pharmacies/:id/inventory/batches` یوازې
+   medicineId/batchNumber/expiresAt/quantity/requestId/reason لېږي. Duplicate batch
+   او د current medicine ناسم حالت backend ردوي؛ client actor/status نه ټاکي.
+6. د batch **Adjust stock** اوسنی batch.version او immutable metadata راښيي.
+   مثبت delta ذخیره زیاتوي؛ منفي یې کموي. صحیح غیرصفر delta تر یو میلیون او وروستی
+   balance له ۰ تر ۱۰۰۰۰۰۰ پورې غواړي. Expired batch ته زیاتوالی منع دی؛ منفي write-off
+   منل کېږي. POST adjustments یوازې delta/version/requestId/reason لېږي. تازه GET
+   نسخه د بل نوي بدلون لپاره وکاروئ؛ batch edit/delete controls نشته.
+7. د POST انتظار کې form، Cancel، paging او Reload بند دي. Network/5xx نامعلومه
+   پایله original body، values او UUID په React حافظه کې قلف ساتي. **Reload inventory**
+   GETونه تازه کوي خو pending body/version نه بدلوي. **Retry same stock request**
+   عین body بیا لېږي؛ اتومات retry نشته. د 400/403/404/409 وروسته نوی write تر reload
+   بند دی؛ failed fields پاتې وي. له مخه وتل/browser refresh حافظه پاکوي؛ له نوي
+   عملیات مخکې movements کې request reference وګورئ. Abort د server commit نه ردوي.
+8. Receipt API د expiry future validation د replay lookup څخه مخکې کوي؛ که د retry
+   تر وخت expiry تېر شوی وي، بیا غوښتنه 400 کېدای شي. د موجود requestId movement
+   وګورئ؛ نوی receipt په اټکل مه جوړوئ. UI د pending replay لپاره نوی expiry/UUID نه جوړوي.
+9. **Stock movements** receipt/adjustment/dispense، reason، actor/batch/medicine/request
+   references، delta او د هماغه عملیات وروسته balance ښيي. دا historical balance دی،
+   current stock نه دی. Medicine/actor نومونه API نه populate کوي؛ UI نومونه نه اټکلوي.
+   Batch او movements paging مستقل دي. Summary/movements مستقل retry لري، Refresh
+   پخوانی failed data پټوي او mutation بریا ټولې کتنې تازه کوي. History immutable ده.
+
+React Hook Form/Zod، مستقیم Axios calls، shared themes، درې ژبې، ثابت LTR او Bahij
+Zar ساتل شوي. نوي folders/dependencies، backend logic یا Auth بدلون نشته. ټول
+معلومات خیالي دي؛ د واقعي ناروغ لپاره نه دي. Mutations د موجود MongoDB replica-set
+transactions غواړي. ذخیره اوس له frontend ثبتېږي؛ د نسخې dispensing لپاره batches
+له همدې مخه برابرولای شئ. Procurement، package conversion، پرمختللي stock alerts
+او clinical returns جلا پاتې کار دی.
+
+`npm run test:inventory` خیالي API browser cases چلوي؛ اصلي DB نه بدلوي.
+[د Inventory API قرارداد](../backend/docs/INVENTORY_API.md).
+راتلونکی frontend پړاو **Patient Portal او د ناروغ د حساب تایید شوې اړیکه** ده.
+
+تایید: **۳۴ بېلابېلې focused browser ازموینې بریالۍ شوې** — ۲۲ نوې Inventory،
+۱۰ Dashboard/navigation او ۲ د موجود prescription/MedicinePicker برخې. د مجازو رولونو
+ورود، درې منع شوي رولونه، دقیق POST/query fields، confirmation/pending locks، د کابل
+expiry د America/Los_Angeles browser timezone سره، ناممکنه/پخوانۍ نېټه، صحیح quantity،
+مثبت/منفي/expired write-off، balance حدود، UUID/body/version replay له reload وروسته،
+409، read/retry/empty، مستقل paging، session expiry او درې ژبې وازمویل شول. لومړي
+run کې ۳۰ تېرې شوې؛ د څلورو test request counters HTML/JavaScript هم شمېرل، نو یوازې
+API ته محدود او هماغه څلور بیا بریالي شول. د وروستي sidebar active state او د ثبت
+وروسته تازه batch/summary/movements د کتنې لپاره ۶ اغېزمن cases بیا بریالي شول؛
+د ښکاره request reference او خوندي retry لپاره ۳ cases هم جلا تایید شوي.
+Desktop او پښتو/دري dark mobile screenshots وکتل شول؛ د نوي module متنونه ps/fa
+ژباړې لري. وروستی build بریالی دی؛ د initial bundle پخوانی >500 kB advisory شته
+(شاوخوا ۷۰۲ kB، gzip ۲۰۵ kB). ازموینو موجود Vite 5173 وکاراوه؛ اصلي DB ته نه دي
+لیکل شوي او live MongoDB end-to-end stock flow نه دی چلول شوی. Backend logic او
+Auth نه دي بدل شوي، نو بشپړې suites بیا نه دي تکرار شوې.
+
 ## د درملتون پروسس او دوا ورکول — ۲۰۲۶-۱۲-۱۴
 
 **Prescription transmissions → View** اوس د خپل approved/active درملتون د فعال
@@ -54,9 +127,9 @@ React Hook Form/Zod، مستقیم Axios calls، درې ژبې، ثابت LTR، 
 تعلیمي ازمایښتونه دي؛ د حقیقي ناروغ درملنه نه تاییدوي. Transactions او ثابت signing
 key د موجود backend شرطونه دي.
 
-ذخیره باید له مخکې موجوده وي؛ اوس یې د موجود backend stock receipt API/Postman له
-لارې برابرولای شئ. د عمومي Inventory مخ، stock receipt، adjustment، summary او
-movements frontend راتلونکی پړاو دی. `npm run test:processing` د همدې برخې mocked
+ذخیره باید له مخکې موجوده وي؛ اوس یې له پورته Inventory frontend څخه برابرولای شئ.
+Stock receipt، adjustment، summary او movements مخونه پورته تشریح شوي دي.
+`npm run test:processing` د همدې برخې mocked
 browser cases چلوي؛ اصلي database نه بدلوي.
 [Transmission قرارداد](../backend/docs/TRANSMISSION_API.md)،
 [Inventory/dispensing قرارداد](../backend/docs/INVENTORY_API.md).
@@ -170,7 +243,7 @@ approved/active او Pharmacist یوازې خپل مناسب فعال غړیتو
 mobile بڼه کارول کېږي. رمزونه یا طبي معلومات په browser storage کې نه ساتل کېږي.
 نوی فولډر، dependency، backend بدلون یا د اجازو پراخوالی نشته. دا خیالي directory
 ده؛ د clinical کار لپاره مناسبه نه ده. Transmission او dispensing frontend اوس پورته
-تشریح شوي؛ عمومي Inventory frontend لا راتلونکی پړاو دی.
+تشریح شوي؛ عمومي Inventory frontend هم اوس په پورته برخه کې شته.
 
 `npm run test:pharmacies` خیالي API browser ازموینې چلوي؛ اصلي DB نه بدلوي.
 قراردادونه: [PHARMACY_API.md](../backend/docs/PHARMACY_API.md) او

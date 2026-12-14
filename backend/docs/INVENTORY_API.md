@@ -6,8 +6,10 @@ Transmission details کې د خپل recipient Pharmacist لپاره batch alloca
 بشپړ dispensing او in-memory UUID replay شته. د scoped inventory GET له پاڼو څخه
 مناسب batches ټاکل کېږي؛ direct dispense POST یوازې version/requestId/reason/lines
 لېږي. Admin او sender Doctor د dispensing history GET لولي. عمومي Inventory receipt،
-adjustment، summary او movement مخونه راتلونکی پړاو دي؛ stock له مخکې د موجود API
-له لارې جوړېږي. [د frontend ترتیب او حدود](../../frontend/README.md). Backend logic
+adjustment، summary او movement مخونه هم اوس د Admin او اړوند Pharmacists لپاره شته.
+External pharmacist د موجود Catalog permissions له امله د اډمین ورکړل شوی Medicine ID
+کاروي؛ backend اجازه نه ده پراخه شوې. د expiry وخت د کابل له مخې دقیق UTC ته بدلېږي.
+[د frontend ترتیب او حدود](../../frontend/README.md). Backend logic
 په دې پړاو کې نه دی بدل شوی.
 
 ټول معلومات simulated او د حقیقي درملنې لپاره نامناسب دي. MongoDB replica set transactions ضرور دي.

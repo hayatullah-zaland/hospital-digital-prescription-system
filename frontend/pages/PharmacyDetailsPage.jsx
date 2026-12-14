@@ -52,6 +52,7 @@ export default function PharmacyDetailsPage() {
     finally { setBusy(false); }
   }
   return <section>
+    {pharmacy?.isActive && pharmacy.approvalStatus === 'approved' && ['hospital_admin', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <Link to={'/pharmacies/' + id + '/inventory'} className="button-secondary mb-5">{t('Manage pharmacy inventory')}</Link>}
     <div className="flex flex-wrap gap-4"><Link to="/pharmacies" className="text-sm font-semibold text-accent underline">{t('Back to pharmacies')}</Link>{pharmacy && <Link to={'/transmissions?pharmacyId=' + pharmacy._id} className="text-sm font-semibold text-accent underline">{t('View pharmacy transmissions')}</Link>}</div>
     <div className="mt-5 flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><Building2 size={18} aria-hidden="true" />{t('Pharmacy directory')}</p><h1 className="mt-3 break-words text-3xl font-bold">{pharmacy ? <bdi>{pharmacy.name}</bdi> : t('Pharmacy details')}</h1></div><button type="button" className="button-secondary" disabled={busy} onClick={() => { if (window.confirm(t('Discard your unsaved changes and reload this record?'))) setAttempt(attempt + 1); }}><RefreshCw size={16} aria-hidden="true" />{t('Reload pharmacy')}</button></div>
     <p className="mt-5 rounded-xl bg-accent-soft p-4 text-sm leading-7 text-soft">{t('Simulated pharmacy directory. Use fictional records only; unsuitable for actual patient care.')}</p>

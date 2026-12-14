@@ -60,6 +60,7 @@ export default function TransmissionDetailsPage() {
         })}</div>
       </div>
       {['hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <PharmacyProcessing item={item} hasSnapshot={Boolean(snapshot)} pending={pendingDispense} blocked={blocked} busy={processingBusy} onPending={setPendingDispense} onBusy={setProcessingBusy} onSaved={processed} onBlocked={() => setBlocked(true)} />}
+      {['hospital_admin', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <Link to={'/pharmacies/' + item.pharmacy + '/inventory'} className="button-secondary mt-5">{t('Manage pharmacy inventory')}</Link>}
       <DispensingHistory key={id} id={id} version={item.version} />
       <p className="mt-5 break-words text-xs leading-6 text-muted"><bdi>{item.mode} · {data.notice}</bdi></p>
     </>}

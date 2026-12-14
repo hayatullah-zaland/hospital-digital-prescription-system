@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import api from '../http.js';
 
-export default function MedicinePicker({ onAdd, selectedIds }) {
+export default function MedicinePicker({ onAdd, selectedIds, buttonLabel = 'Add medicine line' }) {
   const { t } = usePreferences();
   const id = useId();
   const [search, setSearch] = useState('');
@@ -38,6 +38,6 @@ export default function MedicinePicker({ onAdd, selectedIds }) {
     {!data && !failed && <p role="status" className="mt-3 text-xs text-muted">{t('Loading choices…')}</p>}
     {failed && <div className="mt-3"><p role="alert" className="text-sm text-danger">{t('Unable to load choices.')}</p><button type="button" className="mt-2 text-sm text-accent underline" onClick={() => setAttempt(attempt + 1)}>{t('Try again')}</button></div>}
     {data && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs"><p>{data.medicines.length === 0 ? t('No matching choices on this page.') : t('Page {page} of {pages}', { page: data.pagination.page, pages: Math.max(1, data.pagination.totalPages) })}</p><div className="flex gap-3"><button type="button" className="text-accent disabled:opacity-40" disabled={query.page <= 1} onClick={() => setQuery({ search: query.search, page: query.page - 1 })}>{t('Previous')}</button><button type="button" className="text-accent disabled:opacity-40" disabled={query.page >= data.pagination.totalPages} onClick={() => setQuery({ search: query.search, page: query.page + 1 })}>{t('Next')}</button></div></div>}
-    <button type="button" className="button-secondary mt-4" disabled={!choice || selectedIds.includes(choice._id) || selectedIds.length >= 20} onClick={() => onAdd(choice)}>{t('Add medicine line')}</button>
+    <button type="button" className="button-secondary mt-4" disabled={!choice || selectedIds.includes(choice._id) || selectedIds.length >= 20} onClick={() => onAdd(choice)}>{t(buttonLabel)}</button>
   </div>;
 }

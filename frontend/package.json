@@ -24,6 +24,7 @@
     "test:pharmacies": "playwright test pharmacies.spec.js",
     "test:transmissions": "playwright test transmissions.spec.js",
     "test:processing": "playwright test pharmacy-processing.spec.js",
+    "test:inventory": "playwright test inventory.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

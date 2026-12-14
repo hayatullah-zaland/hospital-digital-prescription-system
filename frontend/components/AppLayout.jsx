@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useState } from 'react';
-import { NavLink, Outlet } from 'react-router';
-import { Building2, CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, Send, ShieldAlert, Stethoscope, UserRound, UsersRound } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Building2, CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, Send, ShieldAlert, Stethoscope, UserRound, UsersRound, Warehouse } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -9,6 +9,8 @@ import Header from './Header.jsx';
 export default function AppLayout() {
   const { t } = usePreferences();
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const inventoryActive = pathname === '/inventory' || /^\/pharmacies\/[^/]+\/inventory$/.test(pathname);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
 
   function closeMobileNavigation() {
@@ -39,8 +41,9 @@ export default function AppLayout() {
             {['hospital_admin', 'doctor'].includes(user.role) && <NavLink to="/prescriptions" onClick={closeMobileNavigation} className="sidebar-link"><FilePenLine size={19} aria-hidden="true" />{t('Prescriptions')}</NavLink>}
             {['hospital_admin', 'hospital_pharmacist', 'doctor'].includes(user.role) && <NavLink to="/medicines" onClick={closeMobileNavigation} className="sidebar-link"><Pill size={19} aria-hidden="true" />{t('Medicine catalog')}</NavLink>}
             {['hospital_admin', 'hospital_pharmacist', 'doctor'].includes(user.role) && <NavLink to="/interaction-rules" onClick={closeMobileNavigation} className="sidebar-link"><ShieldAlert size={19} aria-hidden="true" />{t('Interaction rules')}</NavLink>}
-            {['hospital_admin', 'doctor', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <NavLink to="/pharmacies" onClick={closeMobileNavigation} className="sidebar-link"><Building2 size={19} aria-hidden="true" />{t('Pharmacies')}</NavLink>}
+            {['hospital_admin', 'doctor', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <NavLink to="/pharmacies" aria-current={inventoryActive ? 'false' : 'page'} onClick={closeMobileNavigation} className="sidebar-link"><Building2 size={19} aria-hidden="true" />{t('Pharmacies')}</NavLink>}
             {['hospital_admin', 'doctor', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <NavLink to="/transmissions" onClick={closeMobileNavigation} className="sidebar-link"><Send size={19} aria-hidden="true" />{t('Prescription transmissions')}</NavLink>}
+            {['hospital_admin', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <Link to="/inventory" aria-current={inventoryActive ? 'page' : undefined} onClick={closeMobileNavigation} className="sidebar-link"><Warehouse size={19} aria-hidden="true" />{t('Medicine inventory')}</Link>}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link"><UserRound size={19} aria-hidden="true" />{t("My account")}</NavLink>
           </nav>
           <p className="mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">{t("University project")}<br />{t("Academic demonstration")}</p>

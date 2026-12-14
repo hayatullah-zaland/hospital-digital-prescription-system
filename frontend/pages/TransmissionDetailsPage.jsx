@@ -6,6 +6,8 @@ import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { transmissionError, transmissionStatuses } from '../transmissions.js';
 import { appointmentTime } from '../appointments.js';
 import api from '../http.js';
+import PharmacyProcessing from '../components/PharmacyProcessing.jsx';
+import DispensingHistory from '../components/DispensingHistory.jsx';
 
 export default function TransmissionDetailsPage() {
   const { id } = useParams();
@@ -15,9 +17,18 @@ export default function TransmissionDetailsPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [processingBusy, setProcessingBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [pendingDispense, setPendingDispense] = useState(null);
+  const [message, setMessage] = useState('');
+  useEffect(() => { setPendingDispense(null); setMessage(''); }, [id]);
+  function processed(transmission) {
+    setData(current => ({ ...current, transmission }));
+    setMessage('Pharmacy action recorded successfully. Review the updated status and dispensing history.');
+  }
   useEffect(() => {
     const controller = new AbortController();
-    setData(null); setError('');
+    setData(null); setError(''); setBlocked(false);
     if (!/^[a-f\d]{24}$/i.test(id)) { setError('The transmission, your signed prescription or an active authorized pharmacy is unavailable.'); return () => controller.abort(); }
     async function load() {
       try {
@@ -32,9 +43,10 @@ export default function TransmissionDetailsPage() {
   const snapshot = data?.signedSnapshot;
   return <section>
     <Link to="/transmissions" className="text-sm font-semibold text-accent underline">{t('Back to transmissions')}</Link>
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-4"><h1 className="flex items-center gap-3 text-3xl font-bold"><Send size={25} aria-hidden="true" />{t('Transmission details')}</h1><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t('Reload transmission')}</button></div>
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-4"><h1 className="flex items-center gap-3 text-3xl font-bold"><Send size={25} aria-hidden="true" />{t('Transmission details')}</h1><button type="button" className="button-secondary" disabled={processingBusy} onClick={() => setAttempt(attempt + 1)}>{t('Reload transmission')}</button></div>
     <p className="mt-4 rounded-xl bg-accent-soft p-4 text-sm leading-7 text-soft">{t('Stored signed snapshot. This view does not re-verify signature integrity or authorize dispensing. Use fictional records only.')}</p>
     {state?.message && <p role="status" className="mt-5 rounded-xl bg-success-soft p-4 text-success">{t(state.message)}</p>}
+    {message && <p role="status" className="mt-5 rounded-xl bg-success-soft p-4 text-success">{t(message)}</p>}
     {!data && !error && <p role="status" className="mt-6 text-soft">{t('Loading transmission…')}</p>}
     {error && <p role="alert" className="mt-6 rounded-xl bg-danger-soft p-5 text-danger">{t(error)}</p>}
     {item && <>
@@ -47,6 +59,8 @@ export default function TransmissionDetailsPage() {
           return <article key={line.medicine} className="rounded-xl border border-line bg-canvas p-4"><p className="text-xs font-semibold text-accent">{t('Medicine line {number}', { number: index + 1 })}</p><h4 className="mt-2 break-words font-bold"><bdi>{medicine?.name || line.medicine}</bdi></h4><p className="mt-2 break-all text-xs text-muted"><bdi>{line.medicine}</bdi></p><dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">{[['Signed stock units', line.quantity], ['Dispensed stock units', line.dispensed], ['Remaining stock units', line.quantity - line.dispensed], ['Dosage', medicine?.dosage], ['Frequency', medicine?.frequency], ['Duration', medicine?.duration], ['Instructions (optional)', medicine?.instructions]].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-muted">{t(label)}</dt><dd className="mt-2 whitespace-pre-wrap break-words"><bdi>{value === undefined || value === '' ? t('Not provided') : value}</bdi></dd></div>)}</dl></article>;
         })}</div>
       </div>
+      {['hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <PharmacyProcessing item={item} hasSnapshot={Boolean(snapshot)} pending={pendingDispense} blocked={blocked} busy={processingBusy} onPending={setPendingDispense} onBusy={setProcessingBusy} onSaved={processed} onBlocked={() => setBlocked(true)} />}
+      <DispensingHistory key={id} id={id} version={item.version} />
       <p className="mt-5 break-words text-xs leading-6 text-muted"><bdi>{item.mode} · {data.notice}</bdi></p>
     </>}
   </section>;

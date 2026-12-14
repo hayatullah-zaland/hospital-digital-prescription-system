@@ -5,6 +5,74 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د درملتون پروسس او دوا ورکول — ۲۰۲۶-۱۲-۱۴
+
+**Prescription transmissions → View** اوس د خپل approved/active درملتون د فعال
+hospital_pharmacist یا external_pharmacist لپاره **Pharmacy processing** لري.
+Admin او sender Doctor جزئیات او د دوا ورکولو تاریخچه لولي؛ د pharmacist پر ځای
+عملیات نه شي کولای. Backend په هر mutation کې مناسب غړیتوب، pharmacy type، signed
+integrity او cancellation بیا ګوري. د missing snapshot لپاره UI عملیات نه وړاندې کوي.
+
+1. د queued نسخې **Pharmacy action → Acknowledge receipt** وټاکئ. دلیل له ۲ تر ۵۰۰
+   ساده تورو ولیکئ او **Confirm pharmacy action** تایید کړئ. POST acknowledge یوازې
+   اوسنی numeric version او reason لېږي. Received نسخه کې Accept یا Reject ټاکئ؛
+   دواړه جلا POST او خپل دلیل غواړي. Queued مستقیم acceptance/dispensing نه لري.
+2. Accepted یا partially_dispensed نسخه کې **Allocate dispensing batches** ووهئ.
+   `GET /pharmacies/:id/inventory?page=1&limit=10` د هماغه درملتون ذخیره لولي.
+   API د دوا/search فلټر نه لري؛ UI د همدې پاڼې مناسب batches ښيي: نه ختم شوي،
+   ذخیره لرونکي او له پاتې prescribed medicine IDs سره برابر. د نورو لپاره paging
+   شته؛ Refresh/Retry شته او ټاکل شوې rows/مقدارونه د پاڼو تر منځ ساتل کېږي.
+3. **Add batch** سره له ۱ تر ۲۰ distinct batches وټاکئ، بشپړ stock units ولیکئ.
+   څو batches د یوې دوا لپاره منل کېږي؛ UI یې مجموعي مقدار د نسخې له پاتې مقدار سره
+   پرتله کوي. Expired، zero-stock، foreign pharmacy او نابلده دوا نه ټاکل کېږي.
+   Stock/expiry بیا د submit پر وخت له ټاکل شوي metadata سره کتل کېږي؛ دا معلومات
+   snapshot دي او server وروستی موجود stock په transaction کې تاییدوي.
+4. **Confirm dispensing** دلیل او confirmation غواړي. مستقیم POST dispense یوازې
+   version، UUID v4 requestId، reason او ordered `{batchId, quantity}` lines لېږي.
+   Client medicine/pharmacy/actor/dispensed/status نه ټاکي. Dose متن د stock مقدار
+   نه بدلوي. جزوي ورکړه partially_dispensed او د ټولو پاتې مقدارونو ورکړه dispensed
+   کوي. Stock، dispensing record، movement او audit backend په یوه transaction کې ساتي.
+5. د POST انتظار کې fields، Cancel او د مخ Reload بند دي. د status-change ناکامي
+   بیا write بندوي؛ **Reload transmission** باید وروستی حالت ولولي، ځکه دا غوښتنې
+   UUID replay نه لري. د دوا ورکولو 400/403/404/409 هم د نوې لیکنې مخکې reload غواړي.
+6. د network/5xx نامعلوم dispensing لپاره هماغه body/UUID په React حافظه کې تړلی
+   پاتې کېږي. **Reload transmission** او **Refresh dispensing history** یې نه ورکوي؛
+   حتی که اوسنی حالت dispensed شوی وي، **Retry same dispensing request** هماغه پخوانی
+   version او ordered lines لېږي. Server replay stock بیا نه کموي. اتومات retry نشته.
+   له مخه وتل یا browser refresh حافظه پاکوي؛ له نوي عملیات مخکې تاریخچه وګورئ.
+   له مخه وتلو سره request abort کېږي، خو server ښايي له مخکې ثبت بشپړ کړی وي.
+7. **Dispensing history** د sender Doctor، Admin او اړوند Pharmacists لپاره scoped
+   GET dispenses/page/limit لولي. Reason، وخت، pharmacist/request/batch/medicine IDs
+   او مقدارونه ښيي؛ API نومونه نه populate کوي. Pagination، loading، empty/error،
+   retry او refresh شته. ناکام refresh پخوانۍ تاریخچه پټوي. Edit/Delete نشته.
+8. Rejected، cancelled او dispensed حالتونه نوې لیکنه نه لري. له دوا ورکولو وروسته
+   clinical returns، transfer او correction جلا workflow غواړي؛ دلته نه دي جوړ شوي.
+
+React Hook Form/Zod، مستقیم Axios calls، درې ژبې، ثابت LTR، Bahij Zar، shared theme
+او responsive بڼه کارېږي. Clinical contents/reasons/retry bodies storage ته نه ځي.
+نوې dependency، فولډر، backend logic یا shared Auth بدلون نشته. ټول عملیات خیالي
+تعلیمي ازمایښتونه دي؛ د حقیقي ناروغ درملنه نه تاییدوي. Transactions او ثابت signing
+key د موجود backend شرطونه دي.
+
+ذخیره باید له مخکې موجوده وي؛ اوس یې د موجود backend stock receipt API/Postman له
+لارې برابرولای شئ. د عمومي Inventory مخ، stock receipt، adjustment، summary او
+movements frontend راتلونکی پړاو دی. `npm run test:processing` د همدې برخې mocked
+browser cases چلوي؛ اصلي database نه بدلوي.
+[Transmission قرارداد](../backend/docs/TRANSMISSION_API.md)،
+[Inventory/dispensing قرارداد](../backend/docs/INVENTORY_API.md).
+
+تایید: **۴۶ focused browser tests په یوه run کې بریالي شول** — ۲۰ نوي processing
+او ۲۶ د transmission اړوند پخواني cases. د دواړو Pharmacist رولونو عملیات، Admin/
+Doctor read-only، queued/received transitions، دلیل/confirmation، هر نوی version،
+جزوي/بشپړ dispensing، distinct batches او ۲۰-row حد، stock/expiry/pharmacy/medicine
+فلټرونه، مجموعي پاتې مقدار، pending controls، 409/404، نامعلومه پایله، reload سره
+هماغه ordered UUID/body replay، history paging/retry او session expiry وازمویل شول.
+Desktop او پښتو/دري dark mobile screenshots وکتل شول؛ د نوي module ټول UI متنونه
+ژباړې لري. Production build بریالی دی؛ د initial bundle پخوانی >500 kB advisory
+شته (شاوخوا ۶۸۲ kB، gzip ۲۰۱ kB). ازموینې mock API ځوابونه کاروي؛ اصلي DB ته
+نه دي لیکل شوي او live transaction/stock end-to-end جریان نه دی چلول شوی. Backend
+منطق او shared Auth نه دي بدل شوي، نو بشپړې suites بیا نه دي تکرار شوې.
+
 ## تایید شوي درملتون ته د نسخې لېږل — ۲۰۲۶-۱۲-۱۴
 
 د خپلې signed catalog نسخې په verified signature برخه کې **Send to pharmacy** شته.
@@ -50,9 +118,8 @@ dependency، backend یا shared Auth بدلون نشته. مستقیم api call
 ثابت LTR، Bahij Zar، light/dark او responsive بڼه کارېږي.
 
 `npm run test:transmissions` د خیالي API browser ازموینې چلوي؛ د اصلي database
-send نه کوي. راتلونکې برخه د recipient Pharmacist acknowledge/accept/reject او
-dispensing frontend ده؛ هغه backend APIs له مخکې شته. د pharmacy processing buttons
-په دې پړاو کې نه دي شامل. [د backend قرارداد](../backend/docs/TRANSMISSION_API.md).
+send نه کوي. د recipient Pharmacist acknowledge/accept/reject او dispensing frontend
+اوس په پورته برخه کې تشریح شوی. [د backend قرارداد](../backend/docs/TRANSMISSION_API.md).
 
 تایید: **۸۳ بېلابېلې browser ازموینې په focused runs کې بریالۍ شوې** — ۲۶ نوې
 transmission، ۲۱ signing، ۲۱ cancellation/correction، ۱۰ Dashboard او ۵ appearance.
@@ -102,8 +169,8 @@ approved/active او Pharmacist یوازې خپل مناسب فعال غړیتو
 مستقیم api.get/api.post/api.patch، درې ژبې، ثابت LTR، Bahij Zar، light/dark او
 mobile بڼه کارول کېږي. رمزونه یا طبي معلومات په browser storage کې نه ساتل کېږي.
 نوی فولډر، dependency، backend بدلون یا د اجازو پراخوالی نشته. دا خیالي directory
-ده؛ د clinical کار لپاره مناسبه نه ده. Transmission، dispensing او inventory APIs
-په backend کې شته، خو frontend یې جلا راتلونکې برخې دي.
+ده؛ د clinical کار لپاره مناسبه نه ده. Transmission او dispensing frontend اوس پورته
+تشریح شوي؛ عمومي Inventory frontend لا راتلونکی پړاو دی.
 
 `npm run test:pharmacies` خیالي API browser ازموینې چلوي؛ اصلي DB نه بدلوي.
 قراردادونه: [PHARMACY_API.md](../backend/docs/PHARMACY_API.md) او

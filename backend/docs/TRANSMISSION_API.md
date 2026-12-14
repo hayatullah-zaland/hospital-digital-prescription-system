@@ -7,7 +7,8 @@
 retry هماغه body په حافظه کې ساتي. Browser storage ته طبي محتوا نه ځي. د Sidebar
 **Prescription transmissions** لېست او detail د موجود scoped GET له لارې لوستل کېږي.
 Detail stored signed snapshot ښيي؛ cryptographic verification نه ادعا کوي. د pharmacist
-acknowledge/accept/reject او dispense frontend راتلونکی پړاو دی. Backend منطق نه دی بدل
+acknowledge/accept/reject، batch allocation، dispensing او history frontend اوس هم شته.
+عمومي Inventory frontend راتلونکی پړاو دی. Backend منطق نه دی بدل
 شوی. [د frontend ترتیب او حدود](../../frontend/README.md).
 
 دا یوازې د خیالي معلوماتو simulated workflow دی، د حقیقي ناروغ د درملنې لپاره مناسب نه دی.

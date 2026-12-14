@@ -27,6 +27,7 @@ async function setup(page, role = 'doctor', language = 'en') {
   await page.route('**/api/pharmacies/' + pharmacyId, route => route.fulfill({ json: { pharmacy } }));
   await page.route('**/api/prescription-transmissions?*', route => route.fulfill({ json: list('transmissions', [transmission]) }));
   await page.route('**/api/prescription-transmissions/' + transmissionId, route => route.fulfill({ json: { transmission, signedSnapshot: payload, notice: 'Academic simulation only.', usableForClinicalCare: false } }));
+  await page.route('**/api/prescription-transmissions/' + transmissionId + '/dispenses?*', route => route.fulfill({ json: list('dispenses', []) }));
 }
 async function openSend(page) {
   await page.goto('/prescriptions/' + rxId);
@@ -182,7 +183,8 @@ for (const role of ['doctor', 'hospital_admin', 'hospital_pharmacist', 'external
     expect(queries.at(-1)).toEqual({ page: '2', limit: '10', pharmacyId, status: 'queued' });
     await page.getByRole('link', { name: 'View transmission ' + transmissionId, exact: true }).click();
     await expect(page.getByText('Signed Fictional Patient', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /accept|reject|dispense/i })).toHaveCount(0);
+    if (role.endsWith('_pharmacist')) await expect(page.getByRole('button', { name: 'Confirm pharmacy action', exact: true })).toBeVisible();
+    else await expect(page.getByRole('heading', { name: 'Pharmacy processing', exact: true })).toHaveCount(0);
     if (role.endsWith('_pharmacist')) await expect(page.getByRole('link', { name: 'View prescription', exact: true })).toHaveCount(0);
     else await expect(page.getByRole('link', { name: 'View prescription', exact: true })).toHaveAttribute('href', '/prescriptions/' + rxId);
   });

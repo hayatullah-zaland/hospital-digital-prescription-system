@@ -23,6 +23,7 @@
     "test:interactions": "playwright test interaction-rules.spec.js",
     "test:pharmacies": "playwright test pharmacies.spec.js",
     "test:transmissions": "playwright test transmissions.spec.js",
+    "test:processing": "playwright test pharmacy-processing.spec.js",
     "test:ui": "playwright test"
   },
   "engines": {

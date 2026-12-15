@@ -1,6 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { Link } from 'react-router';
 import api from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
@@ -100,6 +101,7 @@ export default function DashboardPage() {
           {summary.clinicalData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("Ask your hospital administrator to verify and link your patient record before viewing your medical summary.")}</p>}
           {summary.pharmacyData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("An active membership in an approved pharmacy is required to view your pharmacy summary.")}</p>}
 
+          <Link to="/notifications" className="button-secondary mt-6">{t('Open notification inbox')}</Link>
           <dl className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(card => <StatCard key={card.label} label={card.label} value={card.value} note={card.note} />)}
           </dl>

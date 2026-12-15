@@ -5,6 +5,68 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## خبرتیاوې — ۲۰۲۶-۱۲-۱۵
+
+1. د هر رول په حساب Sidebar **Notifications** یا د Dashboard **Open notification
+   inbox** پرانیزئ. `GET /notifications` یوازې خپل inbox لولي؛ client د بل recipient
+   ID نه لېږي. **Notification status** ټولې، unread یا read خبرتیاوې فلټر کوي؛
+   filter بدلول لومړۍ پاڼې ته ځي. Pagination د سرور page/limit کاروي.
+2. **Unread across your inbox** د حساب ټول unread شمېر دی؛ د filter/page شمېر نه دی.
+   **Refresh inbox** تازه read کوي او د ناکامې کتنې پر مهال پخواني معلومات پټوي.
+   د اعلان اصلي title/message نه ژباړو؛ یوازې UI labels/feedback ژباړېږي.
+3. **View notification** جلا recipient-only `GET /notifications/:id` لولي. یوازې
+   پرانیستل readAt نه بدلوي. **Mark as read** تش `{}` په PATCH `/:id/read` لېږي؛
+   د سرور readAt ښيي او تڼۍ وروسته ورکېږي. Retry هماغه idempotent PATCH دی؛ لومړی
+   readAt نه بدلوي. Mark-unread، edit او delete APIs نشته او UI یې نه جوړوي.
+4. د **Back to inbox** په تګ سره count له سره لوستل کېږي؛ Dashboard ته ستنېدل هم
+   summary تازه لولي. Live push/WebSocket/polling او global unread badge نه دي جوړ شوي.
+5. یوازې Admin **Send announcement** ویني. `/auth/users?page&limit=50` د حسابونو
+   موجود لېست لولي؛ ټول رولونه انتخابېدای شي. انتخاب د account pages په بدلون کې
+   ساتل کېږي. Recipient د User account ID دی؛ Patient record/Doctor profile ID نه دی.
+6. د ترلاسه کوونکي حساب، title له ۲ تر ۱۰۰ او message له ۲ تر ۵۰۰ plain-text تورو
+   ولیکئ. HTML/control characters رد کېږي. له confirmation وروسته مستقیم POST
+   یوازې recipientId/title/message/requestId لېږي؛ type، actor او readAt سرور ټاکي.
+   عمومي اداري پیغام کې تشخیص، دوا، پاسورډ او شخصي طبي معلومات مه لیکئ.
+7. بریا recipient/reference ښيي؛ Admin ته د بل حساب notification detail لینک نه
+   ورکوي. لېږونکی حتی Admin هم د بل recipient inbox نه شي لوستلای. **Create another
+   announcement** نوی تش فورم جوړوي. لېږل شوي اعلانونه خپل sender outbox نه لري.
+8. Network/5xx نامعلومه پایله original normalized body او UUID په React حافظه کې
+   قلف ساتي؛ fields بند وي او **Retry same announcement** عین غوښتنه بیا لېږي.
+   د accounts reload pending body نه بدلوي. Server replayed:true له duplicate پرته
+   پخوانۍ بریا تاییدوي. 400/403/404/409 وروسته نوی send تر بریالي account reload بند
+   وي؛ fields ساتل کېږي. اتومات write retry نشته. له مخه وتل/refresh pending معلومات
+   پاکوي؛ Abort د server commit نه لغوه کوي. د اعلان له بیا جوړولو مخکې ترلاسه
+   کوونکي سره پایله وګورئ. Clinical/message/retry data browser storage ته نه لیکو.
+9. Workflow ډول د موجود backend له خوا verified patient ته عمومي نسخه خبرونه
+   ورکوي؛ UI د patient لپاره **Open patient portal** لینک ښيي. Portal اوسنی active
+   verified link جلا غواړي. Notification د clinical access بدیل نه دی؛ detail کې
+   clinical staff APIs یا د ناروغ اټکلي IDs نه کاروو. Unlinked patient خپل عمومي inbox
+   لوستلای شي. Appointment automation، email، SMS او push په دې پړاو کې نشته.
+
+هماغه shared theme، ثابت LTR، Bahij Zar او English/Pashto/Dari کارول شوي.
+نوي folders/dependencies، backend logic یا shared Auth بدلون نشته.
+قرارداد: [NOTIFICATION_API.md](../backend/docs/NOTIFICATION_API.md).
+
+تایید: **۲۹ focused browser ازموینې بریالۍ** — ۱۹ نوې Notification او ۱۰ اغېزمنې
+Dashboard ازموینې. شپږ رولونه، own inbox، فلټر/paging، explicit mark-read، server
+readAt، updated counts، plain-text validation، recipient paging، exact UUID/body
+retry، 400/403/404/409، safe text rendering، 401 او ps/fa dark mobile LTR پوښل شوي.
+Desktop/mobile screenshots او د module د ۶۴ متنونو ps/fa ژباړې وکتل شوې. Build او
+staged whitespace check بریالي دي؛ د initial chunk پخوانی >500 kB advisory شته
+(شاوخوا ۷۳۱ kB، gzip ۲۱۲ kB). دا mocked API browser tests دي؛ اصلي DB ته اعلان نه
+دی لېږل شوی او live notification workflow end-to-end نه دی چلول شوی. Backend suite
+بیا نه ده چلول شوې، ځکه backend application کوډ نه دی بدل شوی.
+
+له دې برخې وروسته درې لویې frontend ډلې پاتې دي: Reports/analytics، Users/sessions،
+Settings/audit؛ بیا وروستۍ ګډه کتنه.
+
+```powershell
+npm run test:notifications
+```
+
+که Vite له مخکې روان وي، د هماغه سرور URL په `PLAYWRIGHT_BASE_URL` کې ورکړئ؛
+په یوه پروژه کې دوهم Vite مه چلوئ. Browser tests خیالي API ځوابونه کاروي.
+
 ## کوچنی Sidebar — ۲۰۲۶-۱۲-۱۴
 
 په ۷۶۸ پکسلو او لویه پرده کې د Header د مېنو تڼۍ Sidebar له ۲۴۰ څخه ۸۰ پکسلو

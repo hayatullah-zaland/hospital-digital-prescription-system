@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { Bell, Building2, CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, Send, ShieldAlert, Stethoscope, UserRound, UsersRound, Warehouse } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarDays, ClipboardList, FilePenLine, LayoutDashboard, Pill, Send, ShieldAlert, Stethoscope, UserRound, UsersRound, Warehouse } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
@@ -47,6 +47,7 @@ export default function AppLayout() {
             {['hospital_admin', 'hospital_pharmacist', 'external_pharmacist'].includes(user.role) && <Link to="/inventory" aria-current={inventoryActive ? 'page' : undefined} onClick={closeMobileNavigation} className="sidebar-link" title={t('Medicine inventory')}><Warehouse size={19} aria-hidden="true" /><span className="sidebar-label">{t('Medicine inventory')}</span></Link>}
             <NavLink to="/account" onClick={closeMobileNavigation} className="sidebar-link" title={t('My account')}><UserRound size={19} aria-hidden="true" /><span className="sidebar-label">{t('My account')}</span></NavLink>
             <NavLink to="/notifications" onClick={closeMobileNavigation} className="sidebar-link" title={t('Notifications')}><Bell size={19} aria-hidden="true" /><span className="sidebar-label">{t('Notifications')}</span></NavLink>
+            {user.role !== 'patient' && <NavLink to="/reports" onClick={closeMobileNavigation} className="sidebar-link" title={t('Reports')}><BarChart3 size={19} aria-hidden="true" /><span className="sidebar-label">{t('Reports')}</span></NavLink>}
           </nav>
           <p className="sidebar-footer mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">{t("University project")}<br />{t("Academic demonstration")}</p>
         </aside>

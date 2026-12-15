@@ -5,6 +5,76 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## راپورونه او تحلیلونه — ۲۰۲۶-۱۲-۱۵
+
+Sidebar **Reports** د Admin، Doctor، Receptionist او دواړو Pharmacist رولونو لپاره
+دی. Patient دا پاڼه نه لري. Backend د JSON او CSV لپاره بیا خپله اجازه ګوري؛
+د client د ډولونو لېست د سرور authorization بدیل نه دی.
+
+1. **Report type** د Admin لپاره appointments/prescriptions/safety-checks/inventory،
+   د Doctor لپاره لومړي درې، Receptionist ته یوازې appointments او Pharmacist ته
+   یوازې inventory ښيي. Doctor scope د خپل User حساب له مخې سرور ټاکي؛ د بل
+   doctor یا patient ID هېڅ report query ته نه لېږو.
+2. د نېټو راپور کې **From date (Kabul)** او **To date (Kabul)** وټاکئ او **Generate
+   report** ووهئ. لومړنی انتخاب د کابل وروستۍ ۳۰ ورځې دی؛ دواړه حدود شامل دي.
+   صحیح Gregorian نېټه او له ۱ تر ۹۰ ورځو منظمه موده RHF/Zod ګوري؛ سرور هم بیا
+   اعتبارسنجي کوي. د browser timezone د نېټو مانا نه بدلوي. Report په mount کې
+   اتومات نه غوښتل کېږي، ځکه هر بریالی read خپل audit ثبتوي.
+3. `GET /reports/:type` یوازې from/to/format:json لېږي. Server total، byStatus او
+   date/status rows ورکوي. **Displayed report** server scope، generatedAt او پلي
+   شوې موده ښيي. Counts by status او Daily totals د همدې مجموعو ساده CSS ګرافونه
+   دي؛ نوې chart dependency نه ده نصب شوې. ورځنی ګراف د حالتونو مجموعې جمع کوي؛
+   یوازې د records لرونکې ورځې ښيي، د بې‌ریکارډ ورځو لپاره اټکلي rows نه جوړوي.
+4. Table هره پاڼه د بشپړ راستانه شوي bounded راپور ۲۵ rows ښيي؛ دا client paging
+   دی، API ته page/status اضافي query نه ځي. تش راپور صفر totals او څرګند empty
+   state لري. Prescription count د ریکارډ شمېر دی، revision شمېر نه دی؛ academic
+   signed، cancelled signed او legacy records پکې شاملېږي. Safety شمېر د تاریخي
+   simulated check هڅې دی، نه unique نسخې یا د اوسني خوندیتوب تایید.
+5. Inventory کې موجود PharmacyPicker د approved/active pharmacy له ټاکلو سره
+   `GET /reports/inventory?pharmacyId&format=json` لولي. Pharmacist یوازې د خپل
+   مناسب active membership pharmacy ته لاسرسی لري؛ نور stock APIs نه لولي.
+   from/to نه لېږل کېږي. Snapshot د هر Medicine ID batches/totalUnits/usableUnits/
+   expiredUnits ښيي؛ aggregate cards هم له همدغو rows جمع کېږي. نومونه نه اټکلوي
+   او catalog permission نه پراخوي. Unexpired واحدونه clinical safety یا د دوا
+   current eligibility نه ثابتوي. Server له ۵۰۰ medicines زیات راپور په 409 ردوي.
+6. **Download CSV** یوازې د بریالي JSON راپور وروسته فعال دی. د فورم فلټر بدل
+   شي، تر نوي Generate پورې بندېږي؛ پخوانی ښکاره راپور خپل applied filters ښکاره
+   ساتي. د ډول بدلون پخوانی راپور پاکوي. CSV د پلي شوو فلټرونو په format:csv
+   مستقیم له سروره Blob اخلي؛ د جدول له اوسني page څخه فایل نه جوړوي.
+7. CSV نوی server aggregate او جلا audited request دی؛ له مخکیني JSON snapshot
+   سره د معلوماتو بدلون ممکن دی. Browser ته د download پیل پیغام ورکول کېږي،
+   نه د disk save د بشپړېدو ادعا. Export JSON/error په اټکل CSV نه ګرځوو. اصلي
+   server bytes او English CSV ستونې/notice نه بدلېږي. Inventory فایل simulated
+   نوم لري؛ د دې CSV پنځه ستونې د inventory API هماغه محدود قالب دی.
+8. ناکام JSON پخوانۍ شمېرې پټوي؛ retry د Generate له لارې نوی read دی. CSV failure
+   فایل نه جوړوي، او 403/404 پخوانی ښکاره راپور هم پاکوي. 401 Login ته ځي. DB/audit
+   failure نیمګړی راپور نه ښيي. Reads/export خپل audit زیاتوي، خو clinical records
+   نه بدلوي. Report/CSV/filter data په browser storage کې نه ساتل کېږي.
+
+درې ژبې، ګډ theme variables، Bahij Zar، ثابت LTR او کوچنی Sidebar ساتل شوي.
+نوي folders، dependencies، backend logic یا shared Auth بدلون نشته. راپورونه
+تعلیمي aggregate counts دي؛ patient row export، مالي راپور، validated clinical
+تحلیل او historical inventory balance پکې نشته.
+قرارداد: [REPORTS_API.md](../backend/docs/REPORTS_API.md).
+
+تایید: **۲۶ بېلابېلې focused ازموینې بریالۍ** — ۲۵ browser cases او یوه د نېټو
+د حدونو ازموینه. د کارتونو/جدول د وروستي برابرولو وروسته درې ظاهري cases بیا
+وچلېدل؛ ټول executions ۲۹ دي. Role choices/ownership، د کابل default د بل browser
+timezone لاندې، ۹۰ ورځې، chart aggregation، empty/table paging، exact CSV bytes،
+dirty filters، inventory scope، audit/export failure، revoked access او 401 پوښل
+شوي. Desktop او ps/fa dark mobile بڼه او د ۷۳ UI متنونو ژباړې وکتل شوې.
+Build او staged whitespace check بریالي دي؛ د initial chunk پخوانی >500 kB advisory
+شته (شاوخوا ۷۴۴ kB، gzip ۲۱۶ kB). Mock APIs کارول شوي؛ حقیقي database/audit ته
+نه دي لیکل شوي او live report workflow end-to-end نه دی چلول شوی. Backend code
+نه دی بدل شوی، نو backend suite بیا نه ده چلول شوې.
+
+```powershell
+npm run test:reports
+```
+
+اوس دوه لویې frontend ډلې پاتې دي: Users/sessions او Settings/audit؛ ورپسې وروستۍ
+ګډه کتنه. پخواني نېټه‌لرونکي یادښتونه د هماغه پړاو تاریخي حالت ښيي.
+
 ## خبرتیاوې — ۲۰۲۶-۱۲-۱۵
 
 1. د هر رول په حساب Sidebar **Notifications** یا د Dashboard **Open notification

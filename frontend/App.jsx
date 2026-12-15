@@ -38,6 +38,7 @@ const PatientPortalPage = lazy(() => import('./pages/PatientPortalPage.jsx'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage.jsx'));
 const NotificationDetailsPage = lazy(() => import('./pages/NotificationDetailsPage.jsx'));
 const NotificationFormPage = lazy(() => import('./pages/NotificationFormPage.jsx'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage.jsx'));
 
 export default function App() {
   // خوندي پاڼې یوازې ننوتلی کاروونکی د خپل رول له مخې لیدلی شي.
@@ -51,6 +52,9 @@ export default function App() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/notifications/:id" element={<NotificationDetailsPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist']} />}>
+            <Route path="/reports" element={<ReportsPage />} />
+          </Route>
           <Route element={<ProtectedRoute allowedRoles={['patient']} />}>
             <Route path="/portal" element={<PatientPortalPage key="overview" />} />
             {['appointments', 'history', 'prescriptions', 'allergies', 'dispenses'].map(section => <Route key={section} path={'/portal/' + section} element={<PatientPortalPage key={section} section={section} />} />)}

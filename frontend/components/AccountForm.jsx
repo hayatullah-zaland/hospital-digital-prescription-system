@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
+import { roleNames } from '../roles.js';
 
 // د عام ثبت او د اډمین د حساب جوړولو شرطونه ګډ ساتو.
 const schema = z.object({
@@ -10,12 +11,13 @@ const schema = z.object({
   password: z.string().min(12, 'Use at least 12 characters.').refine(
     value => new TextEncoder().encode(value).length <= 72, 'Password must be at most 72 UTF-8 bytes.',
   ),
+  role: z.enum(Object.keys(roleNames)).optional(),
 });
 
-export default function AccountForm({ onSave }) {
+export default function AccountForm({ onSave, allowRole = false }) {
   const { t } = usePreferences();
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(schema), defaultValues: { name: '', email: '', password: '' },
+    resolver: zodResolver(schema), defaultValues: { name: '', email: '', password: '', ...(allowRole ? { role: 'patient' } : {}) },
   });
 
   async function onSubmit(values) {
@@ -36,6 +38,7 @@ export default function AccountForm({ onSave }) {
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6" aria-busy={isSubmitting}>
       <fieldset disabled={isSubmitting} className="space-y-4">
         <legend className="sr-only">{t('Account details')}</legend>
+        {allowRole && <div><label htmlFor="new-account-role" className="form-label">{t('Account role')}</label><select id="new-account-role" className="form-input" {...register('role')}>{Object.entries(roleNames).map(([role, name]) => <option key={role} value={role}>{t(name)}</option>)}</select></div>}
         <div>
           <label htmlFor="name" className="form-label">{t('Full name')}</label>
           <input id="name" autoComplete="name" className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />

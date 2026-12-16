@@ -28,7 +28,8 @@
     "test:portal": "playwright test patient-portal.spec.js",
     "test:notifications": "playwright test notifications.spec.js",
     "test:reports": "playwright test reports.spec.js",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:accounts": "playwright test accounts.spec.js"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

@@ -62,14 +62,15 @@ export default function CatalogPage({ isMedicine = false }) {
   }, [base, search, page, form, isActive, ingredientId, isMedicine, canWrite, attempt]);
 
   function filter(name, value) {
-    const next = new URLSearchParams(params);
+    // ژر پرله‌پسې انتخابونه د browser له وروستي URL سره یوځای ساتو.
+    const next = new URLSearchParams(window.location.search);
     next.delete('page');
     if (value) next.set(name, value);
     else next.delete(name);
     setParams(next);
   }
   function changePage(value) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
     next.set('page', String(value));
     setParams(next);
   }

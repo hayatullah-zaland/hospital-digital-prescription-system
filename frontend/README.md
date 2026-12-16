@@ -5,6 +5,76 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## وروستۍ دوې Frontend برخې — ۲۰۲۶-۱۲-۱۶
+
+### ۱. Users او My sessions
+
+- **Users** یوازې hospital_admin ته ښکاري. `GET /auth/users?page&limit` د سرور
+  pagination کاروي؛ د نوم/email لټون یوازې په ښکاره پاڼه کې دی، د ټول DB لټون نه دی.
+- **Create user account** د موجود AccountForm، RHF/Zod او `POST /auth/users` له
+  لارې له شپږو موجودو رولونو حساب جوړوي. د اډمین token نه بدلوي. عام Signup بیا
+  هم role selector نه لري؛ د doctor profile، patient link او pharmacy membership
+  جلا موجودې پاڼې کاروي. عمومي role-change/password-recovery API نه اټکلېږي.
+- **Change status** دلیل، د اډمین اوسنی password او څرګند checkbox تایید غواړي.
+  `PATCH /auth/users/:id/status` یوازې isActive/version/reason/password لېږي؛
+  version هماغه server authVersion دی. اډمین حسابونه دلته نه غیرفعالېږي.
+  هر بدلون پخواني tokens باطلوي؛ بیا فعالول نوی login غواړي. Password نه ساتل
+  کېږي او د ناکام تایید وروسته پاکېږي. یوازې د همدې endpoint دقیق
+  `Approval password is incorrect` ځواب session نه ختموي؛ نور 401 logout کوي.
+- د conflict، permission یا نامعلومې لیکنې وروسته پخوانی form پاکېږي او تازه
+  Users GET کېږي. لیکنه په اتومات ډول نه تکرارېږي؛ تازه حالت باید بیا وکتل شي.
+- **My sessions** ټولو شپږو رولونو ته شته؛ `GET /auth/sessions?page&limit` یوازې
+  د خپل حساب active/unexpired sessions ښيي. currentSessionId له سرور راځي.
+  د بلې خپلې ناستې بندول څرګند تایید او `POST /auth/sessions/:id/revoke {}` غواړي؛
+  د اوسني browser بندول موجود logout کاروي، server session او local token دواړه
+  پاکوي. Device/IP معلومات API نه لري، نو جعلي معلومات نه ښیو.
+
+### ۲. Hospital settings او Audit history
+
+- **Hospital settings** ټولو ننوتلو رولونو ته public-safe contacts ښيي:
+  `GET /settings/hospital` نه لیکي؛ default version 0 هم ملاتړ لري.
+- یوازې اډمین **Edit hospital contacts** لري. RHF/Zod د plain text، نوم، phone،
+  email او reason حدود ګوري. `PATCH /settings/hospital` یوازې بدل شوي contact
+  fields، numeric version او reason لېږي؛ optional contacts په تش متن پاکېږي.
+  Timezone ثابت Asia/Kabul دی. Clinical policy، signing keys او theme دلته نه بدلېږي.
+- د stale version یا نامعلومې لیکنې وروسته تازه GET او پاک form راځي؛ blind retry
+  نشته. Settings/history د موجود Backend له atomic ساتنې کار اخلي.
+- **Audit history** یوازې اډمین ته read-only ده: `GET /audit-logs` from/to، action،
+  actorId او page/limit لېږي. د کابل وروستۍ ۳۰ ورځې default، inclusive ۱–۹۰ ورځې حد
+  دی. Apply filters څرګند دی؛ pagination او refresh پلي شوي filters ساتي، draft
+  filter بدلونونه په پټه نه لېږي. ټول ۲۴ موجود backend actions انتخاب لري.
+- اصلي actor/target IDs، وخت، reason، version، before/after او report metadata ښيي.
+  نومونه، reasons او API ارزښتونه نه ژباړو؛ متن په React کې escape کېږي. دا د
+  ثبت شوو events کتنه ده؛ د پخوانیو modules ټول events، login failures او رد شوې
+  غوښتنې لا بشپړ audit نه لري. د audit د بدلولو یا حذفولو UI نشته.
+
+دواړه برخې مستقیم api.get/post/patch، ګډ theme او en/ps/fa ژباړې کاروي؛ ټول
+layout LTR پاتې دی، mobile collapse او desktop minimize ساتل شوي. نوې سرچینه،
+dependency یا فولډر نه دی جوړ شوی. له token او بڼې پرته د حساب، password، audit
+او settings معلومات browser storage ته نه ځي.
+
+ازموینې: `npm run test:accounts` او `npm run test:admin-settings`؛ ټولې **۳۲**
+نوې browser cases بریالۍ دي. Mock API او خیالي معلومات دي؛ حقیقي DB نه بدلوي.
+د بشپړ Frontend milestone suite پایله: **۳۹۵/۳۹۷** په لومړۍ عمومي دوره کې بریالۍ
+شوې. د ژبې د فایل د dev-server تازه کېدو له امله د allergy یو case بیا load شوی
+و؛ جلا بیا ازموینه یې بریالۍ شوه. د Catalog چټکو پرله‌پسې filters یو حقیقي race
+وښود: زاړه render params کله ناکله پخوانی form/ingredient انتخاب غورځاوه.
+`CatalogPage.filter/changePage` اوس وروستی browser URL لولي؛ د همدې Catalog ټولې
+**۱۴** cases له سمون وروسته بریالۍ شوې. نو د **۳۹۷ بېلابېلو checks** وروستۍ
+تایید شوې پایلې بریالۍ دي؛ ټول suite بیا بې‌اړتیا نه دی تکرار شوی. د ثابتو tests
+expectations نه دي کمزوري شوي. دا د mocked API ازموینې دي، نه live DB integration.
+
+وروستی `npm run build` بریالی دی؛ initial JS **765.19 kB**، gzip **220.56 kB** دی.
+د 500 kB chunk پخوانی advisory لا شته؛ دا build failure نه دی. د Backend کوډ او
+database نه دي بدل شوي، نو د Backend پخواني suites په دې frontend پړاو کې بیا
+نه دي چلېدلي. `git diff --check` هم بریالی دی.
+
+د پلان دواړه پاتې Frontend ډلې اوس موجودې دي. وروستی حقیقي API/DB integration
+او deployment ارزونه لا جلا کار دی؛ معتبر clinical knowledge/signing، ځنډېدلی
+CareAssignment، refresh tokens او د public signup privilege provisioning معلومې
+تېرو تشې په دې UI کار نه حل کېږي. د تعلیمي modules شتون د production clinical
+سیستم د بشپړېدو معنا نه لري.
+
 ## راپورونه او تحلیلونه — ۲۰۲۶-۱۲-۱۵
 
 Sidebar **Reports** د Admin، Doctor، Receptionist او دواړو Pharmacist رولونو لپاره

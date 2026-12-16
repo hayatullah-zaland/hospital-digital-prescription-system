@@ -5,6 +5,63 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## رښتینی API او Database integration — ۲۰۲۶-۱۲-۱۶
+
+`npm run test:live` له frontend څخه رښتینی browser، Vite proxy، د اصلي Express
+app لارې او جلا MongoDB replica set یوځای چلوي. `live-api.e2e.js` هېڅ mock
+`page.route` نه کاروي. عادي mock suite هماغه `npm run test:ui` دی؛ live فایل
+`.e2e.js` نوم لري او یوازې خپل `playwright.live.config.js` یې ټاکي.
+
+شرطونه: د دواړو موجودو backend/frontend npm dependencies نصب، Microsoft Edge،
+او `mongod` په PATH کې وي. که اړتیا وي په PowerShell کې
+`$env:MONGOD_BINARY='C:\Program Files\MongoDB\Server\5.0\bin\mongod.exe'`
+وټاکئ. د test خپل ports **5181** او **5801** باید خالي وي. Vite د همدې project
+دوهم dev process نه مني؛ د live ازموینې پر وخت بل frontend dev process بند کړئ.
+
+- `backend/app.js` اوس هماغه موجود Express middleware/routes صادر کوي.
+  `backend/server.js` عادي .env، MONGO_URI، index initialization او port 5000
+  startup ساتي. د API قرارداد او صلاحیتونه په دې جلا کولو نه بدلېږي.
+- `backend/browserTestServer.js` د Playwright worker دننه خپل mongod په تصادفي
+  loopback port، خپل mkdtemp فولډر او `hospital_rx_browser_tests` Database جوړوي.
+  .env/MONGO_URI نه لولي. لنډمهالې JWT/signing keys او شپږ خیالي role حسابونه لري.
+  د هر case reset یوازې له خپل نوم/host تایید وروسته کېږي. د ازموینې پای کې
+  server/DB بندېږي او یوازې تایید شوی خپل temp فولډر پاکېږي.
+- `HOSPITAL_RX_TEST_API_URL` یوازې د Vite test proxy override دی؛ عادي proxy
+  بیا هم `http://127.0.0.1:5000` دی. د واقعي کاروونکو passwords یا tokens په
+  repository کې نه دي اچول شوي؛ د دې fixture password یوازې خیالي ازموینې ته دی.
+
+اته جلا live cases دا برخې ګوري:
+
+1. رښتینی login، server session، refresh persistence او بې‌لیکنې settings GET.
+2. د اډمین UI له لارې hashed patient login، جلا Patient record نه جوړول او د
+   اډمین token ساتل؛ نوی حساب په رښتیني browser کې ننوتلای شي.
+3. ناسم approval password، version-safe deactivate/reactivate، embedded audit
+   او د پخوانیو tokens باطل پاتې کېدل.
+4. د بل خپل session بندول او د current browser logout په DB او localStorage کې.
+5. دوه admin browserونه، settings 409 conflict، atomic history او Audit UI filters.
+6. پنځه غیرادمین رولونه: public contacts لوستل، admin API 403 او خپل sessions.
+7. Staff read smoke: Patients، Doctors، Appointments، Medicines، Ingredients،
+   Interaction rules، Medical records، Allergies، legacy Prescriptions، د خالي
+   Transmission لېست او د مثبت appointment count رښتینی audited report.
+8. د فعال pharmacy membership له مخې directory/stock، transaction-based verified
+   patient link، خپل portal/history/allergies او recipient notification لوستل.
+
+پایله: **اته بېلابېلې live cases بریالۍ شوې**. لومړنۍ دوره ۵/۶ وه؛ د history
+د test query لپاره `select('+history')` اړین و، ځکه model یې په عادي read کې پټوي.
+په بل focused run کې دغه case او pharmacy/portal case بریالي شول؛ staff smoke کې
+د ingredient نوم پر ځای د rule outcome تمه سمه شوه، ځکه اصلي API د pair IDs
+ورکوي. وروستۍ staff-only بیاازموینه بریالۍ وه. تولیدي منطق ته د دغو دوو
+ازمایښتي تمو د سمولو لپاره بدلون نه و پکار؛ بریالۍ cases بې‌اړتیا بیا نه دي چلېدلې.
+
+د ګډ app د جلا کېدو لپاره د Backend بشپړ `npm test -- --test-reporter=dot`
+suite هم چلېدلی: **۴۶۷ بریالۍ، صفر ناکامې**. Frontend production build بریالی دی؛
+د پخواني 765.19 kB initial chunk advisory حالت هماغه دی. د مخکینۍ ۳۹۷-case mock
+UI دورې بریالۍ شواهد ساتل شوي؛ په دې test/setup پړاو کې ټول mock suite بیا نه دی تکرار شوی.
+دا live suite د signed prescription د جوړولو، safety/sign/send/dispense ټول browser
+سفر، production deployment یا معتبر clinical knowledge/signature تصدیق نه دی.
+د دغو workflows موجود Backend suites او mock UI tests جلا شواهد دي؛ د واقعي
+ناروغانو لپاره clinical اعتبار نه ادعا کېږي.
+
 ## وروستۍ دوې Frontend برخې — ۲۰۲۶-۱۲-۱۶
 
 ### ۱. Users او My sessions

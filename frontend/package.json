@@ -30,7 +30,8 @@
     "test:reports": "playwright test reports.spec.js",
     "test:ui": "playwright test",
     "test:accounts": "playwright test accounts.spec.js",
-    "test:admin-settings": "playwright test admin-settings.spec.js"
+    "test:admin-settings": "playwright test admin-settings.spec.js",
+    "test:live": "playwright test --config playwright.live.config.js"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

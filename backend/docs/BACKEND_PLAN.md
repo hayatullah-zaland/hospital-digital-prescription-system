@@ -58,7 +58,8 @@ clinical کتنه تر خپلو relationship/audit قواعدو پورې لا پ
 ```mermaid
 flowchart LR
     Client[Postman / وروسته React] --> Server[server.js]
-    Server --> Routes[routes]
+    Server --> App[app.js: Express app]
+    App --> Routes[routes]
     Routes --> Auth[middleware: authentication او authorization]
     Auth --> Validation[middleware: input validation او د لیکلو اجازه]
     Validation --> Controllers[controller: business rules او نور validation]

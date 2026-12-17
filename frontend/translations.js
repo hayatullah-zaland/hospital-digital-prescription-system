@@ -1,6 +1,10 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Current date and time in Kabul': 'د کابل اوسنۍ نېټه او وخت',
+    'Current date': 'اوسنۍ نېټه',
+    'Current time': 'اوسنی وخت',
+    'Kabul time · Asia/Kabul': 'د کابل وخت · Asia/Kabul',
     'Open notifications': 'خبرتیاوې پرانیزئ',
     'Open notifications · {count} unread': 'خبرتیاوې پرانیزئ · {count} نالوستل شوې',
     'Notification count is unavailable. Open your inbox to review.': 'د خبرتیاوو شمېر اوس نشته. د کتلو لپاره خپل صندوق پرانیزئ.',
@@ -1310,6 +1314,10 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Current date and time in Kabul': 'تاریخ و وقت کنونی کابل',
+    'Current date': 'تاریخ کنونی',
+    'Current time': 'وقت کنونی',
+    'Kabul time · Asia/Kabul': 'وقت کابل · Asia/Kabul',
     'Open notifications': 'باز کردن اعلان‌ها',
     'Open notifications · {count} unread': 'باز کردن اعلان‌ها · {count} خوانده‌نشده',
     'Notification count is unavailable. Open your inbox to review.': 'شمار اعلان‌ها در دسترس نیست. برای بررسی صندوق خود را باز کنید.',

@@ -4,6 +4,12 @@ import User from '../backend/models/User.js';
 import AuthSession from '../backend/models/AuthSession.js';
 import HospitalSettings from '../backend/models/HospitalSettings.js';
 import Patient from '../backend/models/Patient.js';
+import Prescription from '../backend/models/Prescription.js';
+import PrescriptionTransmission from '../backend/models/PrescriptionTransmission.js';
+import DispenseRecord from '../backend/models/DispenseRecord.js';
+import InventoryBatch from '../backend/models/InventoryBatch.js';
+import InventoryMovement from '../backend/models/InventoryMovement.js';
+import AuditLog from '../backend/models/AuditLog.js';
 
 const uiUrl = 'http://127.0.0.1:5181';
 let live;
@@ -234,4 +240,127 @@ test('pharmacy and portal pages use real membership, verified patient link, stoc
   await openApiPage(page, '/portal/history', '/api/me/history', 'Fictional browser diagnosis');
   await openApiPage(page, '/portal/allergies', '/api/me/allergies', 'Fictional browser substance');
   await openApiPage(page, '/notifications', '/api/notifications', 'Fictional browser announcement');
+});
+
+async function createWorkflowDraft(page, care) {
+  page.setDefaultTimeout(15000);
+  await login(page, 'doctor');
+  await page.goto('/appointments/' + care.appointmentId + '/prescription/new');
+  await page.getByLabel('Diagnosis', { exact: true }).fill('Fictional workflow diagnosis');
+  await page.getByLabel('Choose active medicine', { exact: true }).selectOption(care.medicineId);
+  await page.getByRole('button', { name: 'Add medicine line', exact: true }).click();
+  for (const label of ['Dosage', 'Frequency', 'Duration']) await page.getByLabel(label, { exact: true }).fill('Fictional ' + label);
+  const created = page.waitForResponse(response => new URL(response.url()).pathname === '/api/prescriptions/drafts' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Save prescription draft', exact: true }).click();
+  const response = await created;
+  expect(response.status()).toBe(201);
+  const { prescription } = await response.json();
+  await expect(page).toHaveURL('/prescriptions/' + prescription._id);
+  return prescription;
+}
+
+async function runWorkflowCheck(page, id) {
+  const checked = page.waitForResponse(response => new URL(response.url()).pathname === '/api/prescriptions/' + id + '/check-safety' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Run new simulated check', exact: true }).click();
+  const response = await checked;
+  expect(response.status()).toBe(201);
+  return (await response.json()).safetyCheck;
+}
+
+test('workflow: complete academic workflow from browser draft to partial/full dispensing and patient history', async ({ page }, info) => {
+  test.setTimeout(150000);
+  const care = await live.seedWorkflowRecords();
+  const admin = await apiLogin(page, 'hospital_admin');
+  const link = await page.request.post('/api/patients/' + care.patientId + '/account-link', { headers: { Authorization: 'Bearer ' + admin.token }, data: { userId: care.patientUserId, version: 0, identityVerified: true, reason: 'Fictional workflow verified identity' } });
+  expect(link.status()).toBe(200);
+
+  const draft = await createWorkflowDraft(page, care);
+  const check = await runWorkflowCheck(page, draft._id);
+  expect(check.status).toBe('clear');
+  expect(check.coverageComplete).toBe(true);
+  await page.getByLabel('Total stock units for medicine 1', { exact: true }).fill('10');
+  await page.getByLabel('I acknowledge this approval is an academic simulation, unsuitable for actual patient care.', { exact: true }).check();
+  await page.getByLabel('Confirm current password', { exact: true }).fill(live.password);
+  await page.getByRole('button', { name: 'Sign academic prescription', exact: true }).click();
+  await expect(page.getByText('Stored content integrity verified — academic simulation only', { exact: true })).toBeVisible();
+  const signed = await Prescription.findById(draft._id).lean();
+  expect(signed.status).toBe('signed');
+  expect(signed.signature.payload.dispensePlan[0].quantity).toBe(10);
+  const originalSignature = signed.signature.value;
+  const doctorHeaders = { Authorization: 'Bearer ' + await token(page) };
+  expect((await page.request.patch('/api/prescriptions/' + draft._id, { headers: doctorHeaders, data: { revision: 1, notes: 'Forbidden signed edit' } })).status()).toBe(409);
+
+  await page.getByRole('button', { name: 'Choose destination pharmacy', exact: true }).click();
+  await page.getByLabel('Choose pharmacy', { exact: true }).selectOption(care.pharmacyId);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Confirm prescription transmission', exact: true }).click();
+  await expect(page).toHaveURL(/\/transmissions\/[a-f\d]{24}$/);
+  const transmissionId = new URL(page.url()).pathname.split('/').at(-1);
+  await expect(page.getByText('Queued for pharmacy', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await login(page, 'hospital_pharmacist');
+  await page.goto('/transmissions/' + transmissionId);
+  for (const status of ['Received by pharmacy', 'Accepted by pharmacy']) {
+    await page.getByLabel('Processing reason (2–500)', { exact: true }).fill('Fictional workflow processing');
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Confirm pharmacy action', exact: true }).click();
+    await expect(page.getByText(status, { exact: true })).toBeVisible();
+  }
+  // دوه UI لیکنې باید stock او پاتې مقدار په یوه transaction کې سم وساتي.
+  for (const [quantity, status, balance] of [['4', 'Partially dispensed', 8], ['6', 'Dispensed', 2]]) {
+    await page.getByRole('button', { name: 'Allocate dispensing batches', exact: true }).click();
+    await page.getByRole('button', { name: 'Add batch DEMO-BROWSER-BATCH', exact: true }).click();
+    await page.getByLabel('Stock units for batch 1', { exact: true }).fill(quantity);
+    await page.getByLabel('Dispensing reason (2–500)', { exact: true }).fill('Fictional workflow dispensing ' + quantity);
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Confirm dispensing', exact: true }).click();
+    await expect(page.getByText(status, { exact: true })).toBeVisible();
+    expect((await InventoryBatch.findById(care.batchId)).quantity).toBe(balance);
+  }
+  await expect(page.getByText('2 dispensing records · Page 1 of 1')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Allocate dispensing batches', exact: true })).toHaveCount(0);
+  expect(await DispenseRecord.countDocuments({ transmission: transmissionId })).toBe(2);
+  const movements = await InventoryMovement.find({ batch: care.batchId }).sort({ createdAt: 1 }).lean();
+  expect(movements.map(item => item.delta)).toEqual([-4, -6]);
+  expect(movements.map(item => item.balance)).toEqual([8, 2]);
+  expect((await PrescriptionTransmission.findById(transmissionId)).status).toBe('dispensed');
+  expect((await Prescription.findById(draft._id)).signature.value).toBe(originalSignature);
+  expect(signed.signature.audit.action).toBe('prescription_signed');
+  for (const action of ['prescription_transmitted', 'transmission_received', 'transmission_accepted']) expect(await AuditLog.countDocuments({ action })).toBe(1);
+  expect(await AuditLog.countDocuments({ action: 'prescription_dispensed' })).toBe(2);
+  await page.screenshot({ path: info.outputPath('live-workflow-dispensed.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, 'patient');
+  await page.goto('/portal/prescriptions');
+  await expect(page.getByRole('main')).toContainText('Fictional workflow diagnosis');
+  await expect(page.getByRole('main')).toContainText('Fictional browser medicine');
+  await page.goto('/portal/dispenses');
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('main').getByText('4', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('6', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain('Fictional workflow');
+});
+
+for (const scenario of ['interaction_warning', 'allergy_warning']) test('workflow: real safety warning blocks signing for ' + scenario, async ({ page }) => {
+  test.setTimeout(90000);
+  const care = await live.seedWorkflowRecords(scenario);
+  const draft = await createWorkflowDraft(page, care);
+  const check = await runWorkflowCheck(page, draft._id);
+  expect(check.status).toBe('warning');
+  const label = scenario === 'allergy_warning' ? 'Simulated ingredient match' : 'Simulated ingredient pair warning';
+  await expect(page.getByText(label, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign academic prescription', exact: true })).toHaveCount(0);
+  const response = await page.request.post('/api/prescriptions/' + draft._id + '/sign', {
+    headers: { Authorization: 'Bearer ' + await token(page) },
+    data: { revision: draft.revision, safetyCheckId: check._id, password: live.password, mode: 'simulated', acknowledgeSimulation: true, dispensePlan: [{ medicineId: care.medicineId, quantity: 10 }] },
+  });
+  expect(response.status()).toBe(409);
+  expect((await Prescription.findById(draft._id)).status).toBe('draft');
+  expect(await PrescriptionTransmission.countDocuments()).toBe(0);
+  expect(await DispenseRecord.countDocuments()).toBe(0);
+  expect((await InventoryBatch.findById(care.batchId)).quantity).toBe(12);
 });

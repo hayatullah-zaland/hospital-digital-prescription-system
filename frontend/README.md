@@ -5,6 +5,50 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د نسخې بشپړ browser سفر — ۲۰۲۶-۱۲-۱۷
+
+په frontend کې `npm run test:workflow` درې نوي live cases چلوي. هماغه موجود
+جلا MongoDB، Vite/Express او خیالي حسابونه کاروي؛ `page.route` یا mock API نشته.
+دا cases د `npm run test:live` هم برخه دي؛ ټول live cases اوس **۱۱** دي.
+
+1. **بریالی تعلیمي جریان:** د ډاکټر UI structured Draft جوړوي، رښتینی simulated
+   Safety Check بشپړ clear راځي، ډاکټر password/consent او د ۱۰ stock units پلان
+   تاییدوي. Server د لاسلیک integrity تاییدوي او د signed نسخې PATCH ردوي.
+   هماغه UI نسخه فعال مجاز درملتون ته لېږي. Pharmacist یې لومړی ترلاسه او بیا
+   مني؛ په دوو UI عملیاتو کې ۴ او ۶ units سپاري. Stock له ۱۲ څخه ۸ او بیا ۲
+   کېږي، دوه DispenseRecord او دوه immutable movements جوړېږي؛ د لاسلیک ارزښت
+   هماغسې پاتې دی. د ډاکټر embedded signing audit او transactional transmission/
+   dispensing audit جلا کتل کېږي. Verified patient خپل signed snapshot، delivery
+   او دوا سپارلو مقدارونه په Portal کې ویني؛ د staff د dispensing reason متن
+   Patient Portal API ته نه غوښتل کېږي.
+2. **Interaction warning:** خیالي warning rule د ingredient pair لپاره وي.
+   رښتینی check warning ورکوي؛ د لاسلیک UI نه پرانیستل کېږي او مستقیم API sign
+   هم 409 ورکوي. Draft هماغسې پاتې وي؛ transmission/dispense نه جوړېږي او stock ۱۲ دی.
+3. **Allergy warning:** د خیالي ناروغ mapped allergy د نسخې له ingredient سره
+   برابره وي. همدا د UI او Backend لاسلیک بندښت، ثابت Draft او نه بدل شوی stock ګوري.
+
+`seedWorkflowRecords()` یوازې اړین خیالي appointment، catalog/rules، allergy،
+membership او batch چمتو کوي. د نسخې جوړول، check، sign، send، acknowledge، accept
+او دوا سپارل په رښتیني browser UI کې کېږي. د ناروغ identity link د ازموینې د
+setup لپاره د موجود admin API له لارې د transaction په مرسته جوړېږي.
+
+پایله: **درې نوي live cases بریالي دي**. د دواړو warning حالتونه په لومړۍ دوره
+کې بریالي شول؛ د بریالي جریان ناسم button selector د موجود
+**Choose destination pharmacy** نوم ته سم شو او هماغه happy-path بیا بریالی شو.
+د signing audit embedded ځای او د Patient Portal محدود dispensing fields هم د
+اصلي قرارداد له مخې کتل کېږي؛ د staff reason د ناروغ په UI کې نه اټکلېږي.
+د بشپړ dispensing پاڼه بصري هم وکتل شوه. Syntax او `git diff --check` بریالي دي؛
+د test ports او خپل موقتي Database پاکېدل تایید شوي.
+
+تولیدي UI/controllers نه دي بیا لیکل شوي؛ په دې پړاو کې یوازې test fixtures،
+browser cases، npm command او د چلولو لارښود زیات شوي. د پخوانیو ۸ live cases،
+۴۶۷ Backend checks او ۳۹۷ mock UI checks شواهد ساتل شوي؛ بې‌اړتیا عمومي دورې یا
+production build بیا نه چلوو، ځکه production source/dependencies نه دي بدل شوي.
+
+دا سفر د موجود academic hospital-pharmacy جریان ثبوت دی. Deployment، معتبر
+clinical knowledge/signing او پخوانۍ ثبت شوې امنیتي تشې جلا پاتې موضوعات دي؛
+synthetic check یا academic HMAC د حقیقي طبي استعمال اجازه نه ده.
+
 ## رښتینی API او Database integration — ۲۰۲۶-۱۲-۱۶
 
 `npm run test:live` له frontend څخه رښتینی browser، Vite proxy، د اصلي Express

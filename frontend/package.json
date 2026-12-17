@@ -31,7 +31,8 @@
     "test:ui": "playwright test",
     "test:accounts": "playwright test accounts.spec.js",
     "test:admin-settings": "playwright test admin-settings.spec.js",
-    "test:live": "playwright test --config playwright.live.config.js"
+    "test:live": "playwright test --config playwright.live.config.js",
+    "test:workflow": "playwright test --config playwright.live.config.js --grep workflow:"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

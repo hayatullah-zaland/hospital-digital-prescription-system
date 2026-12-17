@@ -13,7 +13,7 @@ import User from './models/User.js';
 import Doctor from './models/Doctor.js';
 import Patient from './models/Patient.js';
 import Appointment from './models/Appointment.js';
-import Ingredient from './models/Ingredient.js';
+import Ingredient, { catalogSource } from './models/Ingredient.js';
 import Medicine from './models/Medicine.js';
 import KnowledgeRule from './models/KnowledgeRule.js';
 import MedicalRecord from './models/MedicalRecord.js';
@@ -119,5 +119,35 @@ export async function startBrowserTestServer() {
     await Notification.create({ recipient: patientAccount._id, createdBy: admin._id, requestId: '00000000-0000-4000-8000-000000000001', title: 'Fictional browser announcement', message: 'Fictional demonstration message' });
     return { patientId: patient.id, patientUserId: patientAccount.id, pharmacyId: pharmacy.id };
   }
-  return { baseUrl, password, reset, seedCareRecords, stop };
+  async function seedWorkflowRecords(scenario = 'clear') {
+    assert.equal(mongoose.connection.name, databaseName);
+    assert.ok(['clear', 'interaction_warning', 'allergy_warning'].includes(scenario));
+    const care = await seedCareRecords();
+    const doctor = await User.findOne({ role: 'doctor' });
+    const admin = await User.findOne({ role: 'hospital_admin' });
+    const visit = await Appointment.findOne({ patient: care.patientId });
+    const medicine = await Medicine.findOne({ code: 'DEMO-BROWSER-M' });
+    const first = await Ingredient.findOne({ code: 'DEMO-BROWSER-A' });
+    const second = await Ingredient.findOne({ code: 'DEMO-BROWSER-B' });
+    const unrelated = await Ingredient.create({ code: 'DEMO-BROWSER-C', name: 'Fictional unrelated component', createdBy: admin._id });
+    // یوازې fixture چمتو کوو؛ نسخې، لاسلیک او dispensing بیا ټول په UI کې کېږي.
+    medicine.ingredients = [first._id, second._id];
+    await medicine.save();
+    let mapped = unrelated;
+    if (scenario === 'allergy_warning') mapped = first;
+    const allergy = await PatientAllergy.findOne({ patient: care.patientId });
+    allergy.ingredient = mapped._id;
+    allergy.ingredientSnapshot = { code: mapped.code, name: mapped.name, ...catalogSource };
+    allergy.updatedBy = doctor._id;
+    await allergy.save();
+    if (scenario === 'interaction_warning') {
+      // ثابت rule په ازمایښتي setup کې بدلوو؛ عادي API ته edit نه ورزیاتوو.
+      await KnowledgeRule.deleteMany({});
+      const pair = [first.id, second.id].sort();
+      await KnowledgeRule.create({ ingredients: pair, pairKey: pair.join(':'), outcome: 'warning', createdBy: admin._id });
+    }
+    const batch = await InventoryBatch.findOne({ pharmacy: care.pharmacyId });
+    return { ...care, appointmentId: visit.id, medicineId: medicine.id, batchId: batch.id };
+  }
+  return { baseUrl, password, reset, seedCareRecords, seedWorkflowRecords, stop };
 }

@@ -101,9 +101,16 @@ body {
   background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 95%, var(--accent)));
   box-shadow: 0 4px 24px rgb(15 23 42 / 3%);
 }
-.dashboard-metric { --metric-color: var(--accent); }
-.dashboard-tone-1 { --metric-color: #06b6d4; }
-.dashboard-tone-2 { --metric-color: var(--success); }
+.dashboard-workspace {
+  --chart-purple: #7c5cff;
+  --chart-teal: #2dd4bf;
+  --chart-cyan: #06c4e5;
+  --chart-pink: #f472b6;
+  --chart-red: #f43f5e;
+}
+.dashboard-metric { --metric-color: var(--chart-cyan); }
+.dashboard-tone-1 { --metric-color: var(--chart-purple); }
+.dashboard-tone-2 { --metric-color: var(--chart-teal); }
 .dashboard-tone-3 { --metric-color: #f59e0b; }
 .dashboard-metric::before {
   content: '';
@@ -117,6 +124,8 @@ body {
   background: color-mix(in srgb, var(--metric-color) 12%, var(--surface));
 }
 .dashboard-workspace svg circle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dashboard-chart-point { opacity: 0; }
+.dashboard-chart-point:hover, .dashboard-chart-point:focus-visible { opacity: 1; }
 
 button, select, a {
   -webkit-tap-highlight-color: transparent;

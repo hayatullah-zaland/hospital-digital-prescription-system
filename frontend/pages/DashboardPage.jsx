@@ -1,10 +1,9 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Bell, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Bell, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router';
 import api from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { roleNames } from '../roles.js';
 import DashboardMetric from '../components/DashboardMetric.jsx';
 import DashboardCharts from '../components/DashboardCharts.jsx';
 
@@ -96,24 +95,17 @@ export default function DashboardPage() {
 
   return (
     <section aria-labelledby="dashboard-title" className="dashboard-workspace">
-      <div className="flex flex-wrap items-start justify-between gap-5">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent"><Sparkles size={15} aria-hidden="true" />{t('{role} overview', { role: t(roleNames[user.role]) })}</p>
-          <h1 id="dashboard-title" className="mt-3 text-3xl font-bold tracking-tight">{t("Dashboard")}</h1>
-          <p className="mt-3 text-sm text-soft">{t('Welcome, {name}. Here is the summary within your access.', { name: user.name })}</p>
-        </div>
-        <span className="rounded-full border border-accent-line bg-accent-soft px-4 py-2 text-xs font-semibold text-accent">{t(roleNames[user.role])}</span>
-      </div>
-
-      <div className="dashboard-panel mt-6 flex flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 id="dashboard-title" className="text-2xl font-bold tracking-tight">{t('Dashboard')}</h1>
+      <div className="flex flex-wrap items-center gap-2">
       {showDateFilter && (
-        <div className="w-full sm:w-64">
-          <label htmlFor="dashboard-date" className="form-label">{t("Appointment date")}</label>
-          <input id="dashboard-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="form-input" aria-describedby="date-help" />
-          <p id="date-help" className="mt-2 text-xs leading-5 text-muted">{t('Kabul date · daily appointments and the seven-day chart.')}</p>
+        <div>
+          <label htmlFor="dashboard-date" className="sr-only">{t('Appointment date')}</label>
+          <input id="dashboard-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink" title={t('Kabul date · daily appointments and the seven-day chart.')} />
         </div>
       )}
-      <div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button><Link to={workspaceLink} className="button-primary">{t(workspaceLabel)}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
+      <button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button>
+      </div>
       </div>
 
       {!summary && !error && <p role="status" className="mt-8 text-soft">{t("Loading your dashboard…")}</p>}
@@ -124,10 +116,11 @@ export default function DashboardPage() {
           {summary.clinicalData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("Ask your hospital administrator to verify and link your patient record before viewing your medical summary.")}</p>}
           {summary.pharmacyData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("An active membership in an approved pharmacy is required to view your pharmacy summary.")}</p>}
 
-          <dl className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {primary.map((card, index) => <DashboardMetric key={card.label} card={card} index={index} />)}
           </dl>
           <DashboardCharts summary={summary} />
+          <div className="mt-4 flex justify-end"><Link to={workspaceLink} className="button-secondary">{t(workspaceLabel)}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
           {additional.length > 0 && <section className="mt-6" aria-labelledby="workspace-totals"><h2 id="workspace-totals" className="mb-4 text-sm font-semibold text-soft">{t('Workspace totals')}</h2><dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{additional.map((card, index) => <DashboardMetric key={card.label} card={card} index={index} compact />)}</dl></section>}
           <div className="dashboard-panel mt-6 flex flex-wrap items-center justify-between gap-4 p-5"><div className="flex items-center gap-3"><span className="rounded-xl bg-accent-soft p-3 text-accent"><Bell size={20} aria-hidden="true" /></span><div><p className="text-sm font-semibold">{t('Stay up to date')}</p><p className="mt-1 text-xs text-muted">{t('Announcements and updates for your account.')}</p></div></div><Link to="/notifications" className="button-secondary">{t('Open notification inbox')}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
 

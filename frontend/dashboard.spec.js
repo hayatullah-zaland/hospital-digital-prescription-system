@@ -126,6 +126,13 @@ for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows rea
   await page.locator('#ui-language').selectOption(language);
   await expect(page.getByRole('img', { name: t('Seven-day activity chart') })).toBeVisible();
   await expect(page.getByRole('img', { name: t('Status distribution chart') })).toBeVisible();
+  // دواړه چارتونه باید په لومړي desktop سکرین کې ښکاره وي.
+  await page.evaluate(() => scrollTo(0, 0));
+  for (const name of ['Seven-day activity chart', 'Status distribution chart']) {
+    const bounds = await page.getByRole('img', { name: t(name) }).boundingBox();
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize().height);
+  }
+  await expect(page.getByRole('img', { name: t('Seven-day activity chart') }).locator('path[stroke]')).toHaveCount(2);
   await page.getByText(t('View chart data'), { exact: true }).click();
   await expect(page.getByRole('table')).toContainText('2026-12-04');
   await expect(page.getByRole('table').getByRole('row').filter({ hasText: '2026-12-04' })).toContainText('48');

@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams, useParams } from 'react-router';
 import { ShieldAlert, Plus, RefreshCw } from 'lucide-react';
@@ -63,6 +64,7 @@ export default function PatientAllergiesPage() {
   return <section className="max-w-6xl">
     <Link to={'/patients/' + patientId} className="text-sm font-semibold text-accent underline underline-offset-4">{t('Patient details')}</Link>
     <div className="mt-5 flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><ShieldAlert size={18} aria-hidden="true" />{t('Patient allergies')}</p><h1 className="mt-3 text-3xl font-bold">{t('Allergies and sensitivities')}</h1>{data && <p className="mt-3 break-words text-soft"><bdi>{data.patient.name}</bdi></p>}</div><button type="button" className="button-secondary" disabled={busy} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button></div>
+    {data && <SectionSummary total={data.pagination.total} records={data.allergies} metrics={[{ label: 'Confirmed', value: data.allergies.filter(item => item.verificationStatus === 'confirmed').length }, { label: 'Unconfirmed', value: data.allergies.filter(item => item.verificationStatus === 'unconfirmed').length }]} />}
     <p className="mt-5 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-7 text-accent">{t('Access requires your active doctor profile and an in-progress visit. Complete the allergy review before completing the visit.')}</p>
     {!data && !error && <p role="status" className="mt-7 text-soft">{t('Loading allergy reports…')}</p>}
     {error && <div className="mt-7 rounded-xl bg-danger-soft p-5"><p role="alert" className="text-sm leading-7 text-danger">{t(error)}</p><button type="button" className="button-secondary mt-4" onClick={() => setAttempt(attempt + 1)}>{t('Try again')}</button></div>}

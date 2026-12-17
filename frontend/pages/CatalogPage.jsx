@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Pill, Plus, RefreshCw } from 'lucide-react';
@@ -84,6 +85,7 @@ export default function CatalogPage({ isMedicine = false }) {
   return <section>
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><Pill size={18} aria-hidden="true" />{t('Medicine catalog')}</p><h1 className="mt-3 text-3xl font-bold">{t(isMedicine ? 'Medicines' : 'Ingredients')}</h1><p className="mt-3 text-sm text-soft">{t(canWrite ? 'Manage registered medicines and their ingredients.' : 'Browse ingredients and active medicines. Catalog editing is restricted to authorized staff.')}</p></div><button type="button" className="button-secondary" disabled={busy} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button></div>
     <div className="mt-6 flex gap-3"><Link to="/medicines" className={isMedicine ? 'button-primary' : 'button-secondary'}>{t('Medicines')}</Link><Link to="/ingredients" className={!isMedicine ? 'button-primary' : 'button-secondary'}>{t('Ingredients')}</Link></div>
+    {data && <SectionSummary total={data.pagination.total} records={records} metrics={isMedicine ? [{ label: 'Active', value: records.filter(item => item.isActive === true).length }, { label: 'Inactive', value: records.filter(item => item.isActive === false).length }] : []} />}
     <CatalogNotice />
     {creating ? <div className="mt-7 max-w-3xl rounded-2xl border border-line bg-surface p-5 sm:p-7"><h2 className="mb-6 text-xl font-bold">{t(isMedicine ? 'Register medicine' : 'Register ingredient')}</h2><CatalogForm isMedicine={isMedicine} onSave={create} onCancel={() => setCreating(false)} onBusy={setBusy} /></div> : <>
       <div className="mt-7 rounded-2xl border border-line bg-surface p-5">

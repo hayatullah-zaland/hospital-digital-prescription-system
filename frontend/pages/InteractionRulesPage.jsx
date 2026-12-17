@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ShieldAlert, Plus, RefreshCw } from 'lucide-react';
@@ -58,6 +59,7 @@ export default function InteractionRulesPage() {
   }
   return <section>
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><ShieldAlert size={18} aria-hidden="true" />{t('Academic demonstration')}</p><h1 className="mt-3 text-3xl font-bold">{t('Interaction rules')}</h1><p className="mt-3 text-sm leading-7 text-soft">{t('Browse fixed simulated ingredient-pair rules. Missing rules remain unknown in safety checks; never invent clinical interaction evidence.')}</p></div><button type="button" disabled={busy} className="button-secondary" onClick={() => { if (!creating || window.confirm(t('Discard your unsaved changes and reload this record?'))) setAttempt(attempt + 1); }}><RefreshCw size={16} aria-hidden="true" />{t('Refresh rules')}</button></div>
+    {data && <SectionSummary total={data.pagination.total} records={data.rules} metrics={[{ label: 'Simulated warnings', value: data.rules.filter(item => item.outcome === 'warning').length }, { label: 'Fictional no-interaction rules', value: data.rules.filter(item => item.outcome === 'no_demo_interaction').length }]} />}
     <CatalogNotice />
     <div className="mt-5 flex flex-wrap gap-3"><Link to="/ingredients" className="button-secondary">{t('Ingredients')}</Link><Link to="/medicines" className="button-secondary">{t('Medicine catalog')}</Link></div>
     {creating ? <div className="mt-7 max-w-4xl rounded-2xl border border-line bg-surface p-5 sm:p-7"><h2 className="mb-6 text-xl font-bold">{t('Register interaction rule')}</h2><InteractionRuleForm onSave={create} onBusy={setBusy} onCancel={() => { setCreating(false); setAttempt(attempt + 1); }} /></div> : <>

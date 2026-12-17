@@ -127,6 +127,16 @@ body {
 .dashboard-chart-point { opacity: 0; }
 .dashboard-chart-point:hover, .dashboard-chart-point:focus-visible { opacity: 1; }
 
+/* د هرې برخې کوچني لنډیز کارتونه د ګډ theme رنګونه کاروي. */
+.section-summary-card { --summary-color: var(--accent); }
+.section-summary-tone-1 { --summary-color: var(--success); }
+.section-summary-tone-2 { --summary-color: #b77910; }
+.section-summary-tone-3 { --summary-color: var(--danger); }
+:root[data-theme="dark"] .section-summary-tone-2 { --summary-color: #fbbf24; }
+.section-summary-card {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--summary-color) 5%, var(--surface)), var(--surface));
+}
+
 button, select, a {
   -webkit-tap-highlight-color: transparent;
 }

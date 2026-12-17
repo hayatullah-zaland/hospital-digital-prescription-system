@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Send } from 'lucide-react';
@@ -44,6 +45,7 @@ export default function TransmissionsPage() {
   return <section>
     <p className="flex items-center gap-2 text-sm font-semibold text-accent"><Send size={18} aria-hidden="true" />{t('Academic demonstration')}</p>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-4"><h1 className="text-3xl font-bold">{t('Prescription transmissions')}</h1><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t('Refresh transmissions')}</button></div>
+    {data && <SectionSummary total={data.pagination.total} records={data.transmissions} metrics={[{ label: 'Queued for pharmacy', value: data.transmissions.filter(item => item.status === 'queued').length }, { label: 'Dispensed', value: data.transmissions.filter(item => item.status === 'dispensed').length }]} />}
     <p className="mt-4 rounded-xl bg-accent-soft p-4 text-sm leading-7 text-soft">{t('Doctors see their own sent prescriptions. Pharmacists see deliveries for their active authorized pharmacies. All records are academic simulations.')}</p>
     <div className="mt-6 rounded-2xl border border-line bg-surface p-5"><div className="flex flex-wrap items-end gap-4"><div className="min-w-0 flex-1"><label htmlFor="transmission-status" className="form-label">{t('Transmission status')}</label><select id="transmission-status" className="form-input" value={status} onChange={event => filter('status', event.target.value)}><option value="">{t('All transmission statuses')}</option>{Object.entries(transmissionStatuses).map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}</select></div><button type="button" className="button-secondary" aria-expanded={showPicker} onClick={() => setShowPicker(!showPicker)}>{t('Filter by pharmacy')}</button><button type="button" className="button-secondary" onClick={() => setParams({})}>{t('Clear filters')}</button></div>{pharmacyId && <p className="mt-4 break-all text-xs text-muted"><bdi>{pharmacyId}</bdi></p>}{showPicker && <div className="mt-4"><PharmacyPicker value={pharmacyId} onChange={value => filter('pharmacyId', value)} /></div>}</div>
     {!data && !error && <p role="status" className="mt-6 text-soft">{t('Loading transmissions…')}</p>}

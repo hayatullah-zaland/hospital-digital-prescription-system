@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Building2, Plus } from 'lucide-react';
@@ -42,6 +43,7 @@ export default function PharmaciesPage() {
   return <section>
     <p className="flex items-center gap-2 text-sm font-semibold text-accent"><Building2 size={18} aria-hidden="true" />{t('Academic demonstration')}</p>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-4"><h1 className="text-3xl font-bold">{t('Pharmacies')}</h1>{admin && !creating && <button type="button" onClick={() => setCreating(true)} className="button-primary"><Plus size={18} aria-hidden="true" />{t('Register pharmacy')}</button>}</div>
+    {data && <SectionSummary total={data.pagination.total} records={data.pharmacies} metrics={[{ label: 'Approved', value: data.pharmacies.filter(item => item.approvalStatus === 'approved').length }, { label: 'Pending', value: data.pharmacies.filter(item => item.approvalStatus === 'pending').length }]} />}
     <p className="mt-4 rounded-xl border border-line bg-accent-soft p-4 text-sm leading-7 text-soft">{t('Fictional pharmacy directory for academic use only. Doctors see approved active pharmacies; pharmacists see only their own active memberships.')}</p>
     {creating ? <div className="mt-6 rounded-2xl border border-line bg-surface p-6"><h2 className="mb-5 text-xl font-bold">{t('Register pharmacy')}</h2><PharmacyForm onSave={create} onBusy={setBusy} onCancel={() => setCreating(false)} /></div> : <>
       <form className="mt-6 flex flex-wrap items-end gap-4 rounded-2xl border border-line bg-surface p-5" onSubmit={event => { event.preventDefault(); setFilters({ ...filters, search: search.trim(), page: 1 }); }}>

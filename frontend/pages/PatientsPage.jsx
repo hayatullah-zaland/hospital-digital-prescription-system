@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -46,7 +47,8 @@ export default function PatientsPage() {
         <div><h1 className="text-3xl font-bold">{t("Patients")}</h1><p className="mt-3 text-soft">{t(canEdit ? 'Registration and contact details.' : 'Registration and contact details for patients in your care records.')}</p></div>
         {canEdit && <Link to="/patients/new" className="button-primary"><Plus size={18} aria-hidden="true" />{t("Register patient")}</Link>}
       </div>
-      <form onSubmit={onSearch} className="mt-7 flex max-w-2xl flex-wrap items-end gap-3">
+      {result && <SectionSummary total={result.pagination.total} records={result.patients} metrics={[{ label: 'Male patients', value: result.patients.filter(item => item.gender === 'male').length }, { label: 'Female patients', value: result.patients.filter(item => item.gender === 'female').length }]} />}
+    <form onSubmit={onSearch} className="mt-7 flex max-w-2xl flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-56"><label htmlFor="patient-search" className="form-label">{t("Search by name or phone")}</label><input id="patient-search" type="search" maxLength={100} value={search} onChange={event => setSearch(event.target.value)} className="form-input" /></div>
         <button className="button-secondary" type="submit"><Search size={17} aria-hidden="true" />{t("Search")}</button>
       </form>

@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Plus, Search, Stethoscope } from 'lucide-react';
@@ -47,7 +48,8 @@ export default function DoctorsPage() {
           {user.role === 'doctor' && <Link to={'/doctors/' + user.id} className="button-secondary">{t('My doctor profile')}</Link>}
         </div>
       </div>
-      <form onSubmit={event => { event.preventDefault(); setQuery({ search: search.trim(), status, page: 1 }); }} className="mt-7 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-5">
+      {result && <SectionSummary total={result.pagination.total} records={result.doctors} metrics={[{ label: 'Active', value: result.doctors.filter(item => item.isActive === true).length }, { label: 'Inactive', value: result.doctors.filter(item => item.isActive === false).length }]} />}
+    <form onSubmit={event => { event.preventDefault(); setQuery({ search: search.trim(), status, page: 1 }); }} className="mt-7 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-5">
         <div className="min-w-0 flex-1 basis-56"><label htmlFor="doctor-search" className="form-label">{t('Search name, specialization or department')}</label><input id="doctor-search" type="search" maxLength={100} value={search} onChange={event => setSearch(event.target.value)} className="form-input" /></div>
         {isAdmin && <div><label htmlFor="doctor-status" className="form-label">{t('Profile status')}</label><select id="doctor-status" className="form-input" value={status} onChange={event => setStatus(event.target.value)}><option value="">{t('All profiles')}</option><option value="true">{t('Active')}</option><option value="false">{t('Inactive')}</option></select></div>}
         <button type="submit" className="button-secondary"><Search size={17} aria-hidden="true" />{t('Search')}</button>

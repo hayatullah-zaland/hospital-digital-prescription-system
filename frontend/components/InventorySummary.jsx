@@ -1,3 +1,4 @@
+import { SummaryCards } from './SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { appointmentTime } from '../appointments.js';
@@ -20,6 +21,11 @@ export default function InventorySummary({ pharmacyId, revision }) {
   return <section className="mt-6" aria-label={t('Inventory summary')}>
     {!data && !failed && <p role="status" className="text-soft">{t('Loading inventory summary…')}</p>}
     {failed && <div className="rounded-xl bg-danger-soft p-4"><p role="alert" className="text-danger">{t('Unable to read inventory summary.')}</p><button type="button" className="button-secondary mt-3" onClick={() => setAttempt(attempt + 1)}>{t('Retry summary')}</button></div>}
-    {data && <><dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[['batches', 'Inventory batches'], ['units', 'Total stock units'], ['usableUnits', 'Unexpired stock units'], ['expiredUnits', 'Expired stock units']].map(([field, label]) => <div key={field} className="rounded-2xl border border-line bg-surface p-5"><dt className="text-sm text-muted">{t(label)}</dt><dd className="mt-3 text-3xl font-bold"><bdi>{data.summary[field]}</bdi></dd></div>)}</dl><p className="mt-3 text-xs text-muted">{t('Summary checked at')}: <bdi>{appointmentTime(data.checkedAt, locale)}</bdi></p></>}
+    {data && <><SummaryCards cards={[
+      { label: 'Inventory batches', value: data.summary.batches },
+      { label: 'Total stock units', value: data.summary.units },
+      { label: 'Unexpired stock units', value: data.summary.usableUnits },
+      { label: 'Expired stock units', value: data.summary.expiredUnits },
+    ]} /><p className="mt-3 text-xs text-muted">{t('Summary checked at')}: <bdi>{appointmentTime(data.checkedAt, locale)}</bdi></p></>}
   </section>;
 }

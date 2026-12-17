@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ClipboardList, RefreshCw } from 'lucide-react';
@@ -67,6 +68,7 @@ export default function MedicalRecordsPage() {
 
   return <section>
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><ClipboardList size={18} aria-hidden="true" />{t('Clinical notes')}</p><h1 className="mt-3 text-3xl font-bold">{t('Medical records')}</h1><p className="mt-3 text-sm text-soft">{t('Only notes written by your account are shown. Other doctors’ notes are not included.')}</p></div><div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button><Link to="/appointments" className="button-primary">{t('Choose visit')}</Link></div></div>
+    {result && <SectionSummary total={result.pagination.total} records={result.medicalRecords} metrics={[{ label: 'Draft', value: result.medicalRecords.filter(item => item.status === 'draft').length }, { label: 'Finalized', value: result.medicalRecords.filter(item => item.status === 'finalized').length }]} />}
     {(patientId || appointmentId) && <div className="mt-6 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm text-accent"><p className="font-semibold">{t(appointmentId ? 'Notes for the selected visit' : 'Your notes for the selected patient')}</p><p className="mt-2 break-all"><bdi>{appointmentId || patientId}</bdi></p></div>}
     <form onSubmit={applyFilters} className="mt-6 rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1 basis-48"><label htmlFor="note-status-filter" className="form-label">{t('Note status')}</label><select id="note-status-filter" className="form-input" value={selectedStatus} onChange={event => setSelectedStatus(event.target.value)}><option value="">{t('All')}</option><option value="draft">{t('Draft')}</option><option value="finalized">{t('Finalized')}</option></select></div><button type="submit" className="button-primary">{t('Apply filters')}</button><button type="button" className="button-secondary" onClick={() => { setSelectedPatient(''); setSelectedStatus(''); setParams({}); }}>{t('Clear filters')}</button></div>

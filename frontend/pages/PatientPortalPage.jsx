@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, HeartPulse, ShieldCheck } from 'lucide-react';
@@ -41,7 +42,8 @@ export default function PatientPortalPage({ section }) {
       <div><p className="mb-3 flex items-center gap-2 text-sm font-semibold text-accent"><HeartPulse size={18} />{t('Patient portal')}</p><h1 className="text-3xl font-bold">{t(section ? portalSections[section] : 'My health overview')}</h1><p className="mt-3 text-sm leading-7 text-muted">{t('Your verified hospital record, personal history and contact details.')}</p></div>
       <button type="button" className="button-secondary" onClick={reload}>{t('Reload and review')}</button>
     </div>
-    <nav aria-label={t('Patient portal')} className="mb-6 flex flex-wrap gap-2">
+    {records && <SectionSummary total={result.pagination.total} records={records} />}
+    <nav aria-label={t('Patient portal')} className="mt-5 mb-6 flex flex-wrap gap-2">
       <Link to="/portal" aria-current={!section ? 'page' : undefined} className="button-secondary">{t('Overview')}</Link>
       {Object.entries(portalSections).map(([key, label]) => <Link key={key} to={'/portal/' + key} aria-current={section === key ? 'page' : undefined} className="button-secondary">{t(label)}</Link>)}
     </nav>

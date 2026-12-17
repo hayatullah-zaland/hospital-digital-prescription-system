@@ -1,5 +1,24 @@
 # د Frontend پیل
 
+## د برخو کوچني لنډیزونه — ۲۰۲۶-۱۲-۱۷
+
+د Patients، Doctors، Appointments، Prescriptions، Medical records، Allergies،
+Catalog، Interaction rules، Pharmacies، Transmissions، Users، Sessions او Audit
+لېستونه اوس د سر په برخه کې ګډ `SectionSummary` کارتونه لري. د Patient portal
+د تاریخ لېستونه هم دا کارتونه کاروي. د Notifications، Inventory او Reports موجود
+لنډیزونه د همدې `SummaryCards` بڼه کاروي؛ د Inventory لنډیز د جدول پورته راغلی.
+
+د سرور ټول شمېر د پلي شویو سروري فلټرونو او موجود لاسرسي له مخې دی. د حالتونو
+شمېرې یوازې د ښکاره پاڼې له ریکارډونو حسابېږي او په عنوان کې یې دا توپیر لیکل شوی.
+د Users د محلي لټون پایلې هم په ښکاره شمېر کې حسابېږي؛ د سرور ټول شمېر جلا پاتې کېږي.
+ورک ټول شمېر د `—` په نښه ښودل کېږي. نوي API calls یا د ټولو پاڼو پټ لوستل نشته.
+کارتونه له English، پښتو، دري، ثابت LTR ترتیب او Light/Dark theme سره کار کوي.
+
+ازموینه: د لنډیز ۱۸ browser checks او د اړوندو لېستونو، Notifications، Inventory
+او Reports اته checks بریالي دي؛ production build هم بریالی دی.
+
+## د پروژې بنسټ
+
 React، JavaScript، Vite او Tailwind CSS. د کاروونکي د ۲۰۲۶-۱۲-۰۳ غوښتنې له مخې
 Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. DaisyUI نه کاروو.
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:

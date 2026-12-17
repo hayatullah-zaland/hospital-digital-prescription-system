@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { FilePenLine, RefreshCw } from 'lucide-react';
@@ -49,6 +50,7 @@ export default function PrescriptionsPage() {
 
   return <section>
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><FilePenLine size={18} aria-hidden="true" />{t('Digital prescriptions')}</p><h1 className="mt-3 text-3xl font-bold">{t('Prescriptions')}</h1><p className="mt-3 text-sm text-soft">{t(user.role === 'doctor' ? 'Only prescriptions written by your account are shown.' : 'Administrator read access follows the existing backend scope.')}</p></div><div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button>{user.role === 'doctor' && <Link to="/appointments" className="button-primary">{t('Choose in-progress visit')}</Link>}</div></div>
+    {data && <SectionSummary total={data.pagination.total} records={data.prescriptions} metrics={[{ label: 'Unsigned draft', value: data.prescriptions.filter(item => item.format === 'catalog_v1' && item.status === 'draft').length }, { label: 'Signed academic record', value: data.prescriptions.filter(item => item.format === 'catalog_v1' && item.status === 'signed').length }]} />}
     <CatalogNotice />
     <div className="mt-6 rounded-2xl border border-line bg-surface p-5"><button type="button" className="text-sm font-semibold text-accent underline" aria-expanded={showPatient} onClick={() => setShowPatient(!showPatient)}>{t('Filter by patient')}</button><button type="button" className="button-secondary ms-4" onClick={() => setParams({})}>{t('Clear filters')}</button>{patientId && <p className="mt-3 break-all text-xs text-muted"><bdi>{patientId}</bdi></p>}{showPatient && <div className="mt-4 max-w-xl"><AppointmentPersonPicker kind="patient" optional value={patientId} onChange={id => setParams(id ? { patientId: id } : {})} /></div>}</div>
     {!data && !error && <p role="status" className="mt-7 text-soft">{t('Loading prescriptions…')}</p>}

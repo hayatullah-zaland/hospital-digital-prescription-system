@@ -1,3 +1,4 @@
+import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, Plus, RefreshCw } from 'lucide-react';
@@ -54,7 +55,8 @@ export default function AppointmentsPage() {
         <div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><CalendarDays size={18} aria-hidden="true" />{t('Visit scheduling')}</p><h1 id="appointments-heading" className="mt-3 text-3xl font-bold">{t('Appointments')}</h1><p className="mt-3 text-sm text-soft">{t(isDoctor ? 'Review your appointments and manage your visits.' : 'Book and manage patient visits with the care team.')}</p></div>
         <div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button>{!isDoctor && <Link to="/appointments/new" className="button-primary"><Plus size={18} aria-hidden="true" />{t('Book appointment')}</Link>}</div>
       </div>
-      <form className="mt-7 rounded-2xl border border-line bg-surface p-5" onSubmit={event => { event.preventDefault(); setQuery({ ...filters, page: 1 }); }}>
+      {result && <SectionSummary total={result.pagination.total} records={result.appointments} metrics={[{ label: 'Scheduled', value: result.appointments.filter(item => item.status === 'scheduled').length }, { label: 'Completed', value: result.appointments.filter(item => item.status === 'completed').length }]} />}
+    <form className="mt-7 rounded-2xl border border-line bg-surface p-5" onSubmit={event => { event.preventDefault(); setQuery({ ...filters, page: 1 }); }}>
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-0 flex-1 basis-48"><label htmlFor="appointment-date-filter" className="form-label">{t('Appointment date')}</label><input id="appointment-date-filter" type="date" value={filters.date} onChange={event => setFilters({ ...filters, date: event.target.value })} className="form-input" /></div>
           <div className="min-w-0 flex-1 basis-48"><label htmlFor="appointment-status-filter" className="form-label">{t('Appointment status')}</label><select id="appointment-status-filter" value={filters.status} onChange={event => setFilters({ ...filters, status: event.target.value })} className="form-input"><option value="">{t('All')}</option>{Object.entries(appointmentLabels).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></div>

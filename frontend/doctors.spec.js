@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 // یوازې خیالي ځوابونه کاروو؛ د کاروونکي حسابونه او database نه بدلوو.
 const doctorId = '507f1f77bcf86cd799439011';

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 // یوازې خیالي ځوابونه کاروو؛ د کاروونکي database ته نه ننوځو.
 const user = { id: 'fictional-id', name: 'Fictional Doctor', email: 'doctor@example.test', role: 'doctor' };

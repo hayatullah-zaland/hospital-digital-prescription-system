@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 
 const patientId = '507f1f77bcf86cd799439011';
@@ -14,7 +14,12 @@ async function setup(page, role = 'patient', language = 'en') {
     localStorage.setItem('hospital-rx-token', 'fictional-token');
     localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language, theme: language === 'en' ? 'light' : 'dark' }));
   }, { language });
-  await page.route('**/api/**', route => { unexpected.push(route.request().url()); return route.fulfill({ status: 500, json: {} }); });
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/notifications' && url.searchParams.get('limit') === '1') return route.fallback();
+    unexpected.push(route.request().url());
+    return route.fulfill({ status: 500, json: {} });
+  });
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { ...user, id: userId, role } } }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: { notifications: { unread: 0 }, generatedAt: '2026-12-14T05:00:00Z' } } }));
   await page.route('**/api/me/patient', route => route.fulfill({ json: { patient } }));

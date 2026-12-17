@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 
 const id = '507f1f77bcf86cd799439011';
@@ -37,7 +37,9 @@ test('own inbox filters and paginates server results without recipient queries o
   page.on('request', request => { if (request.url().includes('/api/notifications') && request.method() !== 'GET') writes.push(request.method()); });
   await page.route('**/api/notifications?*', route => {
     expect(route.request().headers().authorization).toBe('Bearer fictional-token');
-    const params = new URL(route.request().url()).searchParams; queries.push(Object.fromEntries(params));
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('limit') === '1') return route.fulfill({ json: { unreadCount: 7 } });
+    queries.push(Object.fromEntries(params));
     return route.fulfill({ json: list(params.get('page') === '2' ? [] : [item], Number(params.get('page')), 11) });
   });
   await page.goto('/notifications'); await expect(page.getByRole('article')).toHaveCount(1);

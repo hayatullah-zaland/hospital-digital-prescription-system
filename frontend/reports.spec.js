@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 import fs from 'node:fs/promises';
 import { translations } from './translations.js';
 import { validReportDate, validReportPeriod } from './reports.js';
@@ -21,7 +21,12 @@ async function setup(page, role = 'hospital_admin', language = 'en') {
     localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language, theme: language === 'en' ? 'light' : 'dark' }));
   }, { language });
   // راپورونه هم mock دي؛ حقیقي DB او audit ته نه لیکو.
-  await page.route('**/api/**', route => { unexpected.push(route.request().url()); return route.fulfill({ status: 500, json: {} }); });
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/notifications' && url.searchParams.get('limit') === '1') return route.fallback();
+    unexpected.push(route.request().url());
+    return route.fulfill({ status: 500, json: {} });
+  });
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { id: 'fictional-user', name: 'Fictional user', role } } }));
   await page.route('**/api/pharmacies?*', route => route.fulfill({ json: { pharmacies: [pharmacy, { ...pharmacy, _id: medicineId, name: 'Suspended pharmacy', approvalStatus: 'suspended' }], pagination: { page: 1, totalPages: 1 } } }));
   await page.route('**/api/reports/*?*', route => {

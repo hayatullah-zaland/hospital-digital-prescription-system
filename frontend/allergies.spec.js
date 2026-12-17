@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 // یوازې خیالي API ځوابونه کاروو؛ عادي Database نه بدلوو.
 const patientId = '607f1f77bcf86cd799439022';

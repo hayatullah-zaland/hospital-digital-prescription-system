@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 
 const id = '507f1f77bcf86cd799439011';
@@ -34,6 +34,7 @@ for (const [path, endpoint, field, role] of [
   await setup(page, role);
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url());
+    if (url.pathname === '/api/notifications' && url.searchParams.get('limit') === '1') return route.fallback();
     if (url.pathname === '/api/auth/me') return route.fallback();
     if (url.pathname === '/api/patients' && field !== 'patients') return route.fulfill({ json: { patients: [], pagination } });
     if (url.pathname === '/api/patients/' + id) return route.fulfill({ json: { patient: { _id: id, name: 'Fictional Patient' } } });

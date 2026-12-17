@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 
 const appointments = { total: 7, scheduled: 2, checked_in: 1, in_progress: 1, completed: 1, cancelled: 1, no_show: 1 };

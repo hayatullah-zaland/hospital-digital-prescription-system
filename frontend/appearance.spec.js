@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 const storageKey = 'hospital-rx-preferences';
 const patient = { _id: '507f1f77bcf86cd799439011', name: 'Fictional Patient', dateOfBirth: '1995-06-15T00:00:00.000Z', gender: 'male', phone: '+93 700 000 000', address: 'Fictional address' };

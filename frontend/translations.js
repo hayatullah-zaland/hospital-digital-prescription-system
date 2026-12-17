@@ -1,6 +1,9 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Open notifications': 'خبرتیاوې پرانیزئ',
+    'Open notifications · {count} unread': 'خبرتیاوې پرانیزئ · {count} نالوستل شوې',
+    'Notification count is unavailable. Open your inbox to review.': 'د خبرتیاوو شمېر اوس نشته. د کتلو لپاره خپل صندوق پرانیزئ.',
     'Section summary': 'د برخې لنډیز',
     'Server result total': 'د سرور د پایلو ټول شمېر',
     'Applied server filters · within your access': 'د پلي شویو فلټرونو له مخې · ستاسو مجاز معلومات',
@@ -1307,6 +1310,9 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Open notifications': 'باز کردن اعلان‌ها',
+    'Open notifications · {count} unread': 'باز کردن اعلان‌ها · {count} خوانده‌نشده',
+    'Notification count is unavailable. Open your inbox to review.': 'شمار اعلان‌ها در دسترس نیست. برای بررسی صندوق خود را باز کنید.',
     'Section summary': 'خلاصۀ بخش',
     'Server result total': 'مجموع نتایج سرور',
     'Applied server filters · within your access': 'بر اساس فیلترهای اعمال‌شده · در محدودۀ دسترسی شما',

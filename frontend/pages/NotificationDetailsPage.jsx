@@ -42,6 +42,7 @@ function NotificationDetails({ id }) {
       // GET لوستل نه نښه کوي؛ دا تڼۍ جلا، تکرارېدونکی PATCH لېږي.
       const response = await api.patch('/notifications/' + id + '/read', {}, { signal: controller.current.signal });
       setItem(response.data.notification);
+      window.dispatchEvent(new Event('hospital-rx-notifications-updated'));
     } catch (error) {
       if (error.code === 'ERR_CANCELED' || error.response?.status === 401) return;
       if ([403, 404].includes(error.response?.status)) setItem(null);

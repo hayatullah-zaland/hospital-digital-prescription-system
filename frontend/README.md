@@ -1,5 +1,25 @@
 # د Frontend پیل
 
+## په Navbar کې اتومات خبرتیاوې — ۲۰۲۶-۱۲-۱۷
+
+`NotificationBell` د ټولو ننوتلو حسابونو په navbar کې د خبرتیاوو نښه ښيي.
+د خپل حساب نالوستل شوی شمېر له موجود `/notifications` API څخه اخلي؛ د غوښتنې
+`limit=1` دی او د بل کاروونکي ID نه لېږي. badge تر `99+` پورې لنډېږي، خو اصلي
+شمېر په ژباړل شوي accessible نوم کې شته. صفر او ناکام لوستل badge نه ښيي.
+
+شمېر هرې ۳۰ ثانیې، د لارې په بدلېدو، بېرته کړکۍ ته په راتلو او د شبکې په
+بېرته وصل کېدو تازه کېږي. په پټه پاڼه کې polling نه کېږي. د «لوستل شوې» له
+بریالي عمل وروسته شمېر سمدستي بیا لوستل کېږي. پر نښه کلیک یوازې inbox پرانیزي؛
+خبرتیا په خپله لوستل شوې نه نښه کوي. له logout وروسته timer او غوښتنې بندېږي.
+دا عادي polling دی؛ WebSocket یا د browser بهر push notification نه دی.
+
+د browser ازموینو ګډ `browserTest.js` د navbar لوستل له اصلي database څخه جلا
+ساتي؛ د خبرتیاوو ځانګړې ازموینې خپل واقعي شکلي mock ځوابونه کاروي.
+
+ازموینه: د bell اته، Appearance شپږ، Notifications نولس، او د login، portal
+او reports درې اړوند browser checks بریالي دي؛ ټول ۳۶ بېلابېل checks.
+Production build هم بریالی دی. د موبایل او کمپیوټر Dark بڼه په انځورونو کې کتل شوې.
+
 ## د برخو کوچني لنډیزونه — ۲۰۲۶-۱۲-۱۷
 
 د Patients، Doctors، Appointments، Prescriptions، Medical records، Allergies،

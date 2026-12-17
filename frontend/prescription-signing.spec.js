@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 
 // خیالي ځوابونه دي؛ اصلي database او اصلي پاسورډ نه کاروو.

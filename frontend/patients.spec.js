@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 // خیالي API ځوابونه کاروو؛ د کاروونکي ناروغان او database نه بدلوو.
 const patient = {

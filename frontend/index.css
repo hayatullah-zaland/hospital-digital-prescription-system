@@ -63,6 +63,7 @@
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
   --danger-line: #fecaca;
+  --notification-badge: #e11d48;
   background: var(--canvas);
   color: var(--ink);
 }

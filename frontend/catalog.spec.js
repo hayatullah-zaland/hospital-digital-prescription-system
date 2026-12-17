@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 // ازموینې یوازې خیالي ځوابونه کاروي؛ عادي Database نه بدلوو.
 const ingredientId = '507f1f77bcf86cd799439011';

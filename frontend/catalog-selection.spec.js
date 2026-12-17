@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './browserTest.js';
 
 // د لسو اجزاوو حد او د بېلابېلو پاڼو ټاکنه له خیالي معلوماتو سره ګورو.
 test('medicine ingredient selection is unique, limited to ten and survives picker paging', async ({ page }) => {

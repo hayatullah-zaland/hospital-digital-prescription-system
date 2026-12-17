@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { translations } from './translations.js';
 
 const appointments = { total: 7, scheduled: 2, checked_in: 1, in_progress: 1, completed: 1, cancelled: 1, no_show: 1 };
 
@@ -77,6 +78,7 @@ for (const available of [false, true]) {
     } else {
       await expect(page.getByRole('status')).toContainText('verify and link your patient record');
       await expect(page.getByText('My appointments', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('—', { exact: true })).toBeVisible();
     }
   });
 }
@@ -88,7 +90,7 @@ for (const role of ['hospital_pharmacist', 'external_pharmacist']) {
       await expect(page.getByLabel('Appointment date')).toHaveCount(0);
       if (available) {
         await expect(card(page, 'Inventory batches').locator('dd').first()).toHaveText('8');
-        await expect(page.getByText('partially dispensed', { exact: true })).toBeVisible();
+        await expect(page.getByText('Partially dispensed', { exact: true })).toBeVisible();
       } else {
         await expect(page.getByRole('status')).toContainText('active membership');
         await expect(page.getByText('Inventory batches', { exact: true })).toHaveCount(0);
@@ -109,4 +111,49 @@ test('failed refresh hides stale counts, retries, and expired sessions require l
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ status: 401, json: {} }));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
+});
+
+function chartData(empty = false) {
+  const rows = [];
+  for (let day = 1; day <= 7; day++) rows.push({ date: '2026-12-0' + day, registrations: empty ? 0 : [12, 20, 16, 32, 27, 18, 14][day - 1], appointments: empty ? 0 : [24, 34, 29, 48, 40, 30, 22][day - 1] });
+  return { from: '2026-12-01', to: '2026-12-07', series: [{ key: 'registrations', label: 'Patient registrations' }, { key: 'appointments', label: 'Appointments' }], rows };
+}
+
+for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows real series and a status donut in a fixed responsive layout', async ({ page }, info) => {
+  await page.clock.install({ time: new Date('2026-12-07T08:00:00Z') });
+  await signIn(page, 'hospital_admin', { users: { total: 42 }, patients: { total: 284 }, doctors: { total: 12, active: 10 }, appointments: { total: 42, scheduled: 18, checked_in: 6, in_progress: 4, completed: 10, cancelled: 3, no_show: 1 }, prescriptions: { total: 128, catalogDrafts: 7 }, trend: chartData() });
+  const t = key => translations[language]?.[key] || key;
+  await page.locator('#ui-language').selectOption(language);
+  await expect(page.getByRole('img', { name: t('Seven-day activity chart') })).toBeVisible();
+  await expect(page.getByRole('img', { name: t('Status distribution chart') })).toBeVisible();
+  await page.getByText(t('View chart data'), { exact: true }).click();
+  await expect(page.getByRole('table')).toContainText('2026-12-04');
+  await expect(page.getByRole('table').getByRole('row').filter({ hasText: '2026-12-04' })).toContainText('48');
+  await page.getByText(t('View chart data'), { exact: true }).click();
+  await expect(page.getByText('Revenue (MTD)', { exact: true })).toHaveCount(0);
+  if (language === 'en') {
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: info.outputPath('dashboard-light-desktop.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await page.screenshot({ path: info.outputPath('dashboard-dark-desktop.png'), fullPage: true });
+    await page.locator('button[aria-controls="app-sidebar"]').click();
+    await expect(page.locator('#app-sidebar')).toHaveCSS('width', '80px');
+  } else await page.getByRole('button', { name: t('Switch to dark mode') }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (await page.locator('#app-sidebar').isVisible()) await page.locator('button[aria-controls="app-sidebar"]').click();
+  expect(await page.locator('html').getAttribute('dir')).toBe('ltr');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('dashboard-' + language + '-mobile.png'), fullPage: true });
+});
+
+test('empty charts show explicit zero activity and a neutral ring without invented values', async ({ page }) => {
+  await signIn(page, 'hospital_admin', { appointments: { total: 0, scheduled: 0, checked_in: 0, in_progress: 0, completed: 0, cancelled: 0, no_show: 0 }, trend: chartData(true) });
+  await expect(page.getByText('No recorded activity in this period.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No records in this period.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Status distribution chart' }).locator('circle')).toHaveCount(1);
+  await page.route('**/api/dashboard/summary*', route => route.fulfill({ status: 403, json: {} }));
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Seven-day activity chart' })).toHaveCount(0);
 });

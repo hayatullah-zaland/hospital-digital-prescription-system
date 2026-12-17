@@ -210,6 +210,36 @@ test('dashboard database errors return no misleading partial summary', async con
   assert.equal(JSON.stringify(result).includes('private database detail'), false);
 });
 
+test('seven-day dashboard series uses Kabul boundaries, zero-filled days and aggregate counts only', async () => {
+  const fields = { name: 'Fictional trend patient', phone: '1234567', dateOfBirth: '2000-01-01', createdBy: users.receptionist._id };
+  const included = await Patient.create({ ...fields, createdAt: new Date('2026-11-22T19:30:00Z') });
+  const excluded = await Patient.create({ ...fields, createdAt: new Date('2026-11-22T19:29:59.999Z') });
+  try {
+    await Appointment.create({ patient: patient._id, doctor: users.doctor._id, startAt: '2026-11-22T19:30:00Z', endAt: '2026-11-22T20:00:00Z', isBooked: false, createdBy: users.receptionist._id });
+    await Appointment.create({ patient: patient._id, doctor: users.doctor._id, startAt: '2026-11-29T19:30:00Z', endAt: '2026-11-29T20:00:00Z', isBooked: false, createdBy: users.receptionist._id });
+    const { trend } = (await request('GET', '/api/dashboard/summary?date=2026-11-29', 'hospital_admin')).summary;
+    assert.equal(trend.from, '2026-11-23'); assert.equal(trend.to, '2026-11-29');
+    assert.equal(trend.rows.length, 7);
+    assert.deepEqual(trend.rows[0], { date: '2026-11-23', registrations: 1, appointments: 1 });
+    assert.deepEqual(trend.rows[1], { date: '2026-11-24', registrations: 0, appointments: 0 });
+    assert.equal(trend.rows[6].appointments, 6);
+    assert.equal(JSON.stringify(trend).includes(patient.id), false);
+    assert.equal(JSON.stringify(trend).includes('Fictional'), false);
+  } finally { await Patient.deleteMany({ _id: { $in: [included._id, excluded._id] } }); }
+});
+
+test('doctor activity series excludes other doctors and has no patient-registration series', async () => {
+  const { trend } = (await request('GET', '/api/dashboard/summary?date=2026-11-29', 'doctor')).summary;
+  assert.deepEqual(trend.series.map(item => item.key), ['appointments', 'prescriptions']);
+  assert.equal(trend.rows[6].appointments, 1);
+  assert.equal(trend.rows[0].registrations, undefined);
+  const other = (await request('GET', '/api/dashboard/summary?date=2026-11-29', 'otherDoctor')).summary.trend;
+  assert.equal(other.rows[6].appointments, 5);
+  for (const role of ['patient', 'hospital_pharmacist', 'external_pharmacist']) {
+    assert.equal((await request('GET', '/api/dashboard/summary', role)).summary.trend, undefined);
+  }
+});
+
 test('an administrator sends a normalized announcement with server-owned metadata', async () => {
   const body = notice('doctor');
   body.recipientId = body.recipientId.toUpperCase();

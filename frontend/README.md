@@ -5,6 +5,36 @@ Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. D
 د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
 `components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
 
+## د Dashboard نوې بڼه — ۲۰۲۶-۱۲-۱۷
+
+Dashboard د کاروونکي د ورکړي reference له مخې د رنګینو metric cards، area-line
+ګراف او حلقوي status چارت بڼه لري. Native SVG او موجود Lucide icons کاروي؛
+نوې dependency یا فولډر نه دی ورزیات شوی. Theme variables، Indigo/Emerald،
+Bahij Zar، درې ژبې، fixed LTR، desktop minimized rail او mobile collapse ساتل شوي.
+
+- د هر رول مهم مجاز cards لومړی، نور totals لاندې دي. Bed occupancy یا Revenue
+  جعلي شمېرې نه شته، ځکه پروژه یې modules نه لري.
+- **Activity overview** د همدې `GET /dashboard/summary` نوي `trend` fields ښيي؛
+  اضافي reports GET نه کوي او audit event نه جوړوي. Staff ټاکلې ورځ د اوو کابل
+  ورځو وروستۍ ورځ ده؛ نور cards خپل څرګند all-time/selected-day معنا ساتي.
+- Admin/Receptionist د patient registrations او appointments مجموعې، Doctor
+  خپل appointments/created prescriptions، Patient خپل linked appointments او
+  Pharmacist د خپلو فعالو مجازو pharmacy transmissions created مجموعې ویني.
+- حلقوي chart د appointment یا transmission status یوه حقیقي مجموعه وېشي؛
+  صفر مجموعه neutral ring لري. بې لاسرسي/ورک معلومات «—» او روښانه پیغام لري.
+- **View chart data** د ګراف ټولې نېټې/شمېرې په جدول کې هم ښيي. د ګراف points
+  tooltip/focus لري؛ په موبایل کې chart خپل horizontal scroll لري او پاڼه نه پراخوي.
+- Refresh، نېټه، د خپل workspace action او notification inbox links کار کوي.
+
+ازموینې: د Dashboard/Notification او Pharmacy workflow دوه focused Backend
+suites بریالي دي (۵۶ checks). د Dashboard/Appearance شل browser cases بریالي شول؛ د نوي
+charts تش حالت، access loss، درې ژبې، light/dark، mobile او minimized sidebar
+ازمویل شوي. د وروستي unavailable-display سمون وروسته پنځه اړوند cases بیا
+بریالي شول. وروستی production build بریالی دی؛ initial chunk 768.36 kB
+(gzip 221.34 kB) دی او پخوانی chunk-size advisory لا شته. Desktop او پښتو/Dari
+mobile screenshots بصري وکتل شول. د موجود server لپاره `PLAYWRIGHT_BASE_URL` باید د هغه واقعي
+binding سره برابر وي؛ په دې کمپیوټر کې localhost د IPv6 listener کاروي.
+
 ## د نسخې بشپړ browser سفر — ۲۰۲۶-۱۲-۱۷
 
 په frontend کې `npm run test:workflow` درې نوي live cases چلوي. هماغه موجود

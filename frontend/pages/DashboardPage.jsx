@@ -1,12 +1,12 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { ArrowUpRight, Bell, RefreshCw, Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
 import api from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { roleNames } from '../roles.js';
-import StatCard from '../components/StatCard.jsx';
-import { appointmentLabels } from '../appointments.js';
+import DashboardMetric from '../components/DashboardMetric.jsx';
+import DashboardCharts from '../components/DashboardCharts.jsx';
 
 export default function DashboardPage() {
   const { t, locale } = usePreferences();
@@ -73,25 +73,48 @@ export default function DashboardPage() {
       cards.push({ label: 'Inventory batches', value: summary.pharmacyData.batches, note: 'All batches · includes expired or empty' });
     }
   }
+  // مهم کارتونه لومړی ښیو؛ د نورو مجازو شمېرونو کوچني کارتونه لاندې دي.
+  let priority = ['Patients', 'Appointments', 'Active doctors', 'Prescriptions'];
+  if (user.role === 'doctor') priority = ['Appointments', 'Prescriptions', 'Medical records', 'Unread notifications'];
+  if (user.role === 'patient') priority = ['My appointments', 'Signed prescriptions', 'Finalized notes', 'Unread notifications'];
+  if (user.role.includes('pharmacist')) priority = ['My pharmacies', 'Inventory batches', 'Unread notifications'];
+  const primary = [];
+  const additional = [];
+  for (const label of priority) {
+    const card = cards.find(item => item.label === label);
+    if (card) primary.push(card);
+  }
+  for (const card of cards) {
+    if (!priority.includes(card.label)) additional.push(card);
+  }
+  // د محدودو حسابونو لپاره هم شته شمېرې په اصلي قطار کې ساتو.
+  while (primary.length < 4 && additional.length > 0) primary.push(additional.shift());
+  let workspaceLink = '/appointments';
+  let workspaceLabel = 'Open appointments';
+  if (user.role === 'patient') { workspaceLink = '/portal'; workspaceLabel = 'Open patient portal'; }
+  if (user.role.includes('pharmacist')) { workspaceLink = '/inventory'; workspaceLabel = 'Open inventory'; }
 
   return (
-    <section aria-labelledby="dashboard-title">
+    <section aria-labelledby="dashboard-title" className="dashboard-workspace">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">{t('{role} overview', { role: t(roleNames[user.role]) })}</p>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent"><Sparkles size={15} aria-hidden="true" />{t('{role} overview', { role: t(roleNames[user.role]) })}</p>
           <h1 id="dashboard-title" className="mt-3 text-3xl font-bold tracking-tight">{t("Dashboard")}</h1>
           <p className="mt-3 text-sm text-soft">{t('Welcome, {name}. Here is the summary within your access.', { name: user.name })}</p>
         </div>
-        <button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t("Refresh")}</button>
+        <span className="rounded-full border border-accent-line bg-accent-soft px-4 py-2 text-xs font-semibold text-accent">{t(roleNames[user.role])}</span>
       </div>
 
+      <div className="dashboard-panel mt-6 flex flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
       {showDateFilter && (
-        <div className="mt-7 max-w-xs">
+        <div className="w-full sm:w-64">
           <label htmlFor="dashboard-date" className="form-label">{t("Appointment date")}</label>
           <input id="dashboard-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="form-input" aria-describedby="date-help" />
-          <p id="date-help" className="mt-2 text-xs text-muted">{t("Asia/Kabul · only appointment counts use this date.")}</p>
+          <p id="date-help" className="mt-2 text-xs leading-5 text-muted">{t('Kabul date · daily appointments and the seven-day chart.')}</p>
         </div>
       )}
+      <div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button><Link to={workspaceLink} className="button-primary">{t(workspaceLabel)}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
+      </div>
 
       {!summary && !error && <p role="status" className="mt-8 text-soft">{t("Loading your dashboard…")}</p>}
       {error && <div className="mt-8 rounded-xl border border-danger-line bg-danger-soft p-5"><p role="alert" className="mb-4 text-sm text-danger">{t(error)}</p><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t("Try again")}</button></div>}
@@ -101,32 +124,12 @@ export default function DashboardPage() {
           {summary.clinicalData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("Ask your hospital administrator to verify and link your patient record before viewing your medical summary.")}</p>}
           {summary.pharmacyData?.available === false && <p role="status" className="mt-7 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-6 text-accent">{t("An active membership in an approved pharmacy is required to view your pharmacy summary.")}</p>}
 
-          <Link to="/notifications" className="button-secondary mt-6">{t('Open notification inbox')}</Link>
-          <dl className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {cards.map(card => <StatCard key={card.label} label={card.label} value={card.value} note={card.note} />)}
+          <dl className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {primary.map((card, index) => <DashboardMetric key={card.label} card={card} index={index} />)}
           </dl>
-
-          {summary.appointments && (
-            <section aria-labelledby="appointments-title" className="mt-8 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-              <h2 id="appointments-title" className="font-semibold">{t("Appointment status")}</h2>
-              <p className="mt-1 text-sm text-muted">{summary.period.date} · Asia/Kabul</p>
-              <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {Object.entries(appointmentLabels).map(([status, label]) => <div key={status} className="flex justify-between gap-3 rounded-lg bg-canvas p-3 text-sm"><dt className="text-soft">{t(label)}</dt><dd className="font-semibold tabular-nums">{summary.appointments[status]}</dd></div>)}
-              </dl>
-            </section>
-          )}
-
-          {summary.pharmacyData?.available && (
-            <section aria-labelledby="pharmacy-title" className="mt-8 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-              <h2 id="pharmacy-title" className="font-semibold">{t("Prescription transmissions")}</h2>
-              <p className="mt-1 text-sm text-muted">{t("All time · your approved pharmacies")}</p>
-              {summary.pharmacyData.transmissions.length === 0 && <p className="mt-5 text-sm text-soft">{t("No prescription transmissions found.")}</p>}
-              <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {summary.pharmacyData.transmissions.map(group => <div key={group._id} className="flex justify-between gap-3 rounded-lg bg-canvas p-3 text-sm"><dt className="capitalize text-soft">{t(group._id.replaceAll('_', ' '))}</dt><dd className="font-semibold tabular-nums">{group.total}</dd></div>)}
-              </dl>
-              <p className="mt-5 text-xs leading-6 text-muted">{t("Academic demonstration only. Simulated medication checks are unsuitable for actual patient care.")}</p>
-            </section>
-          )}
+          <DashboardCharts summary={summary} />
+          {additional.length > 0 && <section className="mt-6" aria-labelledby="workspace-totals"><h2 id="workspace-totals" className="mb-4 text-sm font-semibold text-soft">{t('Workspace totals')}</h2><dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{additional.map((card, index) => <DashboardMetric key={card.label} card={card} index={index} compact />)}</dl></section>}
+          <div className="dashboard-panel mt-6 flex flex-wrap items-center justify-between gap-4 p-5"><div className="flex items-center gap-3"><span className="rounded-xl bg-accent-soft p-3 text-accent"><Bell size={20} aria-hidden="true" /></span><div><p className="text-sm font-semibold">{t('Stay up to date')}</p><p className="mt-1 text-xs text-muted">{t('Announcements and updates for your account.')}</p></div></div><Link to="/notifications" className="button-secondary">{t('Open notification inbox')}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
 
           <p className="mt-6 text-xs leading-6 text-muted">{t('Updated {date} (Asia/Kabul). Counts may change as records are updated.', { date: new Date(summary.generatedAt).toLocaleString(locale, { timeZone: 'Asia/Kabul' }) })}</p>
         </>

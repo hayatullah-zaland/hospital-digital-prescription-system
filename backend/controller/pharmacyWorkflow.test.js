@@ -441,12 +441,18 @@ test('dashboard counts use the verified patient or active recipient scope and di
   const own = (await request('GET', '/dashboard/summary', 'patient')).summary;
   assert.equal(own.scope, 'own_patient_records');
   assert.equal(own.clinicalData.signedPrescriptions, 1);
+  assert.equal(own.trend.rows.length, 7);
+  assert.equal(own.trend.series[0].key, 'appointments');
+  assert.equal(own.distribution.groups[0].total, 1);
   const pharmacySummary = (await request('GET', '/dashboard/summary', 'hospital_pharmacist')).summary;
   assert.equal(pharmacySummary.pharmacyData.pharmacies, 1);
   assert.equal(pharmacySummary.pharmacyData.batches, 1);
+  assert.equal(pharmacySummary.trend.series[0].key, 'transmissions');
+  assert.equal(pharmacySummary.trend.rows[6].transmissions, 1);
   assert.equal((await request('GET', '/dashboard/summary', 'otherPharmacist')).summary.pharmacyData.available, false);
   await Pharmacy.updateOne({ _id: pharmacy._id }, { $set: { 'memberships.0.isActive': false } });
   assert.equal((await request('GET', '/dashboard/summary', 'hospital_pharmacist')).summary.pharmacyData.available, false);
+  assert.equal((await request('GET', '/dashboard/summary', 'hospital_pharmacist')).summary.trend, undefined);
 });
 test('doctors see patient demographics only through their visits or previously authored prescriptions', async () => {
   const other = await Patient.create({ name: 'Private Other Patient', dateOfBirth: new Date('1990-01-01'), phone: '1234567', createdBy: users.receptionist._id });

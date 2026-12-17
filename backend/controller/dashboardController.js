@@ -10,6 +10,7 @@ import Pharmacy from '../models/Pharmacy.js';
 import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import InventoryBatch from '../models/InventoryBatch.js';
 import { pharmacyScope } from './pharmacyWorkflow.js';
+import { dashboardTrends } from './dashboardTrends.js';
 
 export async function getDashboardSummary(req, res) {
   try {
@@ -28,6 +29,9 @@ export async function getDashboardSummary(req, res) {
           appointments: await Appointment.countDocuments({ patient: link.patient }),
           finalizedNotes: await MedicalRecord.countDocuments({ patient: link.patient, status: 'finalized' }),
           signedPrescriptions: await Prescription.countDocuments({ patient: link.patient, status: 'signed' }) };
+        summary.trend = await dashboardTrends(req.dashboardPeriod, [{ model: Appointment, field: 'startAt', filter: { patient: link.patient }, key: 'appointments', label: 'Appointments' }]);
+        const statuses = await Appointment.aggregate([{ $match: { patient: link.patient } }, { $group: { _id: '$status', total: { $sum: 1 } } }]);
+        summary.distribution = { title: 'Appointment status', period: 'All time', groups: statuses };
       }
     } else if (role === 'hospital_pharmacist' || role === 'external_pharmacist') {
       const ids = await Pharmacy.distinct('_id', pharmacyScope(req.user));
@@ -37,6 +41,7 @@ export async function getDashboardSummary(req, res) {
         const transmissions = await PrescriptionTransmission.aggregate([{ $match: { pharmacy: { $in: ids } } }, { $group: { _id: '$status', total: { $sum: 1 } } }]);
         summary.pharmacyData = { available: true, pharmacies: ids.length,
           batches: await InventoryBatch.countDocuments({ pharmacy: { $in: ids } }), transmissions };
+        summary.trend = await dashboardTrends(req.dashboardPeriod, [{ model: PrescriptionTransmission, field: 'createdAt', filter: { pharmacy: { $in: ids } }, key: 'transmissions', label: 'Transmissions created' }]);
       }
     } else if (['hospital_admin', 'receptionist', 'doctor'].includes(role)) {
       const filter = { startAt: { $gte: req.dashboardPeriod.startAt, $lt: req.dashboardPeriod.endAt } };
@@ -54,6 +59,13 @@ export async function getDashboardSummary(req, res) {
         appointments.total += group.count;
       }
       summary.appointments = appointments;
+      const sources = [];
+      if (role !== 'doctor') sources.push({ model: Patient, field: 'createdAt', filter: {}, key: 'registrations', label: 'Patient registrations' });
+      const appointmentFilter = {};
+      if (role === 'doctor') appointmentFilter.doctor = req.user._id;
+      sources.push({ model: Appointment, field: 'startAt', filter: appointmentFilter, key: 'appointments', label: 'Appointments' });
+      if (role === 'doctor') sources.push({ model: Prescription, field: 'createdAt', filter: { doctor: req.user._id }, key: 'prescriptions', label: 'Prescriptions created' });
+      summary.trend = await dashboardTrends(req.dashboardPeriod, sources);
       if (role === 'hospital_admin' || role === 'receptionist') {
         summary.patients = { total: await Patient.countDocuments() };
         summary.doctors = { total: await Doctor.countDocuments(), active: await Doctor.countDocuments({ isActive: true }) };

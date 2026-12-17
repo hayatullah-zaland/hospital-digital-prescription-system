@@ -102,5 +102,31 @@ signedPrescriptions counts اخلي؛ scope یې own_patient_records دی. بې 
 Pharmacist د خپلو approved/active/type-matched pharmacies شمېر، batches او د transmission حالتونو counts
 اخلي؛ scope own_pharmacy_records دی. Revoke/suspend راتلونکی request محدودوي. پخواني مثالونه بې link حالت ښيي.
 دا counts څو queries دي؛ atomic snapshot، unique medication count یا current clinical safety نه دي.
-Charts/trends لا نه دي جوړ شوي. بنسټیز frontend اوس د همدې summary شمېرې،
-د ملاقاتونو د کابل ورځې filter او د link/membership د نشتوالي پیغامونه ښيي.
+## د ۲۰۲۶-۱۲-۱۷ چارتونه او اووه ورځنی فعالیت
+
+هماغه GET اوس اختیاري `summary.trend` هم ورکوي: `from`، `to`، `timeZone`،
+`series: [{key,label}]` او اووه `rows: [{date,...counts}]`. ټاکل شوې ورځ او تر
+هغې شپږ مخکینۍ کابل ورځې شاملې دي. حدود start-inclusive/end-exclusive دي؛
+د همدې مجازې مودې تشې ورځې صفر لري. `controller/dashboardTrends.js` یوازې
+د نېټې مجموعې راوباسي؛ نوم، تشخیص، Patient/User ID نه راستانه کوي.
+
+- Admin/Receptionist: د Patient.createdAt ثبتونه او Appointment.startAt ملاقاتونه.
+- Doctor: خپل Appointment.startAt او Prescription.createdAt شمېرې؛ د نورو doctor
+  شمېرې او د ناروغانو عمومي ثبتونه نه اخلي. د نسخو series ټول created records
+  دي، د لاسلیک/clinical safety تایید نه دی.
+- Patient: یوازې د فعال verified link خپل appointments. `summary.distribution`
+  د همدې ناروغ د ټولو وختونو appointment status groups لري. بې link حساب ته
+  trend/distribution نه ورکول کېږي.
+- Pharmacist: یوازې د فعال، approved او role/type-matched membership pharmacy
+  transmissions د createdAt مجموعې. له revoke/suspend وروسته trend هم نه راځي.
+
+Frontend کرښیز area graph د همدې trend له شمېرونو جوړوي. حلقوي چارت د staff
+ټاکلې ورځې appointment statuses، د patient ټولو وختونو appointment statuses،
+یا د pharmacist ټولو مجازو transmission statuses کاروي. د چارت عنوان/موده دا
+توپیر څرګندوي؛ د بېلابېلو collections شمېرې په یوه مصنوعي pie کې نه ګډېږي.
+ورک معلومات «—» او unavailable پیغام لري؛ صفر یوازې راستانه شوي صفر counts دي.
+
+نوې لارې، collections یا د report GET/audit side effects نشته. د summary GET
+هماغه no-store، authorization، validation او fail-closed چلند ساتي. ټاکلې نېټه
+اوس د ورځنیو appointment counts ترڅنګ د weekly trend وروستۍ ورځ هم ټاکي؛ نور
+all-time cards او pharmacist/patient ټولیز status counts all-time پاتې دي.

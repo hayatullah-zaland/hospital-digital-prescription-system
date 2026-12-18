@@ -44,6 +44,9 @@ const UserFormPage = lazy(() => import('./pages/UserFormPage.jsx'));
 const SessionsPage = lazy(() => import('./pages/SessionsPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
 const AuditPage = lazy(() => import('./pages/AuditPage.jsx'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
+const MessageDetailsPage = lazy(() => import('./pages/MessageDetailsPage.jsx'));
+const MessageFormPage = lazy(() => import('./pages/MessageFormPage.jsx'));
 
 export default function App() {
   // خوندي پاڼې یوازې ننوتلی کاروونکی د خپل رول له مخې لیدلی شي.
@@ -59,6 +62,11 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/notifications/:id" element={<NotificationDetailsPage />} />
+          <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist']} />}>
+            <Route path="/messages" element={<MessagesPage />} />
+            <Route path="/messages/new" element={<MessageFormPage />} />
+            <Route path="/messages/:id" element={<MessageDetailsPage />} />
+          </Route>
           <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist']} />}>
             <Route path="/reports" element={<ReportsPage />} />
           </Route>

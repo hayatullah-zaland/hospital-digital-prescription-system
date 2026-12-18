@@ -1,5 +1,25 @@
 # د Frontend پیل
 
+## داخلي پیغامونه — ۲۰۲۶-۱۲-۱۸
+
+اډمین، ریسپشنیسټ، ډاکټر او hospital pharmacist اوس `Messages` کارولی شي.
+د انځور په بڼه لېست، څلور summary cards، inbox/sent، لټون، unread filter،
+pagination، تفصیل، mark-read، نوی پیغام او reply لري. Navbar خپل unread شمېر
+هرې ۳۰ ثانیې او د focus/online/read په وخت تازه کوي. ژبې English/Pashto/Dari،
+light/dark او ثابت LTR ترتیب کاروي. په کوچني موبایل کې کنټرولونه لنډېږي.
+
+هر page په مستقیم `api.get/post/patch` کار کوي. د sender او recipient پرته
+بل حساب پیغام ته لاسرسی نه لري. Patient او external pharmacist په دې داخلي
+staff module کې نه شاملېږي. Reply جلا پیغام دی؛ attachments یا websocket نشته.
+د ځنډېدلي send retry په حافظه کې هماغه UUID او متن ساتي؛ refresh یې پاکوي.
+
+د API، محدودیتونو او Postman/لاسي ازموینې ترتیب په
+[د پیغامونو پښتو لارښود](../backend/docs/MESSAGES_API.md) کې دی.
+د لومړني PDF لارښود ترڅنګ دا نوی module جلا مستند شوی دی.
+
+Focused checks: `npx playwright test messages.spec.js notification-bell.spec.js navbar-clock.spec.js`
+او `npm run build`. Backend: `node --test controller/messageController.test.js`.
+
 ## د معلوماتو ثبت او بشپړه لاسي ازموینه
 
 له لومړي Admin څخه تر ناروغ، ملاقات، نسخې، درملتون، ذخیرې او Patient portal پورې

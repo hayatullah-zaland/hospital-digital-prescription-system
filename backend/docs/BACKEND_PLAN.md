@@ -12,6 +12,11 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۱۸ نوې غوښتنه: جلا داخلي staff Messages API او frontend جوړ شول.
+د sender/recipient محرمیت، inbox/sent، recipient directory، literal search،
+pagination، idempotent send او recipient-only read لري. قرارداد او محدودیتونه
+په [MESSAGES_API.md](MESSAGES_API.md) کې دي. دا د Notifications بدیل نه دی.
+
 | برخه | موجود | پاتې کار |
 | --- | --- | --- |
 | Authentication | Signup/signin، bcrypt، JWT/session، logout، own session list/revoke، active User او authVersion invalidation | Refresh token او عمومي login/failure audit؛ privilege provisioning معلومه تشه ده |

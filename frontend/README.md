@@ -1,5 +1,18 @@
 # د Frontend پیل
 
+## د کاروونکو پروفایل او امنیت — ۲۰۲۶-۱۲-۱۹
+
+`My account` اوس خپل نوم، تخلص، عکس، ایمیل، تلیفون او پته سموي او خپل پاسورډ
+بدلوي. `Users → Edit profile` د اډمین لپاره هماغه پروفایل او د بل حساب password
+reset او soft delete لري. اډمین حسابونه له حذف خوندي دي. بدلونونه اوسنی پاسورډ
+غواړي؛ ایمیل/پاسورډ بدلېدل ټول پخواني sessions باطلوي. نقش نه بدلېږي.
+
+انځور په browser کې ۱۹۲px JPEG ته کوچنی کېږي؛ په database کې خوندي کېږي،
+localStorage یا نوی upload فولډر نه لري. درې ژبې، Bahij Zar، ثابت LTR ترتیب او
+shared theme کاروي. فورمې React Hook Form/Zod او مستقیم api calls لري.
+
+[پښتو API، Postman او ازموینې لارښود](../backend/docs/USER_PROFILE_API.md).
+
 ## داخلي پیغامونه — ۲۰۲۶-۱۲-۱۸
 
 اډمین، ریسپشنیسټ، ډاکټر او hospital pharmacist اوس `Messages` کارولی شي.

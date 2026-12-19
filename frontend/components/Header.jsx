@@ -10,6 +10,7 @@ import NotificationBell from './NotificationBell.jsx';
 import NavbarClock from './NavbarClock.jsx';
 import MessageIndicator from './MessageIndicator.jsx';
 import { messageRoles } from '../messages.js';
+import UserAvatar from './UserAvatar.jsx';
 
 export default function Header({ isSidebarOpen, onToggleSidebar }) {
   const { user, logout } = useAuth();
@@ -45,8 +46,8 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
           <NotificationBell key={user.id || user._id} />
           {messageRoles.includes(user.role) && <MessageIndicator key={'messages-' + (user.id || user._id)} />}
           <Link to="/account" className="hidden w-52 shrink-0 items-center gap-3 rounded-xl border-s border-line ps-4 lg:flex">
-            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft font-bold text-accent">{user.name.slice(0, 1).toUpperCase()}</span>
-            <span className="min-w-0 flex-1"><bdi className="block truncate text-sm font-semibold">{user.name}</bdi><span className="block truncate text-xs text-muted">{t(roleNames[user.role])}</span></span>
+            <UserAvatar user={user} className="h-10 w-10" />
+            <span className="min-w-0 flex-1"><bdi className="block truncate text-sm font-semibold">{user.name} {user.lastName}</bdi><span className="block truncate text-xs text-muted">{t(roleNames[user.role])}</span></span>
           </Link>
           <button type="button" className="button-secondary w-10 shrink-0 px-2 min-[440px]:w-28" aria-label={t(isLoggingOut ? 'Signing out…' : 'Sign out')} onClick={handleLogout} disabled={isLoggingOut}>
             <LogOut size={17} aria-hidden="true" />

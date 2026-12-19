@@ -11,11 +11,13 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [restoreError, setRestoreError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [sessionNotice, setSessionNotice] = useState(false);
 
-  function clearSession() {
+  function clearSession(accountChanged = false) {
     delete api.defaults.headers.common.Authorization;
     try { localStorage.removeItem(tokenKey); } catch { /* که ذخیره بنده وي، حافظه بیا هم پاکوو. */ }
     setUser(null);
+    setSessionNotice(accountChanged === true);
   }
 
   // باطل یا ختم شوی session بیا login ته ځي.
@@ -69,6 +71,7 @@ export function AuthProvider({ children }) {
     try { localStorage.setItem(tokenKey, response.data.token); } catch { /* که ذخیره بنده وي، اوسنی Login کار کوي. */ }
     api.defaults.headers.common.Authorization = 'Bearer ' + response.data.token;
     setUser(response.data.user);
+    setSessionNotice(false);
   }
 
   async function logout() {
@@ -82,7 +85,7 @@ export function AuthProvider({ children }) {
   if (restoreError) return <main className="grid min-h-screen place-items-center bg-canvas p-6"><div className="max-w-md rounded-2xl border border-line bg-surface p-6"><p role="alert" className="text-sm leading-7 text-danger">{t('Unable to restore your session. Check your connection and try again.')}</p><div className="mt-5 flex flex-wrap gap-3"><button type="button" className="button-primary" onClick={() => setAttempt(attempt + 1)}>{t('Try again')}</button><button type="button" className="button-secondary" onClick={() => { clearSession(); setRestoreError(false); }}>{t('Return to sign in')}</button></div></div></main>;
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser: setUser, clearSession, sessionNotice }}>
       {children}
     </AuthContext.Provider>
   );

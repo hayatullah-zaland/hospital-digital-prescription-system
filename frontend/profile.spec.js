@@ -1,0 +1,109 @@
+import { test, expect } from './browserTest.js';
+import { translations } from './translations.js';
+const id = '507f1f77bcf86cd799439011';
+const otherId = '507f1f77bcf86cd799439012';
+const password = 'ExamplePassphrase123!';
+const newPassword = 'AnotherPassphrase456!';
+const original = { id, name: 'Fictional', lastName: 'Member', email: 'member@example.test', phone: '+93700000000', address: 'Fictional street', avatar: '', profileVersion: 0, role: 'patient', isActive: true, createdAt: '2026-12-01T06:00:00Z' };
+async function setup(page, role = 'patient') {
+  await page.addInitScript(() => localStorage.setItem('hospital-rx-token', 'fictional-profile-token'));
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { ...original, role } } }));
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...original, role } } }));
+  await page.route('**/api/settings/hospital', route => route.fulfill({ json: { settings: {} } }));
+}
+test('own profile saves photo and fields, refreshes header and keeps secrets out of storage', async ({ page }) => {
+  await setup(page);
+  let saved;
+  await page.route('**/api/auth/me/profile', route => {
+    if (route.request().method() !== 'PATCH') return route.fulfill({ json: { user: saved || original } });
+    const body = route.request().postDataJSON();
+    expect(body.password).toBe(password); expect(body.version).toBe(0); expect(body.role).toBeUndefined();
+    expect(body.avatar).toMatch(/^data:image\/jpeg;base64,/);
+    saved = { ...original, name: body.name, lastName: body.lastName, phone: body.phone, address: body.address, avatar: body.avatar, profileVersion: 1 };
+    return route.fulfill({ json: { user: saved, signinRequired: false } });
+  });
+  await page.goto('/account');
+  await page.getByLabel('Name', { exact: true }).fill('Ahmad');
+  await page.getByLabel('Last name', { exact: true }).fill('Zaland');
+  const image = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 24; canvas.height = 24; const context = canvas.getContext('2d'); context.fillStyle = '#4f46e5'; context.fillRect(0, 0, 24, 24); return canvas.toDataURL('image/png').split(',')[1]; });
+  await page.getByLabel('Profile image', { exact: true }).setInputFiles({ name: 'fictional.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') });
+  await expect(page.getByRole('button', { name: 'Remove image', exact: true })).toBeVisible();
+  const form = page.getByRole('button', { name: 'Save profile' }).locator('..');
+  await form.getByLabel('Your current password').fill(password);
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Profile saved successfully.', { exact: true })).toBeVisible();
+  await expect(page.locator('header')).toContainText('Ahmad Zaland');
+  await expect(page.locator('header img')).toHaveAttribute('src', saved.avatar);
+  const storage = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(storage).not.toContain(password); expect(storage).not.toContain('data:image');
+  await page.reload(); await expect(page.getByLabel('Last name', { exact: true })).toHaveValue('Zaland');
+});
+test('password mismatch prevents submit, valid change clears session and returns to login', async ({ page }) => {
+  await setup(page); let sent;
+  await page.route('**/api/auth/me/password', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { user: { ...original, profileVersion: 1 }, signinRequired: true } }); });
+  await page.goto('/account');
+  const form = page.getByRole('button', { name: 'Change password', exact: true }).locator('..');
+  await form.getByLabel('Your current password').fill(password);
+  await form.getByLabel('New password', { exact: true }).fill(newPassword);
+  await form.getByLabel('Confirm new password', { exact: true }).fill('different');
+  await form.getByRole('button', { name: 'Change password', exact: true }).click();
+  await expect(page.getByText('Passwords do not match.', { exact: true })).toBeVisible(); expect(sent).toBeUndefined();
+  await form.getByLabel('Confirm new password', { exact: true }).fill(newPassword);
+  await form.getByRole('button', { name: 'Change password', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText('Account updated. Sign in again with your current email and password.')).toBeVisible();
+  expect(sent).toEqual({ password, newPassword, version: 0 });
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
+});
+test('wrong password and stale profile fail visibly without logging out or retrying automatically', async ({ page }) => {
+  await setup(page); let status = 403, writes = 0;
+  await page.route('**/api/auth/me/profile', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { user: original } });
+    writes++; return route.fulfill({ status, json: { message: status === 403 ? 'Your current password is incorrect.' : 'Profile changed. Reload before trying again.' } });
+  });
+  await page.goto('/account');
+  const form = page.getByRole('button', { name: 'Save profile' }).locator('..');
+  await form.getByLabel('Your current password').fill('wrong'); await form.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Your current password is incorrect.');
+  await expect(form.getByLabel('Your current password')).toHaveValue('');
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-profile-token');
+  status = 409; await form.getByLabel('Your current password').fill(password); await form.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Profile changed. Reload before trying again.'); expect(writes).toBe(2);
+});
+test('admin edits another user, resets their password and deletes with confirmation', async ({ page }) => {
+  await setup(page, 'hospital_admin');
+  let account = { ...original, id: otherId }, deletion;
+  await page.route('**/api/auth/users/' + otherId + '/profile', route => {
+    if (route.request().method() === 'PATCH') { const body = route.request().postDataJSON(); expect(body.reason).toBe('Fictional correction'); account = { ...account, name: body.name, profileVersion: 1 }; }
+    return route.fulfill({ json: { user: account } });
+  });
+  await page.route('**/api/auth/users/' + otherId + '/password', route => { const body = route.request().postDataJSON(); expect(body.version).toBe(1); expect(body.password).toBe(password); account = { ...account, profileVersion: 2 }; return route.fulfill({ json: { user: account, signinRequired: true } }); });
+  await page.route('**/api/auth/users/' + otherId, route => { expect(route.request().method()).toBe('DELETE'); deletion = route.request().postDataJSON(); return route.fulfill({ json: {} }); });
+  await page.route('**/api/auth/users?*', route => route.fulfill({ json: { users: [], pagination: { page: 1, total: 0, totalPages: 0 } } }));
+  await page.goto('/users/' + otherId);
+  let form = page.getByRole('button', { name: 'Save profile' }).locator('..');
+  await form.getByLabel('Name', { exact: true }).fill('Updated'); await form.getByLabel('Reason', { exact: true }).fill('Fictional correction'); await form.getByLabel('Your current password').fill(password);
+  await form.getByRole('button', { name: 'Save profile' }).click(); await expect(page.getByText('Profile saved successfully.', { exact: true })).toBeVisible();
+  form = page.getByRole('button', { name: 'Reset user password', exact: true }).locator('..');
+  await form.getByLabel('Your current password').fill(password); await form.getByLabel('New password', { exact: true }).fill(newPassword); await form.getByLabel('Confirm new password', { exact: true }).fill(newPassword); await form.getByLabel('Reason', { exact: true }).fill('Fictional verified reset'); await form.getByRole('button', { name: 'Reset user password' }).click();
+  await expect(page.getByText('Password updated. Previous sessions are invalid.', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-profile-token');
+  form = page.locator('#delete-user'); await form.getByLabel('Reason', { exact: true }).fill('Fictional duplicate'); await form.getByLabel('Your current password').fill(password);
+  await form.getByRole('button', { name: 'Delete user' }).click(); expect(deletion).toBeUndefined();
+  await form.getByLabel('Confirm account deletion.').check(); await form.getByRole('button', { name: 'Delete user' }).click();
+  await expect(page).toHaveURL(/\/users$/); expect(deletion).toEqual({ password, reason: 'Fictional duplicate', version: 2 });
+  await expect(page.getByText('Account deleted. Historical records are preserved.', { exact: true })).toBeVisible();
+});
+test('profile remains LTR and usable on mobile in three languages and themes', async ({ page }, info) => {
+  await setup(page); await page.goto('/account'); await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(original.name);
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click(); await page.screenshot({ path: info.outputPath('profile-desktop-dark.png'), fullPage: true });
+  await page.setViewportSize({ width: 320, height: 900 });
+  for (const language of ['ps', 'fa', 'en']) {
+    await page.locator('#ui-language').selectOption(language);
+    await expect(page.getByRole('heading', { name: translations[language]?.['My account'] || 'My account', exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.screenshot({ path: info.outputPath('profile-mobile.png'), fullPage: true });
+});

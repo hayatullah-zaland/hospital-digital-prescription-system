@@ -9,6 +9,7 @@ const PatientsPage = lazy(() => import('./pages/PatientsPage.jsx'));
 const PatientDetailsPage = lazy(() => import('./pages/PatientDetailsPage.jsx'));
 const PatientFormPage = lazy(() => import('./pages/PatientFormPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
+const UserProfilePage = lazy(() => import('./pages/UserProfilePage.jsx'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
 const DoctorsPage = lazy(() => import('./pages/DoctorsPage.jsx'));
 const DoctorProfilePage = lazy(() => import('./pages/DoctorProfilePage.jsx'));
@@ -118,6 +119,7 @@ export default function App() {
             <Route path="/notifications/new" element={<NotificationFormPage />} />
             <Route path="/users" element={<UsersPage />} />
             <Route path="/users/new" element={<UserFormPage />} />
+            <Route path="/users/:id" element={<UserProfilePage admin />} />
             <Route path="/audit-logs" element={<AuditPage />} />
             <Route path="/doctors/new" element={<DoctorProfilePage mode="new" />} />
             <Route path="/doctors/account/new" element={<DoctorAccountPage />} />

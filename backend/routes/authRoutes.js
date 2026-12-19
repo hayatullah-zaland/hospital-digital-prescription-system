@@ -3,6 +3,8 @@ import { signup, signin, logout, getMe, getAdmin } from '../controller/authContr
 import { protect, allowRoles } from '../middleware/authMiddleware.js';
 import { listUsers, changeUserStatus, listMySessions, revokeMySession } from '../controller/accountController.js';
 import { workflowPage, workflowId, workflowBody } from '../middleware/workflowValidation.js';
+import { getProfile, updateProfile, changePassword, deleteUser } from '../controller/profileController.js';
+import { validateProfileAction, profileAttemptLimiter } from '../middleware/profileValidation.js';
 
 const router = express.Router();
 
@@ -16,6 +18,13 @@ router.post('/signin', signin);
 router.post('/logout', protect, logout);
 router.post('/users', protect, allowRoles('hospital_admin'), signup);
 router.get('/users', protect, allowRoles('hospital_admin'), workflowPage, listUsers);
+router.get('/users/:id/profile', protect, allowRoles('hospital_admin'), workflowId, getProfile);
+router.patch('/users/:id/profile', protect, allowRoles('hospital_admin'), workflowId, profileAttemptLimiter, validateProfileAction('profile'), updateProfile);
+router.patch('/users/:id/password', protect, allowRoles('hospital_admin'), workflowId, profileAttemptLimiter, validateProfileAction('password'), changePassword);
+router.delete('/users/:id', protect, allowRoles('hospital_admin'), workflowId, profileAttemptLimiter, validateProfileAction('delete'), deleteUser);
+router.get('/me/profile', protect, getProfile);
+router.patch('/me/profile', protect, profileAttemptLimiter, validateProfileAction('profile'), updateProfile);
+router.patch('/me/password', protect, profileAttemptLimiter, validateProfileAction('password'), changePassword);
 router.patch('/users/:id/status', protect, allowRoles('hospital_admin'), workflowId, workflowBody(['isActive', 'version', 'reason', 'password'], ['isActive', 'version', 'reason', 'password']), changeUserStatus);
 router.get('/sessions', protect, workflowPage, listMySessions);
 router.post('/sessions/:id/revoke', protect, workflowId, workflowBody([], []), revokeMySession);

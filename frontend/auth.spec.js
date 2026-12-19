@@ -12,6 +12,7 @@ async function fillLogin(page) {
 }
 
 async function allowLogin(page) {
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...user, profileVersion: 0 } } }));
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { token: 'fictional-token', user } }));
   await page.route('**/api/auth/me', async route => {
     expect(route.request().headers().authorization).toBe('Bearer fictional-token');
@@ -82,7 +83,7 @@ test('login sends credentials, prevents duplicate clicks and logout revokes the 
   finishSignin();
   await openAccount(page);
   await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
-  await expect(page.locator('dd').getByText('Doctor', { exact: true })).toBeVisible();
+  await expect(page.locator('main').getByText('Doctor', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
@@ -169,14 +170,14 @@ test('failed restore can return to login and blocked storage still allows memory
 
 test('account loading and failed logout can be retried', async ({ page }) => {
   await allowLogin(page);
-  await page.route('**/api/auth/me', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ status: 503, json: {} }));
   await page.route('**/api/auth/logout', route => route.fulfill({ status: 503, json: {} }));
   await fillLogin(page);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.getByRole('alert')).toContainText('Unable to load your account');
-  await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('alert')).toContainText('Account change could not be confirmed');
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user } }));
+  await page.getByRole('button', { name: 'Reload profile' }).click();
   await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Unable to sign out');
@@ -261,5 +262,5 @@ test('login role mismatch stays on the form and can be corrected', async ({ page
   await page.getByLabel('Account role').selectOption('doctor');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.locator('dd').getByText('Doctor', { exact: true })).toBeVisible();
+  await expect(page.locator('main').getByText('Doctor', { exact: true })).toBeVisible();
 });

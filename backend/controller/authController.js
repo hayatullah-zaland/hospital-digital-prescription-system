@@ -3,6 +3,7 @@ import validator from 'validator';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import AuthSession from '../models/AuthSession.js';
+import { loginUser } from './profileController.js';
 
 export const signup = async (req, res) => {
   try {
@@ -56,8 +57,8 @@ export const signin = async (req, res) => {
       return res.status(400).json({ message: 'Please select a valid user role' });
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
-    if (!user || user.isActive === false || !user.password || !(await bcrypt.compare(password, user.password))) {
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password +avatar');
+    if (!user || user.deletedAt || user.isActive === false || !user.password || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
     // ټاکلی رول له ثبت شوي رول سره پرتله کوو؛ د حساب صلاحیت نه بدلوو.
@@ -82,7 +83,7 @@ export const signin = async (req, res) => {
     res.json({
       message: 'Signin successful',
       token,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: loginUser(user),
     });
   } catch (error) {
     res.status(500).json({ message: 'Signin failed. Please try again' });
@@ -110,10 +111,13 @@ export const logout = async (req, res) => {
   }
 };
 
-export const getMe = (req, res) => {
-  const { id, name, email, role } = req.user;
-  res.set('Cache-Control', 'no-store');
-  res.json({ user: { id, name, email, role } });
+export const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('+avatar');
+    if (!user || user.deletedAt || user.isActive === false || user.authVersion !== req.user.authVersion) return res.status(401).json({ message: 'Please signin again' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ user: loginUser(user) });
+  } catch { res.status(500).json({ message: 'Unable to load your account' }); }
 };
 
 export const getAdmin = (req, res) => {

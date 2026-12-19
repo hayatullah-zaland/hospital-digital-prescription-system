@@ -6,6 +6,7 @@ const patient = { _id: '507f1f77bcf86cd799439011', name: 'Fictional Patient', da
 async function signIn(page) {
   const user = { id: 'fictional-admin', name: 'Fictional Admin', email: 'admin@example.test', role: 'hospital_admin' };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-preferences-token' } }));
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...user, profileVersion: 0 } } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
   await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: {

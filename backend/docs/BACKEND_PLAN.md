@@ -12,6 +12,11 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۱۹ غوښتنه: خپل profile/password، د اډمین profile edit/password reset
+او traceable soft deletion اضافه شول. موجود User ته lastName/phone/address،
+محدود پټ avatar، profileVersion او deletedAt fields ورزیات شول؛ پخوانی role
+قرارداد نه دی بدل شوی. بشپړ API او محدودیتونه په [USER_PROFILE_API.md](USER_PROFILE_API.md) کې دي.
+
 د ۲۰۲۶-۱۲-۱۸ نوې غوښتنه: جلا داخلي staff Messages API او frontend جوړ شول.
 د sender/recipient محرمیت، inbox/sent، recipient directory، literal search،
 pagination، idempotent send او recipient-only read لري. قرارداد او محدودیتونه

@@ -7,8 +7,8 @@ import { workflowError } from './pharmacyWorkflow.js';
 export async function listUsers(req, res) {
   try {
     const { page, limit, skip } = req.workflowPage;
-    const users = await User.find().select('name email role isActive authVersion createdAt').sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
-    const total = await User.countDocuments();
+    const users = await User.find({ deletedAt: null }).select('name lastName email role isActive authVersion profileVersion createdAt').sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
+    const total = await User.countDocuments({ deletedAt: null });
     res.json({ users, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
   } catch (error) { workflowError(res, error); }
 }
@@ -19,7 +19,7 @@ export async function changeUserStatus(req, res) {
   try {
     const actor = await User.findById(req.user._id).select('+password');
     if (!actor || !(await bcrypt.compare(body.password, actor.password))) return res.status(401).json({ message: 'Approval password is incorrect' });
-    const user = await User.findById(req.params.id).select('+history');
+    const user = await User.findOne({ _id: req.params.id, deletedAt: null }).select('+history');
     if (!user) return res.status(404).json({ message: 'User not found' });
     if (user.role === 'hospital_admin') return res.status(403).json({ message: 'Administrator accounts cannot be disabled through this endpoint' });
     if (user.authVersion !== body.version) return res.status(409).json({ message: 'Reload the current user authVersion' });

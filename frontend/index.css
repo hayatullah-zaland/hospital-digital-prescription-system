@@ -202,7 +202,18 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 /* په کمپیوټر کې Sidebar کوچنی کوو؛ نښې او د کیبورډ لینکونه پاتې وي. */
+.sidebar-navigation .sidebar-link[hidden] {
+  display: none;
+}
+
 @media (min-width: 768px) {
+  .app-sidebar[data-minimized="true"] .sidebar-search {
+    display: none;
+  }
+
+  .app-sidebar[data-minimized="true"] .sidebar-search-button {
+    display: inline-flex;
+  }
   .app-sidebar[data-minimized="true"] {
     width: 5rem;
     padding-inline: 0.75rem;

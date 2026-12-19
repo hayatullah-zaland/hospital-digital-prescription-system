@@ -1,6 +1,8 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Search menu': 'مېنو ولټوئ',
+    'Clear menu search': 'د مېنو لټون پاک کړئ',
     'Online': 'آنلاین',
     'Offline': 'آفلاین',
     'Your browser connection': 'ستاسو د براوزر اړیکه',
@@ -1405,6 +1407,8 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Search menu': 'جستجوی منو',
+    'Clear menu search': 'پاک کردن جستجوی منو',
     'Online': 'آنلاین',
     'Offline': 'آفلاین',
     'Your browser connection': 'اتصال مرورگر شما',

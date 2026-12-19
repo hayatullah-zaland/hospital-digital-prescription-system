@@ -28,6 +28,34 @@ async function expectNoOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
+test('sidebar search filters translated menu labels, clears and expands from minimized mode', async ({ page }) => {
+  await signIn(page);
+  const sidebar = page.locator('#app-sidebar');
+  const search = sidebar.getByRole('searchbox');
+  await expect(search).toBeVisible();
+  expect(await search.evaluate(element => Boolean(document.querySelector('.sidebar-profile').compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  for (const [language, label] of [['en', 'Patients'], ['ps', 'ناروغان'], ['fa', 'مریضان']]) {
+    await page.locator('#ui-language').selectOption(language);
+    await search.fill(label);
+    await expect(sidebar.locator('nav a[href="/patients"]')).toBeVisible();
+    await expect(sidebar.locator('nav a[href="/doctors"]')).toBeHidden();
+    await search.fill('no-such-menu');
+    await expect(sidebar.locator('nav a:visible')).toHaveCount(0);
+    await search.press('Escape');
+    await expect(sidebar.locator('nav a[href="/doctors"]')).toBeVisible();
+  }
+  await page.locator('#ui-language').selectOption('en');
+  await search.fill('  PATIENTS  ');
+  await sidebar.getByRole('button', { name: 'Clear menu search' }).click();
+  await expect(search).toHaveValue('');
+  await page.locator('button[aria-controls="app-sidebar"]').click();
+  await expect(search).toBeHidden();
+  await sidebar.getByRole('button', { name: 'Search menu' }).click();
+  await expect(search).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 812 });
+  await expectNoOverflow(page);
+});
+
 test('language and theme persist across refresh and translate validation without clearing input', async ({ page }, testInfo) => {
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill('person@example.test');

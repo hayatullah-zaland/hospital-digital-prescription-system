@@ -28,6 +28,35 @@ async function expectNoOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
+test('desktop main scrolling keeps navbar and sidebar profile fixed with an independently scrollable menu', async ({ page }, info) => {
+  await page.route('**/api/settings/hospital', route => route.fulfill({ json: { settings: { version: 0, timeZone: 'Asia/Kabul' } } }));
+  await page.setViewportSize({ width: 1366, height: 620 });
+  await signIn(page);
+  await page.locator('nav a[href="/account"]').click();
+  await expect(page.getByLabel('Name', { exact: true })).toBeVisible();
+  const main = page.locator('#main-content');
+  const profile = page.locator('.sidebar-profile');
+  const menu = page.locator('.sidebar-navigation');
+  const header = page.locator('header');
+  await main.evaluate(element => { element.scrollTop = 0; });
+  await menu.evaluate(element => { element.scrollTop = 0; });
+  const before = await profile.boundingBox();
+  const headerBefore = await header.boundingBox();
+  expect(before.y - (headerBefore.y + headerBefore.height)).toBeLessThanOrEqual(16);
+  await main.hover(); await page.mouse.wheel(0, 400);
+  await expect.poll(() => main.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  expect((await profile.boundingBox()).y).toBe(before.y);
+  expect((await header.boundingBox()).y).toBe(headerBefore.y);
+  expect(await menu.evaluate(element => element.scrollTop)).toBe(0);
+  await page.screenshot({ path: info.outputPath('fixed-sidebar.png'), animations: 'disabled' });
+  await menu.hover(); await page.mouse.wheel(0, 500);
+  await expect.poll(() => menu.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  expect((await profile.boundingBox()).y).toBe(before.y);
+  await menu.locator('a[href="/settings"]').click();
+  await expect.poll(() => main.evaluate(element => element.scrollTop)).toBe(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('sidebar search filters translated menu labels, clears and expands from minimized mode', async ({ page }) => {
   await signIn(page);
   const sidebar = page.locator('#app-sidebar');

@@ -16,6 +16,12 @@ export default function AppLayout() {
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [menuSearch, setMenuSearch] = useState('');
   const searchInput = useRef(null);
+  const mainContent = useRef(null);
+
+  useEffect(() => {
+    // نوې پاڼه له سر څخه ښیو؛ Sidebar په خپل ځای پاتې وي.
+    mainContent.current?.scrollTo({ top: 0, left: 0 });
+  }, [pathname]);
 
   function matchesMenu(label) {
     const query = menuSearch.trim().toLocaleLowerCase();
@@ -41,13 +47,13 @@ export default function AppLayout() {
 
   // Header او Sidebar د ټولو خوندي پاڼو ګډې برخې دي.
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="app-shell flex min-h-screen flex-col bg-canvas text-ink">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:block focus:bg-surface focus:p-3">{t("Skip to content")}</a>
       <Header isSidebarOpen={isSidebarOpen} onToggleSidebar={() => { setMenuSearch(''); setIsSidebarOpen(!isSidebarOpen); }} />
       {/* د ټولو ژبو لپاره د Sidebar او منځپانګې ترتیب ثابت دی. */}
-      <div dir="ltr" className="flex flex-1 flex-col md:flex-row">
+      <div dir="ltr" className="app-body flex flex-1 flex-col md:flex-row">
         <aside id="app-sidebar" data-minimized={!isSidebarOpen} className="app-sidebar shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-r md:border-b-0">
-          <div className="sidebar-profile mb-5 flex min-w-0 items-center gap-3 rounded-xl py-3">
+          <div className="sidebar-profile mb-3 flex min-w-0 items-center gap-3 rounded-xl py-2">
             <UserAvatar user={user} round className="h-12 w-12 border border-accent-line text-lg shadow-sm" />
             <span className="sidebar-label min-w-0 flex-1"><bdi className="block truncate text-sm font-bold">{user.name} {user.lastName}</bdi><span role="status" title={t('Your browser connection')} className="mt-1.5 flex items-center gap-1.5 text-xs text-soft"><span aria-hidden="true" className={'h-2 w-2 rounded-full ' + (isOnline ? 'bg-secondary' : 'bg-danger')} />{t(isOnline ? 'Online' : 'Offline')}</span></span>
           </div>
@@ -85,7 +91,7 @@ export default function AppLayout() {
           </nav>
           <p className="sidebar-footer mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">{t("University project")}<br />{t("Academic demonstration")}</p>
         </aside>
-        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-5 outline-none sm:p-8">
+        <main ref={mainContent} id="main-content" tabIndex={-1} className="app-main min-w-0 flex-1 p-5 outline-none sm:p-8">
           <div className="mx-auto max-w-6xl"><Suspense fallback={<p role="status" className="text-soft">{t('Loading page…')}</p>}><Outlet /></Suspense></div>
         </main>
       </div>

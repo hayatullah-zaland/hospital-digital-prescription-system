@@ -207,6 +207,51 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 @media (min-width: 768px) {
+  /* منځپانګه او اوږده مېنو جلا scroll لري؛ عکس او Navbar ثابت پاتې وي. */
+  .app-shell {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-shell > header {
+    flex-shrink: 0;
+  }
+
+  .app-body {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 0.5rem;
+    padding-bottom: 1rem;
+  }
+
+  .sidebar-profile, .sidebar-search, .sidebar-search-button, .sidebar-footer {
+    flex-shrink: 0;
+  }
+
+  .sidebar-navigation {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sidebar-footer {
+    margin-top: 1rem;
+  }
+
+  .app-main {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
   .app-sidebar[data-minimized="true"] .sidebar-search {
     display: none;
   }

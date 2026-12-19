@@ -124,9 +124,8 @@ body {
   color: var(--metric-color);
   background: color-mix(in srgb, var(--metric-color) 12%, var(--surface));
 }
-.dashboard-workspace svg circle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.dashboard-chart-point { opacity: 0; }
-.dashboard-chart-point:hover, .dashboard-chart-point:focus-visible { opacity: 1; }
+.dashboard-chart-bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.dashboard-chart-bar:hover { filter: brightness(1.12); }
 
 /* د هرې برخې کوچني لنډیز کارتونه د ګډ theme رنګونه کاروي. */
 .section-summary-card { --summary-color: var(--accent); }
@@ -312,7 +311,7 @@ html:not([lang="en"]) .tracking-wider {
 
 /* د چارت لوړوالی د پردې له اندازې سره برابرېږي؛ معلومات نه پټېږي. */
 .dashboard-activity-plot {
-  height: clamp(12rem, 30vh, 18rem);
+  height: clamp(18rem, 40vh, 28rem);
 }
 
 .dashboard-distribution-plot {
@@ -322,6 +321,10 @@ html:not([lang="en"]) .tracking-wider {
 
 /* په موبایل کې پخوانی پرانیستل او تړل ساتو. */
 @media (max-width: 767px) {
+  .dashboard-activity-plot {
+    height: 18rem;
+  }
+
   .app-sidebar[data-minimized="true"] {
     display: none;
   }

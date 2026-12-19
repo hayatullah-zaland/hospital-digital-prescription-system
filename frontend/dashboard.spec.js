@@ -134,7 +134,9 @@ for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows rea
     const bounds = await page.getByRole('img', { name: t(name) }).boundingBox();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize().height);
   }
-  await expect(page.getByRole('img', { name: t('Seven-day activity chart') }).locator('path[stroke]')).toHaveCount(2);
+  const bars = page.getByRole('img', { name: t('Seven-day activity chart') }).locator('rect');
+  await expect(bars).toHaveCount(14);
+  await expect(bars.nth(7)).toHaveAttribute('aria-label', '2026-12-04 · ' + t('Appointments') + ': 48');
   await page.getByText(t('View chart data'), { exact: true }).click();
   await expect(page.getByRole('table')).toContainText('2026-12-04');
   await expect(page.getByRole('table').getByRole('row').filter({ hasText: '2026-12-04' })).toContainText('48');
@@ -159,6 +161,9 @@ for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows rea
 test('empty charts show explicit zero activity and a neutral ring without invented values', async ({ page }) => {
   await signIn(page, 'hospital_admin', { appointments: { total: 0, scheduled: 0, checked_in: 0, in_progress: 0, completed: 0, cancelled: 0, no_show: 0 }, trend: chartData(true) });
   await expect(page.getByText('No recorded activity in this period.', { exact: true })).toBeVisible();
+  const bars = page.getByRole('img', { name: 'Seven-day activity chart' }).locator('rect');
+  await expect(bars).toHaveCount(14);
+  for (const bar of await bars.all()) await expect(bar).toHaveAttribute('height', '0');
   await expect(page.getByText('No records in this period.', { exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Status distribution chart' }).locator('circle')).toHaveCount(1);
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ status: 403, json: {} }));

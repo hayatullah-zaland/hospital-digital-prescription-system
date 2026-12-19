@@ -304,9 +304,6 @@ html:not([lang="en"]) .tracking-wider {
     font-size: 1rem;
   }
 
-  .app-sidebar[data-minimized="true"] .sidebar-footer {
-    display: none;
-  }
 }
 
 /* د چارت لوړوالی د پردې له اندازې سره برابرېږي؛ معلومات نه پټېږي. */

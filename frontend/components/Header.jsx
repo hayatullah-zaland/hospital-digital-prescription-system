@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { LogOut, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { roleNames } from '../roles.js';
@@ -13,25 +12,8 @@ import { messageRoles } from '../messages.js';
 import UserAvatar from './UserAvatar.jsx';
 
 export default function Header({ isSidebarOpen, onToggleSidebar }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { t } = usePreferences();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [error, setError] = useState('');
-
-  async function handleLogout() {
-    setError('');
-    setIsLoggingOut(true);
-    try {
-      await logout();
-    } catch (error) {
-      if (error.response?.status !== 401) {
-        setError('Unable to sign out. Check your connection and try again.');
-      }
-    } finally {
-      setIsLoggingOut(false);
-    }
-  }
-
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 shadow-sm backdrop-blur-xl">
       <div className="h-1 bg-linear-to-r from-primary via-indigo-400 to-secondary" />
@@ -49,13 +31,8 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
             <UserAvatar user={user} className="h-10 w-10" />
             <span className="min-w-0 flex-1"><bdi className="block truncate text-sm font-semibold">{user.name} {user.lastName}</bdi><span className="block truncate text-xs text-muted">{t(roleNames[user.role])}</span></span>
           </Link>
-          <button type="button" className="button-secondary w-10 shrink-0 px-2 min-[440px]:w-28" aria-label={t(isLoggingOut ? 'Signing out…' : 'Sign out')} onClick={handleLogout} disabled={isLoggingOut}>
-            <LogOut size={17} aria-hidden="true" />
-            <span className="hidden min-[440px]:inline">{t(isLoggingOut ? 'Signing out…' : 'Sign out')}</span>
-          </button>
         </div>
       </div>
-      {error && <p role="alert" className="mx-auto max-w-6xl px-5 pb-4 text-sm text-danger">{t(error)}</p>}
     </header>
   );
 }

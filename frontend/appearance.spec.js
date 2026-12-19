@@ -201,6 +201,9 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
   await page.getByRole('button', { name: 'تغییر به حالت روشن' }).click();
   await page.setViewportSize({ width: 320, height: 812 });
   await expectNoOverflow(page);
+  await page.locator('button[aria-controls="app-sidebar"]').click();
+  await expect(page.getByRole('button', { name: 'خروج', exact: true })).toBeHidden();
+  await page.locator('button[aria-controls="app-sidebar"]').click();
   await page.getByRole('button', { name: 'خروج', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'خوش آمدید' })).toBeVisible();
@@ -219,6 +222,7 @@ test('minimized sidebar keeps icon links, accessible names and active navigation
   await expect(sidebar).toHaveCSS('width', '70px');
   expect((await page.locator('#main-content').boundingBox()).x).toBeLessThan(originalMain.x);
   const names = { en: 'My account', ps: 'زما حساب', fa: 'حساب من' };
+  const logoutNames = { en: 'Sign out', ps: 'وتل', fa: 'خروج' };
   for (const language of ['en', 'ps', 'fa']) {
     await page.locator('#ui-language').selectOption(language);
     await expect(sidebar).toHaveCSS('width', '70px');
@@ -227,6 +231,13 @@ test('minimized sidebar keeps icon links, accessible names and active navigation
     const account = sidebar.getByRole('link', { name: names[language], exact: true });
     await expect(account).toHaveAttribute('title', names[language]);
     await expect(account.locator('svg')).toBeVisible();
+    const logout = sidebar.locator('.sidebar-footer').getByRole('button', { name: logoutNames[language], exact: true });
+    await expect(logout).toBeVisible();
+    await expect(logout).toHaveAttribute('title', logoutNames[language]);
+    await expect(page.locator('header').getByRole('button', { name: logoutNames[language], exact: true })).toHaveCount(0);
+    const sidebarBounds = await sidebar.boundingBox();
+    const logoutBounds = await logout.boundingBox();
+    expect(sidebarBounds.y + sidebarBounds.height - logoutBounds.y - logoutBounds.height).toBeLessThan(20);
     await expectNoOverflow(page);
   }
   await page.locator('#ui-language').selectOption('en');

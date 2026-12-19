@@ -1,7 +1,7 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { BarChart3, Bell, Building2, CalendarDays, ClipboardList, FilePenLine, History, LayoutDashboard, MessageSquare, Pill, Search, Send, Settings, ShieldAlert, ShieldCheck, Stethoscope, UserRound, UsersRound, Warehouse, X } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarDays, ClipboardList, FilePenLine, History, LayoutDashboard, LogOut, MessageSquare, Pill, Search, Send, Settings, ShieldAlert, ShieldCheck, Stethoscope, UserRound, UsersRound, Warehouse, X } from 'lucide-react';
 import { messageRoles } from '../messages.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import Header from './Header.jsx';
@@ -9,7 +9,7 @@ import UserAvatar from './UserAvatar.jsx';
 
 export default function AppLayout() {
   const { t } = usePreferences();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const inventoryActive = pathname === '/inventory' || /^\/pharmacies\/[^/]+\/inventory$/.test(pathname);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
@@ -17,6 +17,23 @@ export default function AppLayout() {
   const [menuSearch, setMenuSearch] = useState('');
   const searchInput = useRef(null);
   const mainContent = useRef(null);
+  // له Sidebar څخه هماغه خوندي logout کاروو؛ ناکامي دلته ښیو.
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleLogout() {
+    setError('');
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } catch (error) {
+      if (error.response?.status !== 401) {
+        setError('Unable to sign out. Check your connection and try again.');
+      }
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
 
   useEffect(() => {
     // نوې پاڼه له سر څخه ښیو؛ Sidebar په خپل ځای پاتې وي.
@@ -89,7 +106,13 @@ export default function AppLayout() {
             <NavLink to="/settings" onClick={closeMobileNavigation} className="sidebar-link" title={t('Hospital settings')} hidden={!matchesMenu('Hospital settings')}><Settings size={19} aria-hidden="true" /><span className="sidebar-label">{t('Hospital settings')}</span></NavLink>
             {user.role === 'hospital_admin' && <NavLink to="/audit-logs" onClick={closeMobileNavigation} className="sidebar-link" title={t('Audit history')} hidden={!matchesMenu('Audit history')}><History size={19} aria-hidden="true" /><span className="sidebar-label">{t('Audit history')}</span></NavLink>}
           </nav>
-          <p className="sidebar-footer mt-8 border-t border-line pt-5 text-xs leading-6 text-muted">{t("University project")}<br />{t("Academic demonstration")}</p>
+          <div className="sidebar-footer mt-4 border-t border-line pt-3">
+            <button type="button" className="sidebar-link w-full text-danger hover:bg-danger-soft disabled:cursor-wait disabled:opacity-60" aria-label={t(isLoggingOut ? 'Signing out…' : 'Sign out')} title={t(isLoggingOut ? 'Signing out…' : 'Sign out')} onClick={handleLogout} disabled={isLoggingOut}>
+              <LogOut size={19} aria-hidden="true" />
+              <span className="sidebar-label">{t(isLoggingOut ? 'Signing out…' : 'Sign out')}</span>
+            </button>
+            {error && <p role="alert" className="mt-2 break-words text-xs text-danger">{t(error)}</p>}
+          </div>
         </aside>
         <main ref={mainContent} id="main-content" tabIndex={-1} className="app-main min-w-0 flex-1 p-5 outline-none sm:p-8">
           <div className="mx-auto max-w-6xl"><Suspense fallback={<p role="status" className="text-soft">{t('Loading page…')}</p>}><Outlet /></Suspense></div>

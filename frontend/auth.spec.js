@@ -84,7 +84,8 @@ test('login sends credentials, prevents duplicate clicks and logout revokes the 
   await openAccount(page);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
   await expect(page.locator('header').getByText('Doctor', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle navigation' }).click();
+  await page.locator('.sidebar-footer').getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
   await page.goBack();

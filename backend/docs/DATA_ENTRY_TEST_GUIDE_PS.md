@@ -2,13 +2,16 @@
 
 Hospital Digital Prescription Management System
 
-ژبه: پښتو | د لارښود نېټه: ۲۰۲۶-۱۲-۱۷
+ژبه: پښتو | د لارښود نېټه: ۲۰۲۶-۱۲-۱۹
 
 دا لارښود درته ښيي چې سیستم له پیله څنګه چالان کړې، حسابونه او معلومات څنګه ثبت کړې، او د ناروغ له ثبت څخه تر نسخې او درملو سپارلو پورې هر ګام څنګه وازمویې. د پاڼو او تڼیو انګلیسي نومونه هم لیکل شوي، څو په سیستم کې یې ژر پیدا کړې.
 
 ټول نومونه، حسابونه، مواد، دواوې او طبي متنونه خیالي دي. د تعامل، حساسیت او لاسلیک برخې تعلیمي ازموینې دي؛ د حقیقي ناروغ د درملنې یا قانوني طبي تایید لپاره نه کارېږي. حتی د `clear` پایله یوازې د همدې محدودو خیالي معلوماتو نتیجه ده.
 
 دا سند د موجود کوډ او API لارو له مخې برابر شوی. د سند جوړول ستا په اصلي database کې د دې ټولو ګامونو د اجرا معنا نه لري. د ازموینې پر مهال خپله پایله په وروستي چک لېست کې ولیکه.
+
+
+دا تازه نسخه د خپل پروفایل او عکس ساتل، پاسورډ بدلول، د اډمین reset/delete، داخلي Messages، وروستی Sidebar او د هر رول جلا ازموینې هم لري. د سند اصلي موخه عملي entry او ستا د حقیقي پایلو ثبت دی.
 
 # ۱. د کار نقشه او د لارښود کارول
 
@@ -107,7 +110,31 @@ Transmission، inventory لیکنې، dispensing او د Portal اړوندې ل�
 
 په یوه موجود ایمیل بیا signup کول عموماً `409` ورکوي. پخواني حساب ته Sign in وکړه، یا د نوې خیالي ازموینې لپاره ځانګړی ایمیل وکاروه؛ د ټولو users پاکول مه تکراروه.
 
-# ۵. یوازې لومړی Admin په Postman جوړول
+# ۵. د IDs او پایلو د کار جلا پاڼه
+
+هر ID له خپل نوي ځواب یا د جزئیاتو له URL څخه دلته ولیکه. د بل تمرین ID مه کاپي کوه. د API placeholder په خپل اړوند ID بدل کړه، نوم یا ایمیل پر ځای مه لېږه.
+
+| د ریکارډ پېژندنه | ستا ID |
+| --- | --- |
+| د اصلي Admin User | __________________ |
+| د Doctor User، نه Doctor profile | __________________ |
+| د Patient login User | __________________ |
+| د Patient طبي record | __________________ |
+| Ingredient A، B او C، جلا جلا | __________________ |
+| Medicine A او B، جلا جلا | __________________ |
+| اصلي Hospital pharmacy | __________________ |
+| Batch A او Batch B، جلا جلا | __________________ |
+| Appointment | __________________ |
+| Medical record | __________________ |
+| Prescription | __________________ |
+| د وروستي SafetyCheck ID | __________________ |
+| Transmission | __________________ |
+
+د current revision/version شمېر له هر بدلون وروسته تازه کړه. د پروفایل profileVersion، د نسخې revision، transmission version او د status authVersion یو له بل سره مه ګډوه.
+
+Password، token او signing key په دې جدول کې مه لیکه. د Message ID د جلا پیغام د محرمیت د چک لپاره په خپل غیر عام یادښت کې وساته.
+
+# ۶. یوازې لومړی Admin په Postman جوړول
 
 که اصلي Admin دې مخکې جوړ کړی وي، دا برخه پرېږده او په هماغه حساب ننوځه. د هر تمرین لپاره نوی Admin ته اړتیا نشته.
 
@@ -134,7 +161,38 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 د signup په عادي Frontend فورم کې د رول انتخاب نشته او نوی عادي حساب Patient وي. د Login د رول انتخاب د حساب رول نه بدلوي؛ یوازې له ثبت شوي رول سره یې پرتله کوي. د اوسني Backend public signup د رول منل د پخواني تعلیمي جوړښت برخه ده؛ دا د خوندي عام production ثبت تګلاره مه ګڼئ.
 
-# ۶. نور حسابونه او عام تنظیمات
+# ۷. عمومي پاڼه، مېنو او د کار د رول پېژندنه
+
+**رول: ټول ننوتلي حسابونه؛ موخه: د سیستم د کارولو لاره پېژندل.**
+
+۱. په خپل ایمیل، پاسورډ او ثبت شوي رول Login وکړه. لومړی Dashboard خلاصېږي.
+۲. په navbar کې خپل نوم، انځور، د ژبې انتخاب، Light/Dark او Sign out وګوره.
+۳. د sidebar په سر کې ګرد عکس، نوم او د browser د اړیکې Online/Offline نښه ده. پر عکس کلیک بلې پاڼې ته نه ځي.
+۴. د عکس لاندې `Search menu` کې `Patients` ولیکه. یوازې له نوم سره برابرې مجازې برخې باید پاتې شي. په پښتو کې `ناروغان` او په دري کې `مریضان` هم وازمویه.
+۵. د پاکولو نښه یا Escape وکاروه؛ ټولې برخې باید بېرته راشي. دا د مېنو لټون دی، د ناروغ د ریکارډ لټون نه دی.
+۶. د navbar د مېنو نښه ووهه؛ sidebar په کمپیوټر کې کوچنی کېږي. د Search نښه یې بېرته پرانیزي. په موبایل کې مېنو پرانیستل او تړل کېږي.
+۷. یوه اوږده پاڼه ښکته پورته کړه. په کمپیوټر کې sidebar او navbar په ځای پاتې کېږي. د اوږدې مېنو وروستي لینکونه په wheel، touchpad یا keyboard موندل کېږي؛ ښکاره scrollbar پټ دی.
+
+تمه: هر رول یوازې خپلې مجازې برخې وویني. Patient د Users، Messages او clinical لیکلو برخې نه لري. یوازې د ژبې یا د Login د رول انتخاب د حساب اصلي واک نه بدلوي.
+
+دا چک د پاڼې د بڼې لپاره دی؛ د database د معلوماتو د سم ثبت ثبوت د هرې برخې له Save او بیا GET/refresh څخه ترلاسه کېږي.
+
+# ۸. د Dashboard شمېرې، ګراف او کارتونه
+
+**رول: هر ننوتلی حساب، د خپل موجود واک له مخې.**
+
+۱. له Login وروسته Dashboard پرانیزه. له صفر څخه د تمرین په پیل کې شمېرې خالي یا کمې کېدای شي؛ خیالي ډک معلومات په زور نه ښودل کېږي.
+۲. وروسته له ناروغ او ملاقات ثبتولو Dashboard بیا پرانیزه؛ د خپل واک اړوند شمېرې له لېستونو سره پرتله کړه.
+۳. چارت ته د ورکړل شوې مودې او عنوان معنا ولوله. د ورځو شمېرې د ټول تاریخ له مجموعې سره مه ګډوه.
+۴. د کرښې او ګرد چارت legend/حالتونه وګوره؛ صفر فعالیت باید غلطې پایلې یا جعلي لوی شمېرې نه جوړوي.
+۵. د Patients، Appointments، Prescriptions او نورو لېستونو summary کارتونه هم وګوره. ځینې د ټول server result شمېر او ځینې یوازې د اوسني page حالتونه ښيي.
+۶. Admin، Doctor او Patient Dashboard پرتله کړه. لږ یا بېلابېل counters د رول له امله عادي دي.
+
+تمه: حقیقي ثبت شوې شمېرې، سم scope او له جوړ شوي خیالي تمرین سره برابر معلومات. د بشپړې روغتوني clinical خوندیتوب ادعا یوازې له chart یا counter څخه نه کېږي.
+
+د sidebar په لټون کې Dashboard په English، پښتو او دري پیدا کړه. ژبه او light/dark باید رنګونه/متن بدل کړي، خو د navbar، sidebar، card او جدولونو ترتیب نه اړوي.
+
+# ۹. د کاروونکو حسابونه یو په بل پسې جوړول
 
 **رول: Admin**
 
@@ -146,13 +204,137 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 د Doctor حساب جوړول د هغه د مسلکي پروفایل بدیل نه دی. د Patient حساب جوړول هم د ناروغ د ثبت او تایید شوي لینک بدیل نه دی.
 
-`Hospital settings` پرانیزه. د خیالي روغتون نوم `Fictional Teaching Hospital`، خیالي پته، شمېره او `clinic.demo@example.test` ولیکه. د بدلون دلیل هم ورکړه او خوندي یې کړه.
+د جلا profile/password تمرین لپاره profile.demo@example.test او د حذف لپاره remove.demo@example.test هم په patient رول جوړ کړه. اصلي patient.demo@example.test له دې دواړو جلا دی.
 
-تمه: تازه معلومات او لوړ شوی version ښکاره شي. یو عادي حساب باید عام contact معلومات ولوستلای شي، خو د Admin د سمون فورمه ونه لري.
+# ۱۰. د روغتون عام تنظیمات ثبتول
 
-د حساب او ریکارډ معلوماتو له جوړېدو وروسته په My account کې خپل رول وګوره. د بل رول د ازموینې لپاره Sign out وکړه او د هماغه رول په حساب ننوځه؛ یوازې د Login د انتخاب بدلول صلاحیت نه زیاتوي.
+**رول: Admin؛ لاره: Hospital settings.**
 
-# ۷. ناروغ ثبت او له login حساب سره نښلول
+۱. `Hospital settings` پرانیزه او `Edit hospital contacts` فورمه پیدا کړه.
+۲. لاندې خیالي معلومات ولیکه:
+
+| ډګر | ارزښت |
+| --- | --- |
+| Hospital name | Fictional Teaching Hospital |
+| Address | Fictional clinic street, Kabul |
+| Phone number | +93700222333 |
+| Email address | clinic.demo@example.test |
+| Reason | د روزنیز روغتون د عامو اړیکو ثبت |
+
+۳. `Save hospital settings` ووهه. تمه: بریا، لوړ شوی version او تازه contact معلومات.
+۴. پاڼه refresh کړه؛ هماغه معلومات باید پاتې وي.
+۵. په Patient یا بل عادي حساب همدا پاڼه پرانیزه. عام contact معلومات لوستل کېږي، خو د اډمین د سمون فورمه نه وي.
+
+وخت `Asia/Kabul` ثابت دی. دا فورمه JWT secret، signing key، د ملاقات slot یا clinical policy نه بدلوي. د Patient شخصي معلومات دلته مه لیکه.
+
+د زوړ version خطا کې Reload settings ووهه او تازه ارزښتونه وګوره. په دې پړاو کې د صفر نه پیلولو لپاره database پاکول اړین نه دي.
+
+# ۱۱. خپل پروفایل، انځور او په database کې ساتل
+
+**رول: هر ننوتلی کاروونکی؛ لاره: My account.**
+
+۱. د مېنو `My account` وټاکه؛ `User profile` پاڼه خلاصېږي. په sidebar کې پر عکس کلیک د دې پاڼې بدیل نه دی.
+۲. Name ته خپل خیالي نوم او Last name ته خیالي تخلص ولیکه. په اصلي تمرین کې د حساب ایمیل هماغسې وساته، څو وروسته loginونه ګډ نه شي.
+۳. د Profile image له لارې یو خیالي PNG یا JPEG، تر ۵MB پورې، وټاکه. سیستم یې کوچنۍ مربع بڼه جوړوي او د ګرد چوکاټ دننه یې ښيي.
+۴. دا اوس یوازې preview دی. د ناساتل شوي انځور پیغام باید ښکاره شي. یوازې د فایل ټاکل database ته Save نه دی.
+۵. `Your current password` کې د همدې ننوتلي حساب اوسنی پاسورډ ولیکه؛ بیا `Save profile` ووهه.
+۶. د `Profile saved successfully.` پیغام ته انتظار وکړه. د navbar او sidebar عکس او نوم وګوره.
+۷. پاڼه refresh کړه. عکس، نوم، تخلص او ایمیل باید له database څخه بیا ښکاره شي. بیا Sign out/Sign in وکړه او هم یې وګوره.
+
+تمه: د Save بریا، د preview پیغام ورکېدل، او له refresh وروسته هماغه انځور. که یوازې preview و او Save نه و شوی، د عکس ورکېدل د database د خرابېدو معنا نه لري.
+
+د `Remove image` تڼۍ هم لومړی preview بدلوي؛ د لرې کولو د ساتلو لپاره اوسنی پاسورډ او Save بیا اړین دي. ناسم پاسورډ معلومات نه بدلوي او login نه ختموي.
+
+د خپل حساب لنډ فورم تلیفون او پته نه ښيي. پخواني تماسونه نه پاکوي؛ اډمین یې په پراخ پروفایل کې اداره کوي. د User پروفایل د Patient طبي تماسونو جلا برخه ده.
+
+# ۱۲. د اډمین له خوا د کاروونکي معلومات سمول
+
+**رول: Admin؛ لاره: Users، بیا Edit profile.**
+
+دا تمرین د اصلي Doctor یا Patient حساب پر ځای په جلا `profile.demo@example.test` حساب ترسره کړه. په Users کې یې په patient رول او د مثال په پاسورډ جوړ کړه؛ د دې حساب لپاره Patient طبي ریکارډ جوړول دلته ضروري نه دي.
+
+۱. Users پرانیزه، حساب په همدې ښکاره پاڼه کې پیدا کړه او `Edit profile` ووهه.
+۲. Name ته `Fictional Profile` او Last name ته `Demo` ولیکه.
+۳. Phone ته `+93700111222` او Address ته `Fictional training address` ولیکه. ایمیل فعلاً بدل نه کړې.
+۴. Reason ته `Fictional contact correction` ولیکه.
+۵. `Your current password` کې د اډمین خپل پاسورډ ولیکه؛ د هدف کاروونکي پاسورډ نه غواړي.
+۶. `Save profile` ووهه. تمه: بریا، تازه معلومات او نوی profileVersion.
+۷. بېرته Users ته لاړ شه، بیا یې Edit profile پرانیزه او معلومات وګوره. په همدې هدف حساب Login هم وازمویه.
+
+منفي چک: یوه فورمه په دوو tabs کې خلاصه کړه؛ په لومړۍ کې Save وکړه. په دوهمه کې زوړ Save باید conflict ورکړي. `Reload profile` ووهه او بیا پرېکړه وکړه.
+
+د رول بدلول، د Patient لینک او د pharmacy غړیتوب د دې فورم کار نه دی. د هدف د ایمیل بدلون ټول پخواني sessions باطلوي؛ وروسته Login د نوي ایمیل له لارې کېږي. دا اضافي ازموینه یوازې په همدې جلا حساب وکړه.
+
+# ۱۳. د خپل پاسورډ بدلولو جلا تمرین
+
+**رول: هر کاروونکی؛ د تمرین حساب: profile.demo@example.test.**
+
+په اصلي جریان کې د Doctor پاسورډ تر signing مخکې مه بدلوه. د دې جلا حساب ایمیل او اوسنی پاسورډ په خپل شخصي یادښت کې تعقیب کړه؛ په screenshots کې یې مه ښکاره کوه.
+
+۱. اډمین Sign out کړه او په `profile.demo@example.test` حساب ننوځه.
+۲. `My account` پرانیزه او `Change password` قطار کلیک کړه؛ فورمه باید اوس ښکاره شي.
+۳. Your current password ته `ExamplePassphrase123!` ولیکه، که لا هم د همدې تمرین پخوانی پاسورډ وي.
+۴. New password او Confirm new password دواړو ته `AnotherPassphrase456!` ولیکه.
+۵. `Change password` ووهه. تمه: بریالی بدلون، د ټولو پخوانیو sessions ختمېدل او Login پاڼې ته ستنېدل.
+۶. په نوي پاسورډ ننوځه. زوړ پاسورډ باید رد شي.
+۷. که همدې حساب په بل browser کې هم login درلود، په هغه کې د راتلونکي protected request پر وخت پخوانی token باید رد شي.
+
+منفي چک: د نوي پاسورډ دوه خانې بېلابېلې کړه؛ فورمه باید API ته تر لېږلو مخکې خطا وښيي. ناسم اوسنی پاسورډ بدلون نه کوي. نوی پاسورډ لږ تر لږه ۱۲ توري او تر ۷۲ UTF-8 بایټو پورې وي.
+
+د فورم تړل د پاسورډ داخل شوي ارزښتونه پاکوي. دا د Login شوي کاروونکي د پاسورډ بدلون دی؛ د هېر شوي پاسورډ عام email recovery نشته.
+
+# ۱۴. د اډمین له خوا د پاسورډ reset
+
+**رول: Admin؛ هدف: یوازې د پروفایل جلا خیالي حساب.**
+
+۱. د خپل اصلي اډمین په حساب Login وکړه.
+۲. Users کې د `profile.demo@example.test` حساب Edit profile پرانیزه. که ایمیل دې بدل کړی وي، د هغه نوی ایمیل وکاروه.
+۳. `Reset user password` برخه پیدا کړه.
+۴. Your current password کې د اډمین خپل اوسنی پاسورډ ولیکه.
+۵. New password او Confirm new password ته `ResetDemoPassphrase789!` ولیکه.
+۶. Reason ته `Fictional verified password reset` ولیکه او `Reset user password` ووهه.
+۷. تمه: د هدف کاروونکي پخواني sessions باطل شي، خو د اډمین اوسنی login پاتې وي.
+۸. په جلا browser کې د هدف په نوي پاسورډ Login وکړه. مخکېنی `AnotherPassphrase456!` باید کار ونه کړي.
+
+اډمین باید له reset مخکې د حساب مالک په جلا ډول وپېژني. سیستم په اتومات email نه استوي؛ د تمرین پاسورډ یوازې د خیالي حساب لپاره دی. د نورو حقیقي خلکو پاسورډونه مه وغواړه.
+
+د اډمین د خپل پاسورډ لپاره هم `My account` وکاروه. دلته د خپل حساب د admin-reset غوښتنه نه منل کېږي. reset د حساب role، patient link یا pharmacy membership نه بدلوي.
+
+# ۱۵. د حساب فعالول او غیرفعالول
+
+**رول: Admin؛ هدف: جلا اضافي حساب.**
+
+۱. Users کې یو اضافي `remove.demo@example.test` حساب په patient رول جوړ کړه.
+۲. په بل browser کې په همدغه حساب Login وکړه؛ لومړی یې عادي لاسرسی تایید کړه.
+۳. د اډمین په Users کې د همدې حساب `Change status` ووهه.
+۴. دلیل، د اډمین اوسنی پاسورډ او د حالت د بدلون checkbox ورکړه؛ تایید یې کړه.
+۵. تمه: حساب Inactive شي. په بل browser کې د protected request پر وخت پخوانی session رد شي، او نوی Login هم ونه منل شي.
+۶. د اډمین له لارې یې بېرته Active کړه؛ نوی دلیل او تایید ورکړه.
+۷. په هدف حساب تازه Login وکړه. پخوانی token باید په خپله ژوندی نه شي.
+
+د اډمین حسابونه په دې فورمه نه غیرفعالېږي. دا د حساب لاسرسی دی؛ د Doctor د مسلکي پروفایل Active حالت او د درملتون membership جلا حالتونه دي.
+
+دا تمرین تر حذف مخکې ترسره کړه. د اصلي Patient/Doctor حساب بندول د راتلونکو clinical ګامونو د ناکامېدو لامل کېږي؛ ځکه جلا حساب کاروو.
+
+# ۱۶. د کاروونکي خوندي ړنګول
+
+**رول: Admin؛ هدف: remove.demo@example.test.**
+
+دا ګام یوازې د هغه اضافي حساب لپاره وکړه چې د تمرین په مهمو راتلونکو ګامونو کې ورته اړتیا نه لرې. د اصلي اډمین، Doctor او linked Patient حسابونه مه ټاکه.
+
+۱. Users کې د هدف حساب Edit profile پرانیزه.
+۲. لاندې `Delete user` برخې ته لاړ شه.
+۳. Reason ته `Fictional duplicate training account` ولیکه.
+۴. د اډمین خپل اوسنی پاسورډ ولیکه او `Confirm account deletion.` checkbox ووهه.
+۵. `Delete user` کلیک کړه. تمه: Users لېست ته ستنېدل او د حذف بریا پیغام.
+۶. Reload users وکړه؛ حساب باید له عادي لېست څخه لرې وي.
+۷. په حذف شوي حساب Login وازمویه؛ باید رد شي. پخوانی token هم باید کار ونه کړي.
+
+دا soft deletion دی: login بندېږي، عکس پاکېږي او حساب له عادي لېست څخه وځي. د نسخو، پیغامونو او audit پخوانۍ اړیکې ساتل کېږي. اصلي User ID او ایمیل نه خلاصېږي؛ په همدې ایمیل نوی signup ښايي duplicate ورکړي.
+
+دا د اصلي معلوماتو فزیکي پاکول نه دي، او په دې UI کې Undo نه لري. اډمین حسابونه له حذف خوندي دي. تمه مه کوه چې Delete د ناروغ طبي تاریخ یا لاسلیک شوې نسخه هم له منځه یوسي.
+
+# ۱۷. ناروغ ثبت او له login حساب سره نښلول
 
 **د ثبت رول: Admin یا Receptionist؛ د لینک رول: یوازې Admin**
 
@@ -166,7 +348,7 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 | Phone | +93 700 111 222 |
 | Address | Fictional Kabul address |
 
-خوندي یې کړه، جزئیات یې پرانیزه او Patient ID وساته. د نوم یا ټیلیفون له مخې یې ولټوه. تمه: یو ثبت شوی ناروغ ومومې، د جزئیاتو معلومات یې له فورم سره برابر وي، او د پاڼې لنډیز کارتونه حقیقي شمېرې وښيي.
+خوندي یې کړه، جزئیات یې پرانیزه او Patient ID وساته. د نوم یا ټیلیفون له مخې یې ولټوه. په Edit کې یو خیالي contact سمون وکړه، Save patient ووهه او له refresh وروسته یې وګوره. تمه: یو ثبت شوی ناروغ ومومې، د جزئیاتو معلومات یې له فورم سره برابر وي، او د پاڼې لنډیز کارتونه حقیقي شمېرې وښيي.
 
 اوس د Admin په حساب د همدې ناروغ د جزئیاتو د account link برخه پرانیزه. د `patient.demo@example.test` حساب وټاکه، د خیالي هویت د کتنې checkbox ووهه، دلیل ورکړه او `Link verified account` ووهه.
 
@@ -174,7 +356,7 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 منفي ازموینه: د زېږېدو راتلونکې نېټه او ناسم ټیلیفون داخل کړه؛ فورم باید ناسم معلومات ونه مني. دا ناکامه ازموینه په یوه نوې تشه فورمه کې وکړه، نه د اصلي تمرین د معلوماتو په خرابولو.
 
-# ۸. د ډاکټر پروفایل او کاري وختونه
+# ۱۸. د ډاکټر پروفایل او کاري وختونه
 
 **رول: Admin**
 
@@ -192,7 +374,7 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 که slots نه راځي، د پروفایل فعال حالت، ټاکلې ورځ، کاري موده، د اوسني وخت تېرېدل او مخکې نیول شوي وختونه وګوره. نااړوند Doctor ID یا خالي availability د سیستم خرابي نه ده.
 
-# ۹. درې خیالي مواد او دوه دواوې ثبتول
+# ۱۹. درې خیالي مواد او دوه دواوې ثبتول
 
 **رول: Admin یا Hospital pharmacist**
 
@@ -219,7 +401,7 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 تمه: دواوې په active catalog کې ښکاره شي او هره یوه له سم ingredient سره تړلې وي. Code ځانګړی او ثابت دی؛ د ingredient نوم هم له جوړېدو وروسته عادي سمون نه لري. دلته هېڅ حقیقي دوز یا د واحدونو اتومات بدلون نه محاسبه کېږي.
 
-# ۱۰. د تعامل د خیالي قاعدې جوړول
+# ۲۰. د تعامل د خیالي قاعدې جوړول
 
 **رول: د Interaction rules په فورمه کې مجاز Admin یا Hospital pharmacist**
 
@@ -243,7 +425,7 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 دا تمرین په قصدي ډول دوه بېلابېل ingredients لري. یوازې یوه دوا له یوه ingredient سره د اوسني evaluator لپاره distinct pair نه جوړوي او د signing د بشپړ `clear` شرط نه پوره کوي.
 
-# ۱۱. درملتون ثبت، تایید او غړیتوب
+# ۲۱. درملتون ثبت، تایید او غړیتوب
 
 **رول: Admin**
 
@@ -267,7 +449,7 @@ Body کې `raw` او بیا `JSON` وټاکه. دې لومړۍ غوښتنې ته
 
 د External pharmacist جلا ازموینې لپاره د `external` ډول جلا خیالي درملتون جوړ، approve او له `external_pharmacist` حساب سره یې ونښلوه. Hospital او External ډولونه یو له بل سره مه ګډوه.
 
-# ۱۲. د درملو لومړنۍ ذخیره ثبتول
+# ۲۲. د درملو لومړنۍ ذخیره ثبتول
 
 **رول: Admin یا د همدې درملتون مجاز Pharmacist**
 
@@ -289,7 +471,7 @@ External pharmacist د محدود catalog لاسرسي له امله د Admin و
 
 د نامعلومې شبکې پایلې پر مهال لومړی موجود inventory او movements وګوره؛ هماغه رسید په نوي request سره بې له کتنې مه تکراروه.
 
-# ۱۳. د ناروغ ملاقات ثبتول
+# ۲۳. د ناروغ ملاقات ثبتول
 
 **رول: Admin یا Receptionist**
 
@@ -307,7 +489,7 @@ External pharmacist د محدود catalog لاسرسي له امله د Admin و
 
 که ټاکلی ساعت د ثبت تر وخته تېر شو، تازه slots واخله. د کمپیوټر ساعت یا د database ریکارډ په لاس مه بدلوه، څو ازموینه په زور مخکې لاړه نه شي.
 
-# ۱۴. ناروغ حاضرول او معاینه پیلول
+# ۲۴. ناروغ حاضرول او معاینه پیلول
 
 **لومړی رول: Admin یا Receptionist**
 
@@ -325,7 +507,7 @@ Sign out وکړه، د `doctor.demo@example.test` په حساب ننوځه او 
 
 په اصلي ترتیب کې ملاقات تر حساسیتونو، یادښت، safety check او signing مخکې مه بشپړوه. د روان ملاقات اجازه د دې لیکنو او کتنو مهم شرط دی.
 
-# ۱۵. د حساسیت خیالي راپور او تایید
+# ۲۵. د حساسیت خیالي راپور او تایید
 
 **رول: د همدې روان ملاقات Doctor**
 
@@ -347,7 +529,7 @@ Sign out وکړه، د `doctor.demo@example.test` په حساب ننوځه او 
 
 په دې تمرین کې C له دواوو سره نه برابرېږي. د حساسیتونو تش لېست یا unmapped راپور د `clear` بدیل نه دی. هره ماناداره کتنه یا بدلون د record version او history له مخې خوندي کېږي.
 
-# ۱۶. طبي یادښت او د ناروغ تاریخچه
+# ۲۶. طبي یادښت او د ناروغ تاریخچه
 
 **رول: د همدې ملاقات Doctor**
 
@@ -367,7 +549,7 @@ Sign out وکړه، د `doctor.demo@example.test` په حساب ننوځه او 
 
 Finalized یادښت په پټه مه بدلوه؛ د دلیل لرونکې correction لاره وکاروه. بل Doctor عمومي clinical یادښتونو ته په خپله د دې پروژې د واک برخه نه لري. د Admin رول هم د doctor د clinical لیکنو پر ځای د کار اجازه نه ده.
 
-# ۱۷. د نسخې Draft جوړول
+# ۲۷. د نسخې Draft جوړول
 
 **رول: د همدې روان، وخت ته رسېدلي ملاقات Doctor**
 
@@ -388,7 +570,7 @@ Fictional Medicine A وټاکه، `Add medicine line` ووهه او د هغې ډ
 
 د Draft د سمون پر مهال تازه revision کارېږي. د دوا ingredients یا version چې بدل شي، د نسخې د دواوو بشپړ لېست په څرګند ډول بیا تازه کول پکارېږي؛ یوازې د notes بدلول پخواني snapshots نه تازه کوي.
 
-# ۱۸. د Safety check پایله سم لوستل
+# ۲۸. د Safety check پایله سم لوستل
 
 د نسخې په جزئیاتو کې `Run new simulated check` ووهه. هر check د هماغې نسخې او revision یوه نوې ساتل شوې پایله جوړوي.
 
@@ -405,7 +587,7 @@ Fictional Medicine A وټاکه، `Add medicine line` ووهه او د هغې ډ
 
 تمه: بشپړ `clear` check او تازه/current evidence موجود وي. د SafetyCheck ID وساته. د Draft له هر بدلون وروسته نوی check وکړه؛ زوړ check د نوې محتوا ثبوت نه دی.
 
-# ۱۹. د نسخې تعلیمي لاسلیک
+# ۲۹. د نسخې تعلیمي لاسلیک
 
 **رول: لیکونکی Doctor؛ شرط: تازه بشپړ clear check**
 
@@ -426,7 +608,7 @@ Fictional Medicine A وټاکه، `Add medicine line` ووهه او د هغې ډ
 
 له signing وروسته متن او مقدارونه عادي Edit نه لري. که محتوا بدلېدل غواړي، د دلیل لرونکي cancel/correction رسمي جریان ته لاړ شه. Integrity valid کېدل د حقیقي طبي خوندیتوب یا د نسخې د نه لغوه کېدو معنا نه لري.
 
-# ۲۰. نسخه درملتون ته لېږل
+# ۳۰. نسخه درملتون ته لېږل
 
 **رول: د signed نسخې لیکونکی Doctor**
 
@@ -443,7 +625,7 @@ Fictional Medicine A وټاکه، `Add medicine line` ووهه او د هغې ډ
 
 د `requestId` موخه دا ده چې د یوې غوښتنې تکرار stock یا delivery دوه ځله جوړ نه کړي. UI یې په حافظه کې اداره کوي؛ Postman کې د هماغې هڅې UUID او body په خپله یو شان ساته.
 
-# ۲۱. Pharmacist نسخه ترلاسه او ومني
+# ۳۱. Pharmacist نسخه ترلاسه او ومني
 
 **رول: د هماغه درملتون فعال Hospital pharmacist**
 
@@ -459,7 +641,7 @@ Fictional Medicine A وټاکه، `Add medicine line` ووهه او د هغې ډ
 
 د Reject ازموینه په جلا delivery وکړه. د اصلي بریالي تمرین delivery مه reject کوه؛ rejected نسخه په همدې لاره accepted ته نه ګرځي او بل درملتون ته یې اتومات بیا لېږل نشته.
 
-# ۲۲. لومړی جزوي، بیا بشپړ درمل سپارل
+# ۳۲. لومړی جزوي، بیا بشپړ درمل سپارل
 
 **رول: د منل شوې نسخې recipient Pharmacist**
 
@@ -481,7 +663,7 @@ Fictional Medicine A وټاکه، `Add medicine line` ووهه او د هغې ډ
 
 د بل درملتون، غلطې دوا، ختم شوي batch، ناکافي stock او له پاتې مقدار څخه زیات سپارل باید رد شي. د یوه نامعلوم retry وروسته stock دوه ځله کمول سمه پایله نه ده. بشپړ delivery بیا عادي dispensing نه مني.
 
-# ۲۳. ملاقات بشپړول او Patient portal کتل
+# ۳۳. ملاقات بشپړول او Patient portal کتل
 
 **د ملاقات پای رول: د همدې ملاقات Doctor**
 
@@ -501,7 +683,23 @@ Sign out وکړه او `patient.demo@example.test` ته ننوځه. `Patient por
 
 که Admin حساب لا له Patient سره نه وي نښلولی، باید د هویت د لینک لارښوونه ښکاره شي، نه د بل چا طبي معلومات. Patient د بل Patient ID په query کې په لیکلو خپل واک نه پراخوي.
 
-# ۲۴. Cancel، correction او نورې جلا ازموینې
+# ۳۴. د ناروغ د Portal تماس او ځان-راپور حساسیت
+
+**رول: linked Patient؛ وخت: د اصلي بریالي clinical جریان له ثبت وروسته.**
+
+۱. د `patient.demo@example.test` حساب Login کړه او Patient portal پرانیزه.
+۲. د خپل contact سمون فورمه کې یوازې یوه خیالي phone یا address بدله کړه، دلیل/تایید چې فورمه یې غواړي ورکړه، او خوندي یې کړه.
+۳. Refresh وکړه؛ د Patient تماس باید نوی وي. دا د User د login ایمیل او پروفایل بدلون نه دی.
+۴. د allergies برخې ته لاړ شه او د ځان-راپور فورمه خلاصه کړه.
+۵. Substance ته `Fictional self-reported substance`، reaction ته `Fictional reaction for training` ولیکه او د فورم اړین ډول وټاکه.
+۶. فورمه خوندي کړه. تمه: نوی راپور unconfirmed وي؛ د Patient په واک کې clinical confirmation یا ingredient mapping نه وي.
+۷. د نورو برخو کتنه وکړه: خپل appointments، finalized history، signed prescriptions او dispenses.
+
+که linked account نه وي، د identity link لارښوونه ښکاري. د Patient حساب ته د بل مریض ID ورکول د هغه اجازه نه زیاتوي.
+
+ځان-راپور وروسته ثبتوو، ځکه unmapped نوی راپور د اصلي تمرین safety check unknown کولای شي. که بیا نوې نسخه ازمویې، Doctor یې باید د خپل مجاز روان ملاقات له لارې وارزوي. completed ملاقات په خپله د دې لیکلو اجازه نه ورکوي.
+
+# ۳۵. Cancel، correction او نورې جلا ازموینې
 
 دا ازموینې د اصلي بشپړ سپارل شوي delivery پر ځای په جلا خیالي نسخه او مناسب ملاقات ترسره کړه.
 
@@ -515,33 +713,144 @@ Sign out وکړه او `patient.demo@example.test` ته ننوځه. `Patient por
 
 **ملاقات:** Receptionist د راتلونکي scheduled ملاقات reschedule په دلیل ازمویلای شي. No-show یوازې د ملاقات له پای وروسته شته. پخواني وختونه او دلایل باید په history کې پاتې وي.
 
-# ۲۵. Notifications، Navbar او Dashboard
+# ۳۶. د درملتون جلا کنټرولونه او د ذخیرې سمون
 
-**اعلان:** Admin د `Notifications` له `Send announcement` څخه د یوه خیالي User حساب لپاره سرلیک او ساده پیغام ولیکي. تر تایید وروسته د هماغه ترلاسه کوونکي حساب ته ننوځه. تمه: اعلان یوازې د هغه په inbox کې ښکاره شي.
+**رول: Admin او د خپل درملتون Pharmacist؛ وخت: د اصلي A/B پایلې له ثبت وروسته.**
 
-یوازې د خبرتیا پرانیستل یې لوستل شوې نه نښه کوي. `Mark as read` ووهه. تمه: read وخت ثبت شي او د navbar نالوستل شوی شمېر تازه شي.
+۱. د اصلي ذخیرې وروستۍ پایله لومړی ثبت کړه: A=2 او B=2. اضافي receipts یا adjustments وروسته شمېرې بدلوي.
+۲. د تمرین لپاره جلا خیالي pharmacy او جلا batch وکاروه، څو اصلي روغتوني شمېرې ګډې نه شي.
+۳. په هغې کې Medicine A ته ۵ stock units Receive کړه. د batch جزئیات او movements وګوره.
+۴. د stock د adjustment په فورمه کې د موجود batch سمون وټاکه، بدلون `-1` او روښانه خیالي دلیل ورکړه؛ د فورم تایید بشپړ کړه.
+۵. تمه: د همدې batch balance له ۵ څخه ۴ شي او جلا adjustment movement ثبت شي. دا د نسخې dispensing record نه دی.
+۶. له موجود stock څخه لوی منفي adjustment باید رد شي؛ balance باید منفي نه شي.
 
-د navbar زنګ د ټولو ننوتلو رولونو لپاره شته. شمېر عموماً هرې ۳۰ ثانیې، بېرته کړکۍ ته په راتلو او د شبکې په بېرته وصل کېدو تازه کېږي. `99+` یوازې لنډه ښودنه ده. دا د browser بهر email، SMS یا push نه دی.
+د بهرني درملتون لپاره Admin د external ډول جلا pharmacy ثبت او approve کړي؛ external pharmacist ته د هماغه ډول membership ورکړي. External حساب د عمومي medicine catalog ټولې لارې نه لري؛ اړتیا وړ medicine ID له Admin څخه اخلي.
 
-په navbar کې نېټه او ساعت څنګ په څنګ د کابل وخت ښيي. ساعت هره ثانیه تازه کېږي، او د کمپیوټر د ساعت په سموالي تکیه کوي. د ژبې له بدلون سره باید ځایونه بدل نه شي.
+د membership revoke یا pharmacy suspend چک یوازې له اصلي workflow وروسته وکړه. تمه: موجود token هم د راتلونکي pharmacy عمل لپاره اجازه له لاسه ورکړي. بېرته approve/grant د دلیل او تازه version له لارې ترسره کېږي.
 
-Dashboard د رول له مخې شمېرې او مجاز چارتونه ښيي. د لېستونو کوچني کارتونه دوه کچې جلا کوي: د سرور د پایلو ټول شمېر، او د همدې ښکاره پاڼې حالتونه. د ۱۰ ریکارډونو د پاڼې شمېر د ټول database شمېر مه ګڼئ.
+د بلې pharmacy delivery ته لاسرسی نه ورکول کېږي. که external dispensing ازمویې، په جلا ملاقات/جلا signed نسخه بشپړ جریان تکرار کړه؛ یوه مخکې لېږل شوې نسخه دوهم destination ته نه ځي.
 
-Light/Dark بدل کړه، English، پښتو او دري وازمویه، sidebar کوچنی کړه او په موبایل کې هم وګوره. Refresh باید فعال session وساتي؛ له session د ختمېدو یا logout وروسته بیا login پکار دی.
+# ۳۷. Notifications ثبت، ترلاسه کول او لوستل
 
-# ۲۶. راپورونه، Audit، Users او Sessions
+**لومړی رول: Admin؛ ترلاسه کوونکی: Receptionist.**
 
-**Reports:** په مجاز حساب `Reports` پرانیزه. Report type او د کابل from/to نېټې وټاکه، `Generate report` ووهه او جدول/چارت وګوره. دواړه سرحدي ورځې شاملې دي؛ اعظمي موده ۹۰ ورځې ده. د Inventory راپور د pharmacy اوسنی snapshot دی او د تاریخي stock balance راپور مه ترې جوړوه.
+۱. Notifications پرانیزه او `Send announcement` ووهه.
+۲. د ترلاسه کوونکي له account لټون څخه `reception.demo@example.test` وټاکه.
+۳. Announcement title ته `Fictional staff notice` او message ته `Please review the fictional training schedule.` ولیکه.
+۴. `Send announcement` ووهه او د تایید پوښتنه ومنه.
+۵. د ترلاسه کوونکي په حساب Login کړه. Notifications کې باید همدا اعلان ووینې او د navbar badge تازه شي.
+۶. اعلان پرانیزه. یوازې پرانیستل یې read نه کوي؛ `Mark as read` ووهه.
+۷. تمه: read وخت ثبت او نالوستل شوی شمېر کم شي. بیا کلیک د لومړي read وخت بدلولو لپاره نه دی.
 
-د `Download CSV` له لارې فایل واخله. فلټرونه چې بدل کړې، تر نوي Generate مخکې CSV باید فعال نه وي. د نسخو راپور د academic signed records او legacy ریکارډونو clinical اعتبار نه ثابتوي؛ Safety راپور د کتنو هڅې شمېري، نه unique نسخې.
+Unread/Read filter، Refresh inbox او pagination وازمویه. لېږونکی د بل حساب inbox د همدې اعلان له لارې نه شي پرانیستلای.
 
-**Audit:** Admin د `Audit history` نېټې او action فلټر کړي. د تنظیماتو، راپورونو، pharmacy او د نسخې workflow ثبت شوې پېښې وګوري. دا د ټولو پخوانیو کارونو او ناکامو loginونو بشپړ امنیتي audit نه دی.
+د navbar شمېر هرې ۳۰ ثانیې، focus/online او اړوند لوستلو وروسته تازه کېږي. دا د browser بهر email، SMS یا push نه دی. 99+ د ښودلو لنډه بڼه ده، نه حقیقي اعظمي شمېر.
 
-**Users:** په یوه اضافي خیالي حساب د active حالت بدلون وازمویه. دلیل، د Admin اوسنی پاسورډ او تایید ورکړه. غیرفعال حساب باید په پخواني token لاسرسی ونه لري. بیا فعالول پخوانی token نه راژوندی کوي؛ نوی signin غواړي. اصلي Admin مه بندوه.
+په اعلان کې پاسورډ، حقیقي تشخیص، د ناروغ شخصي معلومات او طبي متن مه نقلوه. د نسخې workflow عمومي notification کېدای شي ښکاره شي؛ دا خپله د نسخې د کتلو اجازه نه ورکوي.
 
-**My sessions:** د خپل حساب فعال loginونه وګوره، یو بل session revoke کړه او بیا اوسنی session Sign out کړه. تمه: هره وسیله خپل session ولري؛ د یوه بندول نور ټول loginونه په خپله نه بندوي. Password recovery یا د عمومي رول د بدلون فورمه مه فرض کوه.
+# ۳۸. داخلي Messages لېږل او Sent کتل
 
-# ۲۷. په Postman کې signin او د ځوابونو لوستل
+**رولونه: Admin، Receptionist، Doctor او Hospital pharmacist.**
+
+۱. په Doctor یا Admin حساب Messages پرانیزه او `New message` ووهه.
+۲. `Find staff by name` کې د Receptionist خیالي نوم ولیکه.
+۳. په Recipient کې هماغه staff حساب په څرګند ډول وټاکه؛ یوازې د نوم لیکل انتخاب نه دی.
+۴. Subject ته `Fictional training meeting` ولیکه.
+۵. Message text ته `Please attend the fictional staff meeting. This contains no patient information.` ولیکه.
+۶. `Send message` ووهه. تمه: نوی message تفصیل او هماغه ترلاسه کوونکی.
+۷. Back to messages او بیا `Sent messages` وټاکه؛ پیغام باید په لېږل شوو کې موجود وي.
+
+Subject ۲–۱۰۰ او متن ۲–۲۰۰۰ توري دي؛ plain text وکاروه. ځان ته لېږل نه منل کېږي. غیر فعال staff یا Patient د داخلي recipient directory برخه نه دي.
+
+که د لېږلو نتیجه د شبکې له امله نامعلومه وي، `Retry same message` هماغه payload او UUID ساتي. فورمه تر روښانه پایلې خلاصه وساته. Refresh دا موقتي retry حافظه پاکوي؛ له نوي لېږلو مخکې Sent وګوره.
+
+Patient او external pharmacist د Messages برخه نه لري. اډمین د نورو خلکو د پیغامونو عمومي صندوق نه شي کتلی. دا د عمومي staff خبرو برخه ده؛ medical access یا pharmacy authorization نه ورکوي.
+
+# ۳۹. پیغام لوستل، ځواب او د محرمیت چک
+
+**رول: د مخکیني پیغام Receptionist ترلاسه کوونکی.**
+
+۱. په خپل Receptionist حساب Messages پرانیزه او `Refresh inbox` ووهه.
+۲. د `Fictional training meeting` پیغام پیدا او پرانیزه. نوم، عنوان، متن او د کابل وخت وګوره.
+۳. `Mark as read` کلیک کړه. تمه: read وخت او د navbar کم شوی unread شمېر.
+۴. `Reply` ووهه. Recipient باید پخوانی sender او عنوان باید له `Re:` سره وي.
+۵. متن ته `Fictional meeting confirmed.` ولیکه او Send message ووهه.
+۶. په پخواني sender حساب خپل Inbox وګوره؛ ځواب باید جلا نوی پیغام وي.
+۷. Search messages کې د عنوان یوه برخه ولټوه، Unread only فلټر کړه او بیا یې پاک کړه.
+
+په درېیم خیالي staff حساب د هماغه message ID د تفصیل API وازمویه؛ 404 سمه پایله ده. sender د recipient پر ځای readAt نه شي بدلولای. یوازې recipient د خپل ترلاسه شوي پیغام Mark as read لري.
+
+Reply د thread یا group chat معنا نه لري. Attachments، typing، د نورو حسابونو presence او د پیغام edit/delete په دې پړاو کې نشته. د sidebar Online نښه د خپل browser اړیکه ده، د بل staff د حاضرۍ ثبوت نه دی.
+
+# ۴۰. راپور جوړول، چارت او CSV اخیستل
+
+**رول: د راپور له ډول سره سم مجاز Admin، Receptionist، Doctor یا Pharmacist.**
+
+۱. د اصلي معلوماتو له ثبت وروسته Reports پرانیزه.
+۲. Report type کې لومړی appointments وټاکه. د کابل له هغې ورځې څخه تر هغې ورځې نېټې وټاکه چې ملاقات دې پکې جوړ کړی؛ from او to ترتیب سم وساته.
+۳. `Generate report` ووهه. تمه: د خپل واک شمېرې، جدول/چارت او applied dates.
+۴. د تمرین scheduled/completed حالتونه له Appointments لېست سره پرتله کړه.
+۵. `Download CSV` ووهه، فایل پرانیزه او هماغه scope/نېټې وګوره.
+۶. نېټې بدلې کړه. تر نوي Generate مخکې CSV باید فعال نه وي. نوی Generate وکړه او بیا export واخله.
+۷. په مجاز حساب prescriptions او safety-checks راپورونه هم همداسې وازمویه.
+۸. Pharmacist د خپل درملتون inventory راپور وګوري؛ دا د اوسني stock snapshot دی، نه د هرې پخوانۍ ورځې balance.
+
+موده تر ۹۰ شاملو ورځو پورې ده. د نسخې د جوړېدو، ملاقات د پیل او SafetyCheck د وخت filters سره توپیر لري؛ د یو ډول نېټه د بل ډول نېټه مه ګڼئ.
+
+Safety راپور د کتنې هڅې شمېري، نه unique نسخې. Doctor خپل records او Pharmacist خپل مجاز pharmacy scope ویني. د Admin راپور د هرې clinical اجازې بدیل نه دی.
+
+د report Generate/export ثبت شوې پېښه Audit ته ځي. CSV تازه server لوستل دي؛ که بل څوک معلومات بدل کړي، ښايي د پخواني ښودل شوي snapshot له شمېر سره لږ توپیر ولري.
+
+# ۴۱. Audit history او د ثبت شوو بدلونونو کتنه
+
+**رول: یوازې Admin؛ لاره: Audit history.**
+
+۱. له settings، profile، password، pharmacy یا prescription د ثبت وروسته Audit history پرانیزه.
+۲. د کابل from/to نېټې داسې وټاکه چې د کار وخت پکې شامل وي.
+۳. Event action خالي پرېږده، `Apply filters` ووهه او لومړی عمومي ثبت شوې پېښې وګوره.
+۴. د خپل پروفایل سمون لپاره `User profile updated` وټاکه او بیا فلټر کړه.
+۵. د reset او حذف لپاره `User password reset` او `User deleted` جلا وګوره.
+۶. Actor user account ID، target record، وخت، دلیل او version سره پرتله کړه.
+۷. د settings او راپورونو پېښې هم ولټوه. `Refresh history` وروستي معلومات راولي.
+
+تمه: یوازې د مجازو ثبت شوو اعمالو شواهد وي. پاسورډ، hash او عکس باید په audit متن کې نه ښکاري. د پروفایل نوی audit د ټولو شخصي fields پخوانی او نوی متن نه نقلوي.
+
+دا read-only تاریخچه ده؛ دلته پېښه نه حذفېږي او clinical متن نه سمېږي. د ټولو پخوانیو کارونو، login ناکامیو او security پېښو بشپړ audit مه ترې فرض کوه.
+
+منفي چک: په Patient یا Receptionist حساب Audit پاڼه/API پرانیزه. Access denied یا 403 سمه پایله ده.
+
+# ۴۲. خپل Sessions او Sign out ازمویل
+
+**رول: هر ننوتلی کاروونکی؛ لاره: My sessions.**
+
+۱. په یوه خیالي حساب په عادي browser او جلا private browser کې Login وکړه.
+۲. My sessions پرانیزه؛ current session او بل فعال session وګوره.
+۳. یوازې هغه بل session revoke کړه چې د تمرین لپاره دې جوړ کړی دی. د فورم تایید بشپړ کړه.
+۴. په مقابل browser کې بل protected request وکړه. تمه: revoke شوی session رد شي.
+۵. ستا اوسنی session باید تر خپل expiry یا logout پورې پاتې وي؛ د یوه session revoke ټول حساب نه بندوي.
+۶. اوسنی `Sign out` ووهه. Login پاڼه باید راشي، او په Back تڼۍ خوندي معلومات بېرته نه پرانیستل کېږي.
+
+Refresh د فعال token په موجودوالي کې account له server څخه تاییدوي؛ role او عکس یوازې له محلي حافظې نه اټکل کېږي. عکس په localStorage کې نه ساتل کېږي.
+
+عادي browser tabs د سایټ localStorage شریکوي. د هممهاله جلا رولونو د ازموینې لپاره جلا browser profile یا private window وکاروه، نه دوه عادي tabs.
+
+د پاسورډ یا ایمیل بدلون ټول پخواني sessions باطلوي. د session د ختمېدو وروسته رامنځته شوی 401 د بیا Login غوښتنه ده، نه د database د پاکولو غوښتنه.
+
+# ۴۳. د پاڼې اختیاري چاپ او PDF اخیستل
+
+**رول: هغه حساب چې د نسخې د لیدلو اجازه لري.**
+
+۱. د بشپړ اصلي جریان signed نسخه په مجاز Doctor/Admin یا linked Patient ځای کې پرانیزه.
+۲. د ناروغ نوم، د Doctor هویت، د دواوو دوه کرښې، تایید شوي مقدارونه او academic notice له خپل یادښت سره پرتله کړه.
+۳. په اوسني frontend کې ځانګړې Print prescription تڼۍ نشته. د browser مېنو Print یا Ctrl+P د لیدل کېدونکې پاڼې د چاپ لپاره کارولای شې.
+۴. که د browser Save as PDF انتخاب کاروې، فایل په خپل کمپیوټر کې وساته؛ دا د نسخې د محتوا نوې منظوري نه جوړوي.
+۵. د چاپ لید په واسطه د cancelled یا corrected نسخې پخوانۍ محتوا له وروستي حالت سره مه ګډوه؛ اوسنی cancellation/transmission حالت په سیستم کې وګوره.
+
+تمه: د موجودې مجازې پاڼې browser print preview، نه د سیستم ځانګړې clinical چاپي نسخه. د desktop جلا scroll له امله ښايي یوازې د لیدل کېدونکې برخې بڼه راشي؛ preview حتماً وګوره. چاپ نه لاسلیک جوړوي، نه stock کموي او نه transmission کوي.
+
+دا د browser اختیاري کار دی، د بشپړ شوي ځانګړي prescription print/export module ادعا نه ده. پټ ریکارډ ته اجازه نه زیاتوي. پاسورډونه تش پرېږده؛ پټ token او پاسورډ باید په چاپ کې نه وي.
+
+# ۴۴. په Postman کې signin او د ځوابونو لوستل
 
 که له Frontend پرته API چک کوې، لومړی د مطلوب رول signin وکړه:
 
@@ -569,7 +878,7 @@ GET http://localhost:5000/api/auth/me
 
 UI د خوندي کېدو او تایید شمېرې اداره کوي. په Postman کې یې ته په خپله ساتې. د خطا یوازې message مه ګوره؛ HTTP status، response body او د هماغه رول اجازه یو ځای وګوره.
 
-# ۲۸. د Postman د اصلي جریان لنډې لارې
+# ۴۵. د Postman د اصلي جریان لنډې لارې
 
 په دې پاڼه کې ټولې لارې له لاندې base سره نښلي:
 
@@ -597,7 +906,7 @@ http://localhost:5000/api
 
 د هرې لارې ټول اجباري fields د دې لارښود وروستیو سرچینو کې د هماغې برخې په API سند کې شته. دا جدول د Body بدیل نه دی.
 
-# ۲۹. د نسخې او درملتون مهمې API غوښتنې
+# ۴۶. د نسخې او درملتون مهمې API غوښتنې
 
 د Draft جوړولو لاره `POST /prescriptions/drafts` ده. Body کې `appointmentId`، `diagnosis` او د `medicines` کرښې وي. هره کرښه `medicineId`، `dosage`، `frequency` او `duration` غواړي؛ اختیاري instructions او notes هم شته.
 
@@ -629,7 +938,7 @@ POST /prescriptions/PRESCRIPTION_ID/check-safety
 
 دا Body `POST /prescriptions/PRESCRIPTION_ID/sign` ته لېږل کېږي. د example revision، IDs او پاسورډ پر ځای د خپل خیالي Doctor او ریکارډ تازه ارزښتونه وکاروه. د تایید لپاره `GET /prescriptions/PRESCRIPTION_ID/signature` ولوله.
 
-# ۳۰. د Postman لېږل، منل او dispensing
+# ۴۷. د Postman لېږل، منل او dispensing
 
 د Doctor په token لېږل:
 
@@ -667,7 +976,40 @@ POST /prescription-transmissions/TRANSMISSION_ID/accept
 
 د بشپړولو په نوې غوښتنه کې تازه version، نوی خوندي UUID او د A لپاره ۶ او د B لپاره ۶ واحده ولېږه. History د `/prescription-transmissions/TRANSMISSION_ID/dispenses` په GET وګوره.
 
-# ۳۱. عامې خطاګانې او سم حل
+# ۴۸. د پروفایل او Messages جلا Postman ازموینې
+
+دا APIs هماغه د خپل رول Bearer token غواړي. GET ته body نه پکارېږي.
+
+| Method او Route | کار |
+| --- | --- |
+| GET /auth/me/profile | خپل معلومات او profileVersion |
+| PATCH /auth/me/profile | خپل editable profile او password تایید |
+| PATCH /auth/me/password | خپل نوی password |
+| GET /auth/users/USER_ID/profile | د اډمین د هدف کتنه |
+| PATCH /auth/users/USER_ID/password | د بل حساب reset، د اډمین password او reason |
+| DELETE /auth/users/USER_ID | د جلا حساب soft deletion |
+| GET /messages/recipients?search=Fictional | د داخلي staff لږ معلومات |
+| POST /messages | نوی پیغام |
+| GET /messages?box=inbox | خپل inbox |
+| GET /messages/MESSAGE_ID | یوازې د ګډونوال تفصیل |
+| PATCH /messages/MESSAGE_ID/read | د ترلاسه کوونکي mark-read، body {} |
+
+د پیغام لنډ Body:
+
+```json
+{
+  "recipientId": "STAFF_USER_ID",
+  "subject": "Fictional meeting",
+  "body": "Please review the fictional schedule.",
+  "requestId": "YOUR_SAVED_UUID_V4"
+}
+```
+
+د پروفایل د دقیق Body لپاره `USER_PROFILE_API.md` ولوله؛ name، lastName، email، phone، address، avatar، password او version غواړي. د انځور پاکولو avatar ارزښت تش string دی؛ په ناپوهۍ یې تش مه لېږه. د admin عمل reason هم غواړي.
+
+د پاسورډ ناسم تایید 403 دی او session نه ختموي. رښتینی 401 بیا signin غواړي. د پیغام درېیم حساب 404 اخلي؛ دا د محرمیت سمه پایله ده.
+
+# ۴۹. عامې خطاګانې او سم حل
 
 | نښه یا HTTP | څه وګورې؟ |
 | --- | --- |
@@ -686,7 +1028,7 @@ POST /prescription-transmissions/TRANSMISSION_ID/accept
 
 د `You do not have permission to access this route` معنا دا نه ده چې database خراب دی. د `/auth/me` رول، د ملاقات doctorUserId او د pharmacy غړیتوب وګوره. د اجازې د خطا لپاره د ټولو users پاکول یا په Body کې د `role` زیاتول حل نه دی.
 
-# ۳۲. وروستی چک لېست او د پایلو ثبت
+# ۵۰. وروستی چک لېست او د پایلو ثبت
 
 هر مورد ته بریالی، ناکام یا لا نه ازمویل شوی ولیکه. ناکام مورد ته د خطا پیغام او هغه رول هم ولیکه چې کار دې پرې کړی و.
 
@@ -708,10 +1050,14 @@ POST /prescription-transmissions/TRANSMISSION_ID/accept
 | Delivery queued، received او accepted شو | __________________ |
 | جزوي او بشپړ dispensing وروسته A=2 او B=2 دي | __________________ |
 | Patient یوازې خپل مجاز معلومات ویني | __________________ |
+| Profile عکس له Save او refresh وروسته پاتې دی | __________________ |
+| د خپل پاسورډ بدلون او د اډمین reset وازمویل شول | __________________ |
+| جلا حساب status او soft deletion وازمویل شول | __________________ |
+| Messages لېږل، لوستل، reply او محرمیت سم دي | __________________ |
 | Notifications، ساعت، ژبې او Refresh سم دي | __________________ |
 | Reports، CSV، Audit او Sign out سم دي | __________________ |
 
-# ۳۳. منفي ازموینې او د بریا وروستی معیار
+# ۵۱. منفي ازموینې او د بریا وروستی معیار
 
 منفي ازموینه هغه وخت بریالۍ ده چې سیستم ناسم کار رد کړي، نه دا چې هره غوښتنه `200` ورکړي.
 
@@ -728,7 +1074,28 @@ POST /prescription-transmissions/TRANSMISSION_ID/accept
 
 د ازموینې شواهدو لپاره یوازې خیالي screenshots، ID، وخت، رول، HTTP status او تمه شوې/حقیقي پایله وساته. passwords، tokens او حقیقي طبي معلومات په راپور کې مه ښکاره کوه.
 
-# ۳۴. اختیاري اتومات ازموینې او سرچینې
+# ۵۲. د ازموینې د ثبوت پاڼه او وروستی تصمیم
+
+د هرې برخې له ترسره کولو وروسته دا بڼه په خپل شخصي یادښت کې ډکه کړه:
+
+| د ثبت ټکی | ته یې ډکوې |
+| --- | --- |
+| د برخې نوم او د PDF ګام | __________________ |
+| د ازموینې نېټه او د کابل وخت | __________________ |
+| کارول شوی رول | __________________ |
+| خیالي ریکارډ ID | __________________ |
+| تمه شوې پایله | __________________ |
+| حقیقي پایله او HTTP که API وي | __________________ |
+| بریالی، ناکام یا لا نه ازمویل شوی | __________________ |
+| د خطا لنډ متن او د حل ګام | __________________ |
+
+د سیستم بشپړه ازموینه یوازې هغه وخت تایید کړه چې core ناروغ-ملاقات-نسخه-pharmacy-stock-portal جریان، نوي profile/messages او د واک منفي چکونه ټول په خپل ثبت کې لرې.
+
+د دې PDF جوړېدل ستا په اصلي database کې د ټولو ګامونو د اجرا ادعا نه ده. دا د موجودو پاڼو او API کوډ له مخې د لاسي ازموینې عملي ترتیب دی. خپل حقیقي شواهد او پاتې ستونزې ته په خپله ثبتوه.
+
+د فایلونو د ساتلو لپاره یوازې خیالي معلومات وکاروه. د حقیقي ناروغ معلومات، password، token او signing key PDF یا GitHub ته مه نقلوه.
+
+# ۵۳. اختیاري اتومات ازموینې او سرچینې
 
 دا لارښود په اصل کې د لاسي data entry او کتنې لپاره دی. د کوچني بدلون پر مهال یوازې اړوند اتومات ازموینې چلوه؛ هر ځل د ټولو فایلونو بشپړه suite ضروري نه ده.
 
@@ -751,5 +1118,7 @@ npm run test:patients
 `test:workflow` جلا live test server او موقتي database کاروي. د Vite د بل process د lock په صورت کې د خپل dev سرور اوسنی کار خوندي ودروه او وروسته جلا workflow وچلوه. د اصلي database پاکولو یا production ته د دې قومانده لېږلو اړتیا نشته.
 
 د دقیقو API fields لپاره د پروژې دا موجود اسناد ولوله: `AUTH_API.md`، `DOCTOR_API.md`، `APPOINTMENT_API.md`، `MEDICAL_RECORD_API.md`، `MEDICINE_API.md`، `PATIENT_ALLERGY_API.md`، `INTERACTION_API.md`، `PRESCRIPTION_DRAFT_API.md`، `PRESCRIPTION_SAFETY_API.md`، `PRESCRIPTION_SIGNING_API.md`، `PHARMACY_API.md`، `PHARMACY_MEMBERSHIP_API.md`، `INVENTORY_API.md`، `TRANSMISSION_API.md`، `PATIENT_PORTAL_API.md`، `NOTIFICATION_API.md`، `REPORTS_API.md` او `ADMIN_SETTINGS_API.md`.
+
+د نوو برخو دقیق fields په USER_PROFILE_API.md او MESSAGES_API.md کې هم شته.
 
 د Frontend د اوسنیو پاڼو تشریح په `frontend/README.md` کې ده. زاړه status اسناد تاریخي حالت ښيي؛ د اوسني کوډ او تازه پاڼو له حالت سره یې یو ځای ولوله. بشپړه تعلیمي ازموینه د حقیقي روغتون د production او clinical تایید بدیل نه ده.

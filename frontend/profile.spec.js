@@ -14,15 +14,20 @@ async function setup(page, role = 'patient') {
 test('own profile saves photo and fields, refreshes header and keeps secrets out of storage', async ({ page }) => {
   await setup(page);
   let saved;
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: saved || original } }));
   await page.route('**/api/auth/me/profile', route => {
     if (route.request().method() !== 'PATCH') return route.fulfill({ json: { user: saved || original } });
     const body = route.request().postDataJSON();
     expect(body.password).toBe(password); expect(body.version).toBe(0); expect(body.role).toBeUndefined();
     expect(body.avatar).toMatch(/^data:image\/jpeg;base64,/);
+    expect(body.phone).toBe(original.phone); expect(body.address).toBe(original.address);
     saved = { ...original, name: body.name, lastName: body.lastName, phone: body.phone, address: body.address, avatar: body.avatar, profileVersion: 1 };
     return route.fulfill({ json: { user: saved, signinRequired: false } });
   });
   await page.goto('/account');
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Address', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('New password', { exact: true })).toHaveCount(0);
   await page.getByLabel('Name', { exact: true }).fill('Ahmad');
   await page.getByLabel('Last name', { exact: true }).fill('Zaland');
   const image = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 24; canvas.height = 24; const context = canvas.getContext('2d'); context.fillStyle = '#4f46e5'; context.fillRect(0, 0, 24, 24); return canvas.toDataURL('image/png').split(',')[1]; });
@@ -34,15 +39,20 @@ test('own profile saves photo and fields, refreshes header and keeps secrets out
   await expect(page.getByText('Profile saved successfully.', { exact: true })).toBeVisible();
   await expect(page.locator('header')).toContainText('Ahmad Zaland');
   await expect(page.locator('header img')).toHaveAttribute('src', saved.avatar);
+  await expect(page.locator('.sidebar-profile')).toContainText('Ahmad Zaland');
+  await expect(page.locator('.sidebar-profile img')).toHaveAttribute('src', saved.avatar);
+  expect(await page.locator('.sidebar-profile').evaluate(element => element.compareDocumentPosition(document.querySelector('nav a[href="/"]')) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   const storage = await page.evaluate(() => JSON.stringify(localStorage));
   expect(storage).not.toContain(password); expect(storage).not.toContain('data:image');
   await page.reload(); await expect(page.getByLabel('Last name', { exact: true })).toHaveValue('Zaland');
+  await expect(page.locator('.sidebar-profile')).toContainText('Ahmad Zaland');
 });
 test('password mismatch prevents submit, valid change clears session and returns to login', async ({ page }) => {
   await setup(page); let sent;
   await page.route('**/api/auth/me/password', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { user: { ...original, profileVersion: 1 }, signinRequired: true } }); });
   await page.goto('/account');
-  const form = page.getByRole('button', { name: 'Change password', exact: true }).locator('..');
+  await page.getByRole('button', { name: 'Change password', exact: true }).click();
+  const form = page.locator('#own-password-form form');
   await form.getByLabel('Your current password').fill(password);
   await form.getByLabel('New password', { exact: true }).fill(newPassword);
   await form.getByLabel('Confirm new password', { exact: true }).fill('different');
@@ -97,13 +107,13 @@ test('admin edits another user, resets their password and deletes with confirmat
 test('profile remains LTR and usable on mobile in three languages and themes', async ({ page }, info) => {
   await setup(page); await page.goto('/account'); await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(original.name);
-  await page.getByRole('button', { name: 'Switch to dark mode' }).click(); await page.screenshot({ path: info.outputPath('profile-desktop-dark.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click(); await page.screenshot({ path: info.outputPath('profile-desktop-dark.png'), fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 320, height: 900 });
   for (const language of ['ps', 'fa', 'en']) {
     await page.locator('#ui-language').selectOption(language);
-    await expect(page.getByRole('heading', { name: translations[language]?.['My account'] || 'My account', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: translations[language]?.['User profile'] || 'User profile', exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await page.screenshot({ path: info.outputPath('profile-mobile.png'), fullPage: true });
+  await page.screenshot({ path: info.outputPath('profile-mobile.png'), fullPage: true, animations: 'disabled' });
 });

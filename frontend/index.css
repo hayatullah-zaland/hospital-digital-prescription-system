@@ -208,7 +208,8 @@ html:not([lang="en"]) .tracking-wider {
     padding-inline: 0.75rem;
   }
 
-  .app-sidebar[data-minimized="true"] .sidebar-link {
+  .app-sidebar[data-minimized="true"] .sidebar-link,
+  .app-sidebar[data-minimized="true"] .sidebar-profile {
     justify-content: center;
     padding-inline: 0;
     gap: 0;

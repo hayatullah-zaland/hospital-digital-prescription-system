@@ -175,7 +175,7 @@ test('minimized sidebar keeps icon links, accessible names and active navigation
   await page.locator('#ui-language').selectOption('en');
   const account = sidebar.getByRole('link', { name: 'My account', exact: true });
   await account.focus(); await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'My account', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'User profile', exact: true })).toBeVisible();
   await expect(account).toHaveAttribute('aria-current', 'page');
   await expect(sidebar).toHaveCSS('width', '80px');
   await page.screenshot({ path: testInfo.outputPath('sidebar-minimized-light-desktop.png'), fullPage: true });

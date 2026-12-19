@@ -1,6 +1,8 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Open your profile': 'خپل پروفایل پرانیزئ',
+    'Your photo and name appear in the navbar and sidebar.': 'ستاسو انځور او نوم په navbar او sidebar کې ښکاري.',
     'User profile': 'د کاروونکي پروفایل',
     'Profile, contact details and account security': 'پروفایل، د اړیکې معلومات او د حساب امنیت',
     'Profile information': 'د پروفایل معلومات',
@@ -1399,6 +1401,8 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Open your profile': 'پروفایل خود را باز کنید',
+    'Your photo and name appear in the navbar and sidebar.': 'عکس و نام شما در navbar و sidebar نمایش داده می‌شود.',
     'User profile': 'پروفایل کاربر',
     'Profile, contact details and account security': 'پروفایل، معلومات تماس و امنیت حساب',
     'Profile information': 'معلومات پروفایل',

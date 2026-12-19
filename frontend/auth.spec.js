@@ -60,7 +60,7 @@ test('wrong credentials show an error and can be corrected', async ({ page }) =>
   await allowLogin(page);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
 });
 
 test('login sends credentials, prevents duplicate clicks and logout revokes the session', async ({ page }) => {
@@ -82,13 +82,13 @@ test('login sends credentials, prevents duplicate clicks and logout revokes the 
   await expect.poll(() => Boolean(finishSignin)).toBe(true);
   finishSignin();
   await openAccount(page);
-  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
-  await expect(page.locator('main').getByText('Doctor', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
+  await expect(page.locator('#app-sidebar .sidebar-caption')).toContainText('Doctor');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'My account' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'User profile' })).toHaveCount(0);
 });
 
 test('refresh restores the account with its token and expired sessions remove it', async ({ page }) => {
@@ -96,14 +96,14 @@ test('refresh restores the account with its token and expired sessions remove it
   await fillLogin(page);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
   expect(await page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage) }))).toEqual({ local: ['hospital-rx-preferences', 'hospital-rx-token'], session: [] });
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-token');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(password);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('hospital-rx-preferences')))).toEqual({ theme: 'light', language: 'en' });
   await page.reload();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
 
   await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: { message: 'Session expired' } }));
   await page.reload();
@@ -178,7 +178,7 @@ test('account loading and failed logout can be retried', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Account change could not be confirmed');
   await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user } }));
   await page.getByRole('button', { name: 'Reload profile' }).click();
-  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Unable to sign out');
   await expect(page).toHaveURL(/\/account$/);
@@ -204,7 +204,7 @@ test('network errors stay on login and password visibility works on mobile', asy
   await allowLogin(page);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.getByRole('heading', { name: user.name })).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
   await page.setViewportSize({ width: 320, height: 812 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -262,5 +262,5 @@ test('login role mismatch stays on the form and can be corrected', async ({ page
   await page.getByLabel('Account role').selectOption('doctor');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.locator('main').getByText('Doctor', { exact: true })).toBeVisible();
+  await expect(page.locator('#app-sidebar .sidebar-caption')).toContainText('Doctor');
 });

@@ -40,7 +40,9 @@ test('own profile saves photo and fields, refreshes header and keeps secrets out
   await expect(page.getByText('Profile saved successfully.', { exact: true })).toBeVisible();
   await expect(page.locator('header')).toContainText('Ahmad Zaland');
   await expect(page.locator('header img')).toHaveAttribute('src', saved.avatar);
-  await expect(page.locator('.sidebar-profile .sidebar-label')).toHaveCount(0);
+  await expect(page.locator('.sidebar-profile .sidebar-label')).toContainText('Ahmad Zaland');
+  await expect(page.locator('.sidebar-profile')).not.toContainText(original.email);
+  await expect(page.locator('.sidebar-profile [role="status"]')).toHaveText('Online');
   await expect(page.locator('#app-sidebar .sidebar-caption')).toHaveCount(0);
   expect(await page.locator('.sidebar-profile .user-avatar').evaluate(element => parseFloat(getComputedStyle(element).borderRadius) >= element.getBoundingClientRect().width / 2)).toBe(true);
   await expect(page.locator('.sidebar-profile img')).toHaveAttribute('src', saved.avatar);

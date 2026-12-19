@@ -1,6 +1,9 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Online': 'آنلاین',
+    'Offline': 'آفلاین',
+    'Your browser connection': 'ستاسو د براوزر اړیکه',
     'Image change is not saved. Enter your current password and click Save profile to keep it after refresh.': 'د انځور بدلون لا نه دی ساتل شوی. اوسنی پاسورډ ولیکئ او «پروفایل وساتئ» کلیک کړئ، څو له refresh وروسته هم پاتې شي.',
     'Open your profile': 'خپل پروفایل پرانیزئ',
     'Your photo and name appear in the navbar and sidebar.': 'ستاسو انځور او نوم په navbar او sidebar کې ښکاري.',
@@ -1402,6 +1405,9 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Online': 'آنلاین',
+    'Offline': 'آفلاین',
+    'Your browser connection': 'اتصال مرورگر شما',
     'Image change is not saved. Enter your current password and click Save profile to keep it after refresh.': 'تغییر عکس هنوز ذخیره نشده است. رمز فعلی را وارد و «ذخیره پروفایل» را کلیک کنید تا پس از refresh باقی بماند.',
     'Open your profile': 'پروفایل خود را باز کنید',
     'Your photo and name appear in the navbar and sidebar.': 'عکس و نام شما در navbar و sidebar نمایش داده می‌شود.',

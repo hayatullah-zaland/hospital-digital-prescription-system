@@ -1,5 +1,5 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { BarChart3, Bell, Building2, CalendarDays, ClipboardList, FilePenLine, History, LayoutDashboard, MessageSquare, Pill, Send, Settings, ShieldAlert, ShieldCheck, Stethoscope, UserRound, UsersRound, Warehouse } from 'lucide-react';
 import { messageRoles } from '../messages.js';
@@ -13,6 +13,17 @@ export default function AppLayout() {
   const { pathname } = useLocation();
   const inventoryActive = pathname === '/inventory' || /^\/pharmacies\/[^/]+\/inventory$/.test(pathname);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    function updateConnection() { setIsOnline(navigator.onLine); }
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+    return () => {
+      window.removeEventListener('online', updateConnection);
+      window.removeEventListener('offline', updateConnection);
+    };
+  }, []);
 
   function closeMobileNavigation() {
     if (window.matchMedia('(max-width: 767px)').matches) {
@@ -28,8 +39,9 @@ export default function AppLayout() {
       {/* د ټولو ژبو لپاره د Sidebar او منځپانګې ترتیب ثابت دی. */}
       <div dir="ltr" className="flex flex-1 flex-col md:flex-row">
         <aside id="app-sidebar" data-minimized={!isSidebarOpen} className="app-sidebar shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-r md:border-b-0">
-          <Link to="/account" aria-label={t('Open your profile')} title={t('Open your profile')} onClick={closeMobileNavigation} className="sidebar-profile mb-5 flex justify-center rounded-2xl py-3 focus-visible:outline-2 focus-visible:outline-primary">
-            <UserAvatar user={user} round className="h-20 w-20 border-2 border-accent-line text-2xl shadow-sm" />
+          <Link to="/account" aria-label={t('Open your profile')} title={t('Open your profile')} onClick={closeMobileNavigation} className="sidebar-profile mb-5 flex min-w-0 items-center gap-3 rounded-xl py-3 focus-visible:outline-2 focus-visible:outline-primary">
+            <UserAvatar user={user} round className="h-12 w-12 border border-accent-line text-lg shadow-sm" />
+            <span className="sidebar-label min-w-0 flex-1"><bdi className="block truncate text-sm font-bold">{user.name} {user.lastName}</bdi><span role="status" title={t('Your browser connection')} className="mt-1.5 flex items-center gap-1.5 text-xs text-soft"><span aria-hidden="true" className={'h-2 w-2 rounded-full ' + (isOnline ? 'bg-secondary' : 'bg-danger')} />{t(isOnline ? 'Online' : 'Offline')}</span></span>
           </Link>
           <nav aria-label={t("Main navigation")} className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link" title={t('Dashboard')}><LayoutDashboard size={19} aria-hidden="true" /><span className="sidebar-label">{t('Dashboard')}</span></NavLink>

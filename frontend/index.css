@@ -207,6 +207,25 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 @media (min-width: 768px) {
+  /* په مانیټر کې لیکنې او rem واټنونه لږ کوچني ساتو. */
+  html {
+    font-size: 87.5%;
+  }
+
+  .app-main {
+    padding: 1.25rem;
+  }
+
+  .app-main > div {
+    max-width: 100rem;
+  }
+
+  .sidebar-link {
+    min-height: 2.5rem;
+    padding-block: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
   /* منځپانګه او اوږده مېنو جلا scroll لري؛ عکس او Navbar ثابت پاتې وي. */
   .app-shell {
     height: 100dvh;
@@ -289,6 +308,16 @@ html:not([lang="en"]) .tracking-wider {
   .app-sidebar[data-minimized="true"] .sidebar-footer {
     display: none;
   }
+}
+
+/* د چارت لوړوالی د پردې له اندازې سره برابرېږي؛ معلومات نه پټېږي. */
+.dashboard-activity-plot {
+  height: clamp(10rem, 25vh, 15rem);
+}
+
+.dashboard-distribution-plot {
+  width: clamp(9rem, 20vh, 12rem);
+  height: clamp(9rem, 20vh, 12rem);
 }
 
 /* په موبایل کې پخوانی پرانیستل او تړل ساتو. */

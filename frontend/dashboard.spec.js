@@ -7,6 +7,7 @@ async function signIn(page, role, fields) {
   const user = { id: 'fictional-id', name: 'Fictional Member', email: 'member@example.test', role };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-dashboard-token' } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...user, profileVersion: 0 } } }));
   // د backend د هماغه role بڼه په خیالي شمېرونو ازمویو.
   await page.route('**/api/dashboard/summary*', async route => {
     expect(route.request().headers().authorization).toBe('Bearer fictional-dashboard-token');
@@ -40,11 +41,11 @@ test('admin dashboard uses server counts, Kabul date filter and responsive navig
   await page.screenshot({ path: testInfo.outputPath('dashboard-desktop.png'), fullPage: true });
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-  await expect(page.locator('#app-sidebar')).toHaveCSS('width', '80px');
+  await expect(page.locator('#app-sidebar')).toHaveCSS('width', '70px');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await page.getByRole('link', { name: 'My account', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'User profile', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
@@ -76,7 +77,7 @@ for (const available of [false, true]) {
       await expect(card(page, 'My appointments').locator('dd').first()).toHaveText('4');
       await expect(card(page, 'Signed prescriptions').locator('dd').first()).toHaveText('3');
     } else {
-      await expect(page.getByRole('status')).toContainText('verify and link your patient record');
+      await expect(page.locator('main').getByRole('status')).toContainText('verify and link your patient record');
       await expect(page.getByText('My appointments', { exact: true })).toHaveCount(0);
       await expect(page.getByText('—', { exact: true })).toBeVisible();
     }
@@ -92,7 +93,7 @@ for (const role of ['hospital_pharmacist', 'external_pharmacist']) {
         await expect(card(page, 'Inventory batches').locator('dd').first()).toHaveText('8');
         await expect(page.getByText('Partially dispensed', { exact: true })).toBeVisible();
       } else {
-        await expect(page.getByRole('status')).toContainText('active membership');
+        await expect(page.locator('main').getByRole('status')).toContainText('active membership');
         await expect(page.getByText('Inventory batches', { exact: true })).toHaveCount(0);
       }
     });
@@ -120,6 +121,7 @@ function chartData(empty = false) {
 }
 
 for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows real series and a status donut in a fixed responsive layout', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
   await page.clock.install({ time: new Date('2026-12-07T08:00:00Z') });
   await signIn(page, 'hospital_admin', { users: { total: 42 }, patients: { total: 284 }, doctors: { total: 12, active: 10 }, appointments: { total: 42, scheduled: 18, checked_in: 6, in_progress: 4, completed: 10, cancelled: 3, no_show: 1 }, prescriptions: { total: 128, catalogDrafts: 7 }, trend: chartData() });
   const t = key => translations[language]?.[key] || key;
@@ -144,7 +146,7 @@ for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows rea
     await page.getByRole('button', { name: 'Switch to dark mode' }).click();
     await page.screenshot({ path: info.outputPath('dashboard-dark-desktop.png'), fullPage: true });
     await page.locator('button[aria-controls="app-sidebar"]').click();
-    await expect(page.locator('#app-sidebar')).toHaveCSS('width', '80px');
+    await expect(page.locator('#app-sidebar')).toHaveCSS('width', '70px');
   } else await page.getByRole('button', { name: t('Switch to dark mode') }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   if (await page.locator('#app-sidebar').isVisible()) await page.locator('button[aria-controls="app-sidebar"]').click();

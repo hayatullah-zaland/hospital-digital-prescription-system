@@ -312,12 +312,12 @@ html:not([lang="en"]) .tracking-wider {
 
 /* د چارت لوړوالی د پردې له اندازې سره برابرېږي؛ معلومات نه پټېږي. */
 .dashboard-activity-plot {
-  height: clamp(10rem, 25vh, 15rem);
+  height: clamp(12rem, 30vh, 18rem);
 }
 
 .dashboard-distribution-plot {
-  width: clamp(9rem, 20vh, 12rem);
-  height: clamp(9rem, 20vh, 12rem);
+  width: clamp(11rem, 25vh, 15rem);
+  height: clamp(11rem, 25vh, 15rem);
 }
 
 /* په موبایل کې پخوانی پرانیستل او تړل ساتو. */

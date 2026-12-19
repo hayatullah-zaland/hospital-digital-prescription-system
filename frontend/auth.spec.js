@@ -83,7 +83,7 @@ test('login sends credentials, prevents duplicate clicks and logout revokes the 
   finishSignin();
   await openAccount(page);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
-  await expect(page.locator('#app-sidebar .sidebar-caption')).toContainText('Doctor');
+  await expect(page.locator('header').getByText('Doctor', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
@@ -262,5 +262,5 @@ test('login role mismatch stays on the form and can be corrected', async ({ page
   await page.getByLabel('Account role').selectOption('doctor');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
-  await expect(page.locator('#app-sidebar .sidebar-caption')).toContainText('Doctor');
+  await expect(page.locator('header').getByText('Doctor', { exact: true })).toBeVisible();
 });

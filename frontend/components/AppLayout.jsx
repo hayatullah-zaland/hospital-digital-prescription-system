@@ -4,7 +4,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { BarChart3, Bell, Building2, CalendarDays, ClipboardList, FilePenLine, History, LayoutDashboard, MessageSquare, Pill, Send, Settings, ShieldAlert, ShieldCheck, Stethoscope, UserRound, UsersRound, Warehouse } from 'lucide-react';
 import { messageRoles } from '../messages.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { roleNames } from '../roles.js';
 import Header from './Header.jsx';
 import UserAvatar from './UserAvatar.jsx';
 
@@ -29,10 +28,8 @@ export default function AppLayout() {
       {/* د ټولو ژبو لپاره د Sidebar او منځپانګې ترتیب ثابت دی. */}
       <div dir="ltr" className="flex flex-1 flex-col md:flex-row">
         <aside id="app-sidebar" data-minimized={!isSidebarOpen} className="app-sidebar shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-r md:border-b-0">
-          <p className="sidebar-caption mb-5 h-10 text-xs font-semibold uppercase tracking-wider text-muted">{t('{role} workspace', { role: t(roleNames[user.role]) })}</p>
-          <Link to="/account" aria-label={t('Open your profile')} title={t('Open your profile')} onClick={closeMobileNavigation} className="sidebar-profile mb-5 flex min-w-0 items-center gap-3 rounded-2xl border border-accent-line bg-accent-soft/40 p-3 transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-primary">
-            <UserAvatar user={user} className="h-10 w-10" />
-            <span className="sidebar-label min-w-0 flex-1"><bdi className="block truncate text-sm font-bold">{user.name} {user.lastName}</bdi><bdi className="mt-1 block truncate text-xs text-muted">{user.email}</bdi></span>
+          <Link to="/account" aria-label={t('Open your profile')} title={t('Open your profile')} onClick={closeMobileNavigation} className="sidebar-profile mb-5 flex justify-center rounded-2xl py-3 focus-visible:outline-2 focus-visible:outline-primary">
+            <UserAvatar user={user} round className="h-20 w-20 border-2 border-accent-line text-2xl shadow-sm" />
           </Link>
           <nav aria-label={t("Main navigation")} className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link" title={t('Dashboard')}><LayoutDashboard size={19} aria-hidden="true" /><span className="sidebar-label">{t('Dashboard')}</span></NavLink>

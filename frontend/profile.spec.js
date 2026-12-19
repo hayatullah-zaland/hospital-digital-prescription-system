@@ -33,19 +33,24 @@ test('own profile saves photo and fields, refreshes header and keeps secrets out
   const image = await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 24; canvas.height = 24; const context = canvas.getContext('2d'); context.fillStyle = '#4f46e5'; context.fillRect(0, 0, 24, 24); return canvas.toDataURL('image/png').split(',')[1]; });
   await page.getByLabel('Profile image', { exact: true }).setInputFiles({ name: 'fictional.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') });
   await expect(page.getByRole('button', { name: 'Remove image', exact: true })).toBeVisible();
+  await expect(page.getByText('Image change is not saved. Enter your current password and click Save profile to keep it after refresh.', { exact: true })).toBeVisible();
   const form = page.getByRole('button', { name: 'Save profile' }).locator('..');
   await form.getByLabel('Your current password').fill(password);
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByText('Profile saved successfully.', { exact: true })).toBeVisible();
   await expect(page.locator('header')).toContainText('Ahmad Zaland');
   await expect(page.locator('header img')).toHaveAttribute('src', saved.avatar);
-  await expect(page.locator('.sidebar-profile')).toContainText('Ahmad Zaland');
+  await expect(page.locator('.sidebar-profile .sidebar-label')).toHaveCount(0);
+  await expect(page.locator('#app-sidebar .sidebar-caption')).toHaveCount(0);
+  expect(await page.locator('.sidebar-profile .user-avatar').evaluate(element => parseFloat(getComputedStyle(element).borderRadius) >= element.getBoundingClientRect().width / 2)).toBe(true);
   await expect(page.locator('.sidebar-profile img')).toHaveAttribute('src', saved.avatar);
+  await expect(page.getByText('Image change is not saved. Enter your current password and click Save profile to keep it after refresh.', { exact: true })).toHaveCount(0);
   expect(await page.locator('.sidebar-profile').evaluate(element => element.compareDocumentPosition(document.querySelector('nav a[href="/"]')) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   const storage = await page.evaluate(() => JSON.stringify(localStorage));
   expect(storage).not.toContain(password); expect(storage).not.toContain('data:image');
   await page.reload(); await expect(page.getByLabel('Last name', { exact: true })).toHaveValue('Zaland');
-  await expect(page.locator('.sidebar-profile')).toContainText('Ahmad Zaland');
+  await expect(page.locator('.sidebar-profile img')).toHaveAttribute('src', saved.avatar);
+  await expect(page.locator('header img')).toHaveAttribute('src', saved.avatar);
 });
 test('password mismatch prevents submit, valid change clears session and returns to login', async ({ page }) => {
   await setup(page); let sent;

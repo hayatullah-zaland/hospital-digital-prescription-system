@@ -80,11 +80,14 @@ test('all six roles update only their own profile and image without leaking secr
     assert.equal(result.user.password, undefined); assert.equal(result.user.history, undefined);
     assert.equal(result.user.profileVersion, 1); assert.equal(result.signinRequired, false);
     assert.equal((await request('GET', '/me', role)).user.avatar, avatar);
+    assert.equal((await request('GET', '/me/profile', role)).user.avatar, avatar);
   }
   const stored = await User.findById(users.patient._id).select('+history');
   assert.equal(stored.history[0].action, 'user_profile_updated');
   assert.ok(!JSON.stringify(stored.history).includes(avatar));
   assert.ok(!JSON.stringify(stored.history).includes(password));
+  const freshLogin = await request('POST', '/signin', null, { email: users.patient.email, password });
+  assert.equal(freshLogin.user.avatar, avatar);
 });
 test('ordinary users cannot read, edit, reset or delete other accounts', async () => {
   const target = '/users/' + users.doctor.id;

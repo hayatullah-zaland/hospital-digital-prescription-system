@@ -219,8 +219,10 @@ html:not([lang="en"]) .tracking-wider {
     @apply sr-only;
   }
 
-  .app-sidebar[data-minimized="true"] .sidebar-caption {
-    visibility: hidden;
+  .app-sidebar[data-minimized="true"] .sidebar-profile .user-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1rem;
   }
 
   .app-sidebar[data-minimized="true"] .sidebar-footer {

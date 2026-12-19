@@ -239,6 +239,11 @@ html:not([lang="en"]) .tracking-wider {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .sidebar-navigation::-webkit-scrollbar {
+    display: none;
   }
 
   .sidebar-footer {

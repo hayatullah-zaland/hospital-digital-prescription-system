@@ -39,10 +39,10 @@ export default function AppLayout() {
       {/* د ټولو ژبو لپاره د Sidebar او منځپانګې ترتیب ثابت دی. */}
       <div dir="ltr" className="flex flex-1 flex-col md:flex-row">
         <aside id="app-sidebar" data-minimized={!isSidebarOpen} className="app-sidebar shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-r md:border-b-0">
-          <Link to="/account" aria-label={t('Open your profile')} title={t('Open your profile')} onClick={closeMobileNavigation} className="sidebar-profile mb-5 flex min-w-0 items-center gap-3 rounded-xl py-3 focus-visible:outline-2 focus-visible:outline-primary">
+          <div className="sidebar-profile mb-5 flex min-w-0 items-center gap-3 rounded-xl py-3">
             <UserAvatar user={user} round className="h-12 w-12 border border-accent-line text-lg shadow-sm" />
             <span className="sidebar-label min-w-0 flex-1"><bdi className="block truncate text-sm font-bold">{user.name} {user.lastName}</bdi><span role="status" title={t('Your browser connection')} className="mt-1.5 flex items-center gap-1.5 text-xs text-soft"><span aria-hidden="true" className={'h-2 w-2 rounded-full ' + (isOnline ? 'bg-secondary' : 'bg-danger')} />{t(isOnline ? 'Online' : 'Offline')}</span></span>
-          </Link>
+          </div>
           <nav aria-label={t("Main navigation")} className="space-y-2">
             <NavLink to="/" end onClick={closeMobileNavigation} className="sidebar-link" title={t('Dashboard')}><LayoutDashboard size={19} aria-hidden="true" /><span className="sidebar-label">{t('Dashboard')}</span></NavLink>
             {user.role === 'patient' && <NavLink to="/portal" onClick={closeMobileNavigation} className="sidebar-link" title={t('Patient portal')}><ClipboardList size={19} aria-hidden="true" /><span className="sidebar-label">{t('Patient portal')}</span></NavLink>}

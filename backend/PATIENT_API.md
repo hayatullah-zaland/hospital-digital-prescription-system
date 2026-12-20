@@ -87,7 +87,8 @@ Content-Type: application/json
   "dateOfBirth": "1995-06-15",
   "gender": "male",
   "phone": "+93 700 000 000",
-  "address": "Kabul"
+  "address": "Kabul",
+  "relatives": "Fictional Brother, brother, +93 711 222 333"
 }
 ```
 
@@ -98,6 +99,10 @@ spaces, parentheses, or hyphens, with at most 25 characters in total.
 
 `gender` is optional and accepts `male`, `female`, `other`, or `unspecified`
 (the default). `address` is optional and can contain up to 300 characters.
+`relatives` is optional free text (up to 300 characters after trimming). Use it
+for a relative's name, relationship and contact number. It is stored on the
+Patient record and shown in the registration/edit form and staff patient details
+in English, Pashto and Dari. Existing records without this field remain valid.
 The server records the staff member in `createdBy` and adds timestamps.
 
 A successful request returns status **201** and `{ "message": "...", "patient": {...} }`.
@@ -143,9 +148,11 @@ Content-Type: application/json
 ```
 
 Only send the fields you want to change: `name`, `dateOfBirth`, `gender`, `phone`,
-or `address`. The registration validation rules also apply to edits. Other
+`address`, or `relatives`. The registration validation rules also apply to edits. Other
 patient details keep their existing values. Send `"address": ""` to clear an
 address. An empty body or any field outside this list returns **400**.
+Send `"relatives": ""` to clear relatives information. Omitting it on PATCH
+preserves the saved value. Non-string values and text over 300 characters return **400**.
 
 Expect **200 OK** with `message: "Patient updated successfully"` and the updated
 `patient`. Confirm the saved changes with `GET /api/patients/PATIENT_ID`.

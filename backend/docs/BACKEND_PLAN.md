@@ -12,6 +12,10 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۰ غوښتنه: د Patient اختیاري `relatives` متن (تر ۳۰۰ تورو)
+ثبت، کتنه او سمون لري؛ د ناروغ موجودې role/relationship اجازې پرې پلي کېږي.
+په frontend کې د ثبت/سمون فورم او تفصیلاتو ته هم اضافه شو.
+
 د ۲۰۲۶-۱۲-۱۹ غوښتنه: خپل profile/password، د اډمین profile edit/password reset
 او traceable soft deletion اضافه شول. موجود User ته lastName/phone/address،
 محدود پټ avatar، profileVersion او deletedAt fields ورزیات شول؛ پخوانی role

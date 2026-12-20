@@ -20,6 +20,7 @@ const patientSchema = z.object({
     'Enter 7 to 15 digits, with an optional country code.',
   ),
   address: z.string().trim().max(300, 'Use at most 300 characters.'),
+  relatives: z.string().trim().max(300, 'Use at most 300 characters.'),
 });
 
 export default function PatientForm({ patient, onSave, onCancel }) {
@@ -32,6 +33,7 @@ export default function PatientForm({ patient, onSave, onCancel }) {
       gender: patient?.gender || 'unspecified',
       phone: patient?.phone || '',
       address: patient?.address || '',
+      relatives: patient?.relatives || '',
     },
   });
 
@@ -72,6 +74,13 @@ export default function PatientForm({ patient, onSave, onCancel }) {
           <label htmlFor="patient-phone" className="form-label">{t("Phone number")}</label>
           <input id="patient-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} {...register('phone')} />
           {errors.phone && <p id="phone-error" role="alert" className="field-error">{t(errors.phone.message)}</p>}
+        </div>
+        {/* د خپلوانو نوم، اړیکه او شمېره په یوه اختیاري فیلډ کې ساتو. */}
+        <div className="sm:col-span-2">
+          <label htmlFor="patient-relatives" className="form-label">{t('Relatives (optional)')}</label>
+          <input id="patient-relatives" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relatives)} aria-describedby={errors.relatives ? 'relatives-help relatives-error' : 'relatives-help'} {...register('relatives')} />
+          <p id="relatives-help" className="mt-2 text-xs text-muted">{t('Relative name, relationship and phone number, if available.')}</p>
+          {errors.relatives && <p id="relatives-error" role="alert" className="field-error">{t(errors.relatives.message)}</p>}
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="address" className="form-label">{t("Address (optional)")}</label>

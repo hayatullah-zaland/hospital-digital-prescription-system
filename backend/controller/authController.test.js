@@ -11,6 +11,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import Patient from '../models/Patient.js';
 import AuthSession from '../models/AuthSession.js';
 import authRoutes from '../routes/authRoutes.js';
 import patientRoutes from '../routes/patientRoutes.js';
@@ -45,6 +46,31 @@ async function request(method, route, token, body, expectedStatus) {
 async function signin(role = 'patient') {
   return request('POST', '/api/auth/signin', null, { email: users[role].email, password }, 200);
 }
+
+test('patient relatives persist through registration and partial edits, allow clearing and validate input', async () => {
+  const admin = await signin('hospital_admin');
+  const details = { name: 'Fictional Patient', dateOfBirth: '1998-05-10', phone: '+93700111222' };
+  const created = await request('POST', '/api/patients', admin.token, { ...details, relatives: '  Fictional Brother, brother, +93700222333  ' }, 201);
+  const route = '/api/patients/' + created.patient._id;
+  assert.equal((await Patient.findById(created.patient._id)).relatives, 'Fictional Brother, brother, +93700222333');
+  await request('PATCH', route, admin.token, { address: 'Fictional address' }, 200);
+  const loaded = await request('GET', route, admin.token, undefined, 200);
+  assert.equal(loaded.patient.relatives, 'Fictional Brother, brother, +93700222333');
+  const updated = await request('PATCH', route, admin.token, { relatives: '  Fictional Sister  ' }, 200);
+  assert.equal(updated.patient.relatives, 'Fictional Sister');
+  for (const relatives of [null, 123, {}, [], 'x'.repeat(301)]) {
+    await request('POST', '/api/patients', admin.token, { ...details, relatives }, 400);
+    await request('PATCH', route, admin.token, { relatives }, 400);
+  }
+  assert.equal((await Patient.findById(created.patient._id)).relatives, 'Fictional Sister');
+  await request('PATCH', route, admin.token, { relatives: '   ' }, 200);
+  assert.equal((await Patient.findById(created.patient._id)).relatives, '');
+  const optional = await request('POST', '/api/patients', admin.token, details, 201);
+  assert.equal(optional.patient.relatives, '');
+  await request('PATCH', '/api/patients/' + optional.patient._id, admin.token, { phone: '+93700444555' }, 200);
+  const patientLogin = await signin('patient');
+  await request('PATCH', route, patientLogin.token, { relatives: 'Unauthorized edit' }, 403);
+});
 
 test('administrators deactivate users atomically and reactivation does not revive older sessions', async () => {
   const admin = await signin('hospital_admin');

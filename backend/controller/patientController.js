@@ -13,7 +13,7 @@ async function doctorPatientIds(user) {
 }
 
 // Registration and updates use the same validation rules.
-function validatePatientDetails({ name, dateOfBirth, phone, gender, address }) {
+function validatePatientDetails({ name, dateOfBirth, phone, gender, address, relatives }) {
   if (typeof name !== 'string' || !validator.isLength(name.trim(), { min: 2, max: 100 })) {
     return 'Name must have between 2 and 100 characters';
   }
@@ -32,13 +32,16 @@ function validatePatientDetails({ name, dateOfBirth, phone, gender, address }) {
   if (typeof address !== 'string' || !validator.isLength(address.trim(), { max: 300 })) {
     return 'Address must be text with at most 300 characters';
   }
+  if (typeof relatives !== 'string' || !validator.isLength(relatives.trim(), { max: 300 })) {
+    return 'Relatives must be text with at most 300 characters';
+  }
   return null;
 }
 
 export const createPatient = async (req, res) => {
   try {
-    const { name, dateOfBirth, phone, gender = 'unspecified', address = '' } = req.body || {};
-    const validationError = validatePatientDetails({ name, dateOfBirth, phone, gender, address });
+    const { name, dateOfBirth, phone, gender = 'unspecified', address = '', relatives = '' } = req.body || {};
+    const validationError = validatePatientDetails({ name, dateOfBirth, phone, gender, address, relatives });
     if (validationError) {
       return res.status(400).json({ message: validationError });
     }
@@ -50,6 +53,7 @@ export const createPatient = async (req, res) => {
       gender,
       phone: phone.trim(),
       address: address.trim(),
+      relatives: relatives.trim(),
       createdBy: req.user._id,
     });
 
@@ -134,13 +138,13 @@ export const updatePatient = async (req, res) => {
       return res.status(400).json({ message: 'Please send patient details as a JSON object' });
     }
 
-    const allowedFields = ['name', 'dateOfBirth', 'gender', 'phone', 'address'];
+    const allowedFields = ['name', 'dateOfBirth', 'gender', 'phone', 'address', 'relatives'];
     const fields = Object.keys(req.body);
     if (fields.length === 0) {
       return res.status(400).json({ message: 'Please send at least one field to update' });
     }
     if (fields.some(field => !allowedFields.includes(field))) {
-      return res.status(400).json({ message: 'Only name, dateOfBirth, gender, phone and address can be updated' });
+      return res.status(400).json({ message: 'Only name, dateOfBirth, gender, phone, address and relatives can be updated' });
     }
 
     const patient = await Patient.findById(req.params.id);
@@ -155,6 +159,7 @@ export const updatePatient = async (req, res) => {
       gender: patient.gender,
       phone: patient.phone,
       address: patient.address,
+      relatives: patient.relatives || '',
     };
     for (const field of fields) {
       details[field] = req.body[field];
@@ -170,6 +175,7 @@ export const updatePatient = async (req, res) => {
     patient.gender = details.gender;
     patient.phone = details.phone.trim();
     patient.address = details.address.trim();
+    patient.relatives = details.relatives.trim();
     await patient.save();
 
     res.json({ message: 'Patient updated successfully', patient });

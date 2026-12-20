@@ -1,6 +1,9 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Relatives': 'خپلوان',
+    'Relatives (optional)': 'خپلوان (اختیاري)',
+    'Relative name, relationship and phone number, if available.': 'که معلومات لرئ، د خپلوان نوم، د خپلولۍ ډول او د ټیلیفون شمېره ولیکئ.',
     'Search menu': 'مېنو ولټوئ',
     'Clear menu search': 'د مېنو لټون پاک کړئ',
     'Online': 'آنلاین',
@@ -1407,6 +1410,9 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Relatives': 'بستگان',
+    'Relatives (optional)': 'بستگان (اختیاری)',
+    'Relative name, relationship and phone number, if available.': 'در صورت موجود بودن، نام، نسبت و شماره تلفن خویشاوند را بنویسید.',
     'Search menu': 'جستجوی منو',
     'Clear menu search': 'پاک کردن جستجوی منو',
     'Online': 'آنلاین',

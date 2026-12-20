@@ -4,6 +4,7 @@ import { test, expect } from './browserTest.js';
 const patient = {
   _id: '507f1f77bcf86cd799439011', name: 'Fictional Patient', dateOfBirth: '1995-06-15T00:00:00.000Z',
   gender: 'male', phone: '+93 700 000 000', address: 'Fictional Kabul address',
+  relatives: 'Fictional Brother, brother, +93 711 222 333',
 };
 
 async function login(page, role = 'hospital_admin') {
@@ -32,6 +33,7 @@ async function fillPatient(page) {
   await page.getByLabel('Phone number').fill(patient.phone);
   await page.getByLabel('Gender (optional)').selectOption('male');
   await page.getByLabel('Address (optional)').fill(patient.address);
+  await page.getByLabel('Relatives (optional)').fill('  ' + patient.relatives + '  ');
 }
 
 function listResult(patients = [patient], page = 1, total = 1) {
@@ -77,7 +79,7 @@ test('receptionist validates registration and saves one patient without creating
   await page.route('**/api/patients', async route => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().headers().authorization).toBe('Bearer patient-test-token');
-    expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: patient.phone, address: patient.address });
+    expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: patient.phone, address: patient.address, relatives: patient.relatives });
     requests++;
     await new Promise(resolve => { finish = resolve; });
     await route.fulfill({ status: 201, json: { message: 'Patient registered successfully', patient } });
@@ -91,6 +93,11 @@ test('receptionist validates registration and saves one patient without creating
   await expect(page.getByText('Enter 7 to 15 digits, with an optional country code.')).toBeVisible();
   expect(requests).toBe(0);
   await fillPatient(page);
+  await page.getByLabel('Relatives (optional)').fill('x'.repeat(301));
+  await page.getByRole('button', { name: 'Save patient' }).click();
+  await expect(page.getByText('Use at most 300 characters.')).toBeVisible();
+  expect(requests).toBe(0);
+  await page.getByLabel('Relatives (optional)').fill(patient.relatives);
   await page.getByLabel('Date of birth').fill('2999-01-01');
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByText('Enter a real date of birth that is not in the future.')).toBeVisible();
@@ -106,6 +113,7 @@ test('receptionist validates registration and saves one patient without creating
   finish();
   await expect(page.getByText('Patient registered successfully.')).toBeVisible();
   await expect(page.getByRole('heading', { name: patient.name })).toBeVisible();
+  await expect(page.getByText(patient.relatives, { exact: true })).toBeVisible();
   expect(requests).toBe(1);
 });
 
@@ -116,7 +124,7 @@ test('admin edits loaded details, preserves input after failure and confirms the
   await page.route('**/api/patients/' + patient._id, async route => {
     if (route.request().method() === 'PATCH') {
       saves++;
-      expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: '+93 711 000 000', address: '' });
+      expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: '+93 711 000 000', address: '', relatives: patient.relatives });
       if (saves === 1) {
         await route.fulfill({ status: 503, json: {} });
         return;
@@ -131,6 +139,7 @@ test('admin edits loaded details, preserves input after failure and confirms the
   await page.getByRole('link', { name: 'View ' + patient.name }).click();
   await page.getByRole('link', { name: 'Edit patient' }).click();
   await expect(page.getByLabel('Date of birth')).toHaveValue('1995-06-15');
+  await expect(page.getByLabel('Relatives (optional)')).toHaveValue(patient.relatives);
   await page.getByLabel('Phone number').fill('+93 711 000 000');
   await page.getByLabel('Address (optional)').fill('');
   await page.getByRole('button', { name: 'Save patient' }).click();

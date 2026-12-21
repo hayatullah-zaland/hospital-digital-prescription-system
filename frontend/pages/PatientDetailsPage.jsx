@@ -51,8 +51,18 @@ export default function PatientDetailsPage() {
           <div><dt className="text-sm text-muted">{t("Phone number")}</dt><dd className="mt-2 font-medium"><bdi>{patient.phone}</bdi></dd></div>
           <div><dt className="text-sm text-muted">{t("Patient ID")}</dt><dd className="mt-2 break-all font-mono text-sm"><bdi>{patient._id}</bdi></dd></div>
           <div className="sm:col-span-2"><dt className="text-sm text-muted">{t("Address")}</dt><dd className="mt-2 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.address || t('Not provided')}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-sm text-muted">{t('Relatives')}</dt><dd className="mt-2 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.relatives || t('Not provided')}</dd></div>
         </dl>
+        <section className="mt-6 rounded-xl border border-line bg-canvas p-4" aria-labelledby="patient-relative-title">
+          <h3 id="patient-relative-title" className="font-bold text-accent">{t('Relatives')}</h3>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div><dt className="text-sm text-muted">{t('Relative full name')}</dt><dd className="mt-1 break-words font-medium"><bdi>{patient.relativeName || t('Not provided')}</bdi></dd></div>
+            <div><dt className="text-sm text-muted">{t('Relationship to patient')}</dt><dd className="mt-1 break-words font-medium"><bdi>{patient.relativeRelationship || t('Not provided')}</bdi></dd></div>
+            <div><dt className="text-sm text-muted">{t('Relative phone number')}</dt><dd className="mt-1 font-medium"><bdi>{patient.relativePhone || t('Not provided')}</bdi></dd></div>
+            <div><dt className="text-sm text-muted">{t('Relative address')}</dt><dd className="mt-1 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.relativeAddress || t('Not provided')}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-sm text-muted">{t('Additional relative information')}</dt><dd className="mt-1 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.relativeNotes || t('Not provided')}</dd></div>
+            {patient.relatives && <div className="sm:col-span-2"><dt className="text-sm text-muted">{t('Previous relatives information')}</dt><dd className="mt-1 whitespace-pre-wrap break-words font-medium" dir="auto">{patient.relatives}</dd></div>}
+          </dl>
+        </section>
         {user.role === 'doctor' && <Link to={'/medical-records?patientId=' + patient._id} className="button-secondary mt-6">{t('View your patient history')}</Link>}
         {['hospital_admin', 'doctor'].includes(user.role) && <div className="mt-4"><Link to={'/prescriptions?patientId=' + patient._id} className="button-secondary">{t('Patient prescriptions')}</Link></div>}
         {user.role === 'doctor' && <div className="mt-4"><Link to={'/patients/' + patient._id + '/allergies'} className="button-secondary">{t('Patient allergies')}</Link><p className="mt-2 text-xs leading-6 text-muted">{t('An in-progress visit is required to access allergy reports.')}</p></div>}

@@ -21,6 +21,14 @@ const patientSchema = z.object({
   ),
   address: z.string().trim().max(300, 'Use at most 300 characters.'),
   relatives: z.string().trim().max(300, 'Use at most 300 characters.'),
+  relativeName: z.string().trim().max(100, 'Use at most 100 characters.'),
+  relativeRelationship: z.string().trim().max(60, 'Use at most 60 characters.'),
+  relativePhone: z.string().trim().max(25, 'Use at most 25 characters.').refine(
+    value => !value || /^\+?\d{7,15}$/.test(value.replace(/[ ()-]/g, '')),
+    'Enter 7 to 15 digits, with an optional country code.',
+  ),
+  relativeAddress: z.string().trim().max(300, 'Use at most 300 characters.'),
+  relativeNotes: z.string().trim().max(500, 'Use at most 500 characters.'),
 });
 
 export default function PatientForm({ patient, onSave, onCancel }) {
@@ -34,6 +42,11 @@ export default function PatientForm({ patient, onSave, onCancel }) {
       phone: patient?.phone || '',
       address: patient?.address || '',
       relatives: patient?.relatives || '',
+      relativeName: patient?.relativeName || '',
+      relativeRelationship: patient?.relativeRelationship || '',
+      relativePhone: patient?.relativePhone || '',
+      relativeAddress: patient?.relativeAddress || '',
+      relativeNotes: patient?.relativeNotes || '',
     },
   });
 
@@ -75,18 +88,45 @@ export default function PatientForm({ patient, onSave, onCancel }) {
           <input id="patient-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} {...register('phone')} />
           {errors.phone && <p id="phone-error" role="alert" className="field-error">{t(errors.phone.message)}</p>}
         </div>
-        {/* د خپلوانو نوم، اړیکه او شمېره په یوه اختیاري فیلډ کې ساتو. */}
-        <div className="sm:col-span-2">
-          <label htmlFor="patient-relatives" className="form-label">{t('Relatives (optional)')}</label>
-          <input id="patient-relatives" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relatives)} aria-describedby={errors.relatives ? 'relatives-help relatives-error' : 'relatives-help'} {...register('relatives')} />
-          <p id="relatives-help" className="mt-2 text-xs text-muted">{t('Relative name, relationship and phone number, if available.')}</p>
-          {errors.relatives && <p id="relatives-error" role="alert" className="field-error">{t(errors.relatives.message)}</p>}
-        </div>
         <div className="sm:col-span-2">
           <label htmlFor="address" className="form-label">{t("Address (optional)")}</label>
           <textarea id="address" rows={3} className="form-input" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? 'address-error' : undefined} {...register('address')} />
           {errors.address && <p id="address-error" role="alert" className="field-error">{t(errors.address.message)}</p>}
         </div>
+        {/* د خپلوان د اړیکې معلومات جلا ساتو؛ پخوانی متن نه ضایع کوو. */}
+        <fieldset className="grid min-w-0 gap-4 rounded-xl border border-accent-line bg-accent-soft/30 p-4 sm:col-span-2 sm:grid-cols-2">
+          <legend className="px-2 text-sm font-bold text-accent">{t('Relatives (optional)')}</legend>
+          <div>
+            <label htmlFor="relative-name" className="form-label">{t('Relative full name')}</label>
+            <input id="relative-name" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relativeName)} aria-describedby={errors.relativeName ? 'relative-name-error' : undefined} {...register('relativeName')} />
+            {errors.relativeName && <p id="relative-name-error" role="alert" className="field-error">{t(errors.relativeName.message)}</p>}
+          </div>
+          <div>
+            <label htmlFor="relative-relationship" className="form-label">{t('Relationship to patient')}</label>
+            <input id="relative-relationship" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relativeRelationship)} aria-describedby={errors.relativeRelationship ? 'relationship-error' : undefined} {...register('relativeRelationship')} />
+            {errors.relativeRelationship && <p id="relationship-error" role="alert" className="field-error">{t(errors.relativeRelationship.message)}</p>}
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="relative-phone" className="form-label">{t('Relative phone number')}</label>
+            <input id="relative-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relativePhone)} aria-describedby={errors.relativePhone ? 'relative-phone-error' : undefined} {...register('relativePhone')} />
+            {errors.relativePhone && <p id="relative-phone-error" role="alert" className="field-error">{t(errors.relativePhone.message)}</p>}
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="relative-address" className="form-label">{t('Relative address')}</label>
+            <textarea id="relative-address" rows={2} className="form-input" aria-invalid={Boolean(errors.relativeAddress)} aria-describedby={errors.relativeAddress ? 'relative-address-error' : undefined} {...register('relativeAddress')} />
+            {errors.relativeAddress && <p id="relative-address-error" role="alert" className="field-error">{t(errors.relativeAddress.message)}</p>}
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="relative-notes" className="form-label">{t('Additional relative information')}</label>
+            <textarea id="relative-notes" rows={2} className="form-input" aria-invalid={Boolean(errors.relativeNotes)} aria-describedby={errors.relativeNotes ? 'relative-notes-error' : undefined} {...register('relativeNotes')} />
+            {errors.relativeNotes && <p id="relative-notes-error" role="alert" className="field-error">{t(errors.relativeNotes.message)}</p>}
+          </div>
+          {patient?.relatives && <div className="sm:col-span-2">
+            <label htmlFor="patient-relatives" className="form-label">{t('Previous relatives information')}</label>
+            <textarea id="patient-relatives" rows={2} className="form-input" aria-invalid={Boolean(errors.relatives)} aria-describedby={errors.relatives ? 'relatives-error' : undefined} {...register('relatives')} />
+            {errors.relatives && <p id="relatives-error" role="alert" className="field-error">{t(errors.relatives.message)}</p>}
+          </div>}
+        </fieldset>
       </fieldset>
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
       <div className="mt-6 flex flex-wrap gap-3">

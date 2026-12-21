@@ -72,6 +72,45 @@ test('patient relatives persist through registration and partial edits, allow cl
   await request('PATCH', route, patientLogin.token, { relatives: 'Unauthorized edit' }, 403);
 });
 
+test('structured relative contact fields persist, retain legacy text and reject invalid updates', async () => {
+  const admin = await signin('hospital_admin');
+  const details = {
+    name: 'Fictional Patient', dateOfBirth: '1998-05-10', phone: '+93700111222',
+    relatives: 'Previous fictional family contact',
+    relativeName: '  Fictional Brother  ', relativeRelationship: '  Brother  ',
+    relativePhone: '  +93 (711) 222-333  ', relativeAddress: '  Fictional Kabul address  ',
+    relativeNotes: '  Fictional emergency contact  ',
+  };
+  const created = await request('POST', '/api/patients', admin.token, details, 201);
+  const route = '/api/patients/' + created.patient._id;
+  let stored = await Patient.findById(created.patient._id);
+  for (const field of ['relativeName', 'relativeRelationship', 'relativePhone', 'relativeAddress', 'relativeNotes']) {
+    assert.equal(stored[field], details[field].trim());
+  }
+  await request('PATCH', route, admin.token, { relativeAddress: 'Fictional Herat address' }, 200);
+  const loaded = await request('GET', route, admin.token, undefined, 200);
+  assert.equal(loaded.patient.relativeAddress, 'Fictional Herat address');
+  assert.equal(loaded.patient.relativeName, 'Fictional Brother');
+  assert.equal(loaded.patient.relatives, details.relatives);
+  for (const [field, limit] of [['relativeName', 100], ['relativeRelationship', 60], ['relativePhone', 25], ['relativeAddress', 300], ['relativeNotes', 500]]) {
+    for (const value of [null, {}, [], 123, 'x'.repeat(limit + 1)]) {
+      await request('POST', '/api/patients', admin.token, { ...details, [field]: value }, 400);
+      await request('PATCH', route, admin.token, { [field]: value }, 400);
+    }
+  }
+  await request('PATCH', route, admin.token, { relativePhone: 'abc' }, 400);
+  stored = await Patient.findById(created.patient._id);
+  assert.equal(stored.relativePhone, details.relativePhone.trim());
+  await request('PATCH', route, admin.token, { relativeName: '', relativeRelationship: '', relativePhone: '', relativeAddress: '', relativeNotes: '' }, 200);
+  stored = await Patient.findById(created.patient._id);
+  assert.equal(stored.relativeName, '');
+  assert.equal(stored.relativePhone, '');
+  assert.equal(stored.relativeNotes, '');
+  assert.equal(stored.relatives, details.relatives);
+  const patient = await signin('patient');
+  await request('PATCH', route, patient.token, { relativeName: 'Unauthorized edit' }, 403);
+});
+
 test('administrators deactivate users atomically and reactivation does not revive older sessions', async () => {
   const admin = await signin('hospital_admin');
   const account = await User.create({ name: 'Fictional inactive account', email: 'status-test@example.test', password: passwordHash, role: 'patient' });

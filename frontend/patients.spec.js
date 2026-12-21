@@ -4,7 +4,10 @@ import { test, expect } from './browserTest.js';
 const patient = {
   _id: '507f1f77bcf86cd799439011', name: 'Fictional Patient', dateOfBirth: '1995-06-15T00:00:00.000Z',
   gender: 'male', phone: '+93 700 000 000', address: 'Fictional Kabul address',
-  relatives: 'Fictional Brother, brother, +93 711 222 333',
+  relatives: 'Previous fictional family contact',
+  relativeName: 'Fictional Brother', relativeRelationship: 'Brother',
+  relativePhone: '+93 711 222 333', relativeAddress: 'Fictional Kandahar address',
+  relativeNotes: 'Fictional emergency contact; available in the afternoon',
 };
 
 async function login(page, role = 'hospital_admin') {
@@ -28,12 +31,16 @@ async function openPatients(page) {
 }
 
 async function fillPatient(page) {
-  await page.getByLabel('Full name').fill('  Fictional Patient  ');
+  await page.getByLabel('Full name', { exact: true }).fill('  Fictional Patient  ');
   await page.getByLabel('Date of birth').fill('1995-06-15');
-  await page.getByLabel('Phone number').fill(patient.phone);
+  await page.getByLabel('Phone number', { exact: true }).fill(patient.phone);
   await page.getByLabel('Gender (optional)').selectOption('male');
   await page.getByLabel('Address (optional)').fill(patient.address);
-  await page.getByLabel('Relatives (optional)').fill('  ' + patient.relatives + '  ');
+  await page.getByLabel('Relative full name', { exact: true }).fill('  ' + patient.relativeName + '  ');
+  await page.getByLabel('Relationship to patient').fill(patient.relativeRelationship);
+  await page.getByLabel('Relative phone number', { exact: true }).fill(patient.relativePhone);
+  await page.getByLabel('Relative address', { exact: true }).fill(patient.relativeAddress);
+  await page.getByLabel('Additional relative information').fill(patient.relativeNotes);
 }
 
 function listResult(patients = [patient], page = 1, total = 1) {
@@ -73,18 +80,19 @@ test('admin searches, pages through server results and views a patient on mobile
 });
 
 test('receptionist validates registration and saves one patient without creating a login account', async ({ page }, testInfo) => {
+  const registeredPatient = { ...patient, relatives: '' };
   let requests = 0;
   let finish;
   await page.route('**/api/patients?*', route => route.fulfill({ json: listResult() }));
   await page.route('**/api/patients', async route => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().headers().authorization).toBe('Bearer patient-test-token');
-    expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: patient.phone, address: patient.address, relatives: patient.relatives });
+    expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: patient.phone, address: patient.address, relatives: '', relativeName: patient.relativeName, relativeRelationship: patient.relativeRelationship, relativePhone: patient.relativePhone, relativeAddress: patient.relativeAddress, relativeNotes: patient.relativeNotes });
     requests++;
     await new Promise(resolve => { finish = resolve; });
-    await route.fulfill({ status: 201, json: { message: 'Patient registered successfully', patient } });
+    await route.fulfill({ status: 201, json: { message: 'Patient registered successfully', patient: registeredPatient } });
   });
-  await page.route('**/api/patients/' + patient._id, route => route.fulfill({ json: { patient } }));
+  await page.route('**/api/patients/' + patient._id, route => route.fulfill({ json: { patient: registeredPatient } }));
   await login(page, 'receptionist');
   await openPatients(page);
   await page.getByRole('link', { name: 'Register patient', exact: true }).click();
@@ -93,11 +101,16 @@ test('receptionist validates registration and saves one patient without creating
   await expect(page.getByText('Enter 7 to 15 digits, with an optional country code.')).toBeVisible();
   expect(requests).toBe(0);
   await fillPatient(page);
-  await page.getByLabel('Relatives (optional)').fill('x'.repeat(301));
+  await page.getByLabel('Relative address', { exact: true }).fill('x'.repeat(301));
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByText('Use at most 300 characters.')).toBeVisible();
   expect(requests).toBe(0);
-  await page.getByLabel('Relatives (optional)').fill(patient.relatives);
+  await page.getByLabel('Relative address', { exact: true }).fill(patient.relativeAddress);
+  await page.getByLabel('Relative phone number', { exact: true }).fill('abc');
+  await page.getByRole('button', { name: 'Save patient' }).click();
+  await expect(page.getByText('Enter 7 to 15 digits, with an optional country code.')).toBeVisible();
+  expect(requests).toBe(0);
+  await page.getByLabel('Relative phone number', { exact: true }).fill(patient.relativePhone);
   await page.getByLabel('Date of birth').fill('2999-01-01');
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByText('Enter a real date of birth that is not in the future.')).toBeVisible();
@@ -108,12 +121,12 @@ test('receptionist validates registration and saves one patient without creating
   await page.screenshot({ path: testInfo.outputPath('patient-form-mobile.png'), fullPage: true });
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
-  await expect(page.getByLabel('Full name')).toBeDisabled();
+  await expect(page.getByLabel('Full name', { exact: true })).toBeDisabled();
   await expect.poll(() => Boolean(finish)).toBe(true);
   finish();
   await expect(page.getByText('Patient registered successfully.')).toBeVisible();
   await expect(page.getByRole('heading', { name: patient.name })).toBeVisible();
-  await expect(page.getByText(patient.relatives, { exact: true })).toBeVisible();
+  await expect(page.getByText(patient.relativeName, { exact: true })).toBeVisible();
   expect(requests).toBe(1);
 });
 
@@ -124,13 +137,14 @@ test('admin edits loaded details, preserves input after failure and confirms the
   await page.route('**/api/patients/' + patient._id, async route => {
     if (route.request().method() === 'PATCH') {
       saves++;
-      expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: '+93 711 000 000', address: '', relatives: patient.relatives });
+      expect(route.request().postDataJSON()).toEqual({ name: patient.name, dateOfBirth: '1995-06-15', gender: 'male', phone: '+93 711 000 000', address: '', relatives: patient.relatives, relativeName: patient.relativeName, relativeRelationship: patient.relativeRelationship, relativePhone: patient.relativePhone, relativeAddress: 'Fictional Herat address', relativeNotes: patient.relativeNotes });
       if (saves === 1) {
         await route.fulfill({ status: 503, json: {} });
         return;
       }
       stored.phone = '+93 711 000 000';
       stored.address = '';
+      stored.relativeAddress = 'Fictional Herat address';
     }
     await route.fulfill({ json: { patient: stored } });
   });
@@ -139,16 +153,20 @@ test('admin edits loaded details, preserves input after failure and confirms the
   await page.getByRole('link', { name: 'View ' + patient.name }).click();
   await page.getByRole('link', { name: 'Edit patient' }).click();
   await expect(page.getByLabel('Date of birth')).toHaveValue('1995-06-15');
-  await expect(page.getByLabel('Relatives (optional)')).toHaveValue(patient.relatives);
-  await page.getByLabel('Phone number').fill('+93 711 000 000');
+  await expect(page.getByLabel('Previous relatives information')).toHaveValue(patient.relatives);
+  await expect(page.getByLabel('Relative full name', { exact: true })).toHaveValue(patient.relativeName);
+  await page.getByLabel('Relative address', { exact: true }).fill('Fictional Herat address');
+  await page.getByLabel('Phone number', { exact: true }).fill('+93 711 000 000');
   await page.getByLabel('Address (optional)').fill('');
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByRole('alert')).toContainText('Unable to save');
-  await expect(page.getByLabel('Phone number')).toHaveValue('+93 711 000 000');
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue('+93 711 000 000');
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByText('Patient updated successfully.')).toBeVisible();
   await expect(page.getByText('+93 711 000 000', { exact: true })).toBeVisible();
   await expect(page.getByText('Not provided', { exact: true })).toBeVisible();
+  await expect(page.getByText('Fictional Herat address', { exact: true })).toBeVisible();
+  await expect(page.getByText(patient.relatives, { exact: true })).toBeVisible();
 });
 
 test('doctor reads server-scoped patients and cannot open registration or editing', async ({ page }) => {
@@ -222,7 +240,7 @@ test('unavailable patient details and edit forms can retry without showing a bla
   await expect(page.getByRole('button', { name: 'Save patient' })).toHaveCount(0);
   await page.route('**/api/patients/' + patient._id, route => route.fulfill({ json: { patient } }));
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByLabel('Full name')).toHaveValue(patient.name);
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue(patient.name);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Patient details' })).toBeVisible();
 });

@@ -189,11 +189,11 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
   expect((await page.getByRole('columnheader', { name: 'مریض', exact: true }).boundingBox()).x).toBe(firstColumn.x);
   await page.locator('#ui-language').selectOption('ps');
   await page.getByRole('link', { name: 'ناروغ ثبت کړئ', exact: true }).click();
-  await page.getByLabel('بشپړ نوم').fill('Fictional Patient');
+  await page.getByLabel('بشپړ نوم', { exact: true }).fill('Fictional Patient');
   await page.getByRole('button', { name: 'ناروغ خوندي کړه' }).click();
   await expect(page.getByText('د زېږېدو ریښتینې نېټه ولیکئ چې په راتلونکي کې نه وي.')).toBeVisible();
   await page.locator('#ui-language').selectOption('fa');
-  await expect(page.getByLabel('نام کامل')).toHaveValue('Fictional Patient');
+  await expect(page.getByLabel('نام کامل', { exact: true })).toHaveValue('Fictional Patient');
   await expect(page.getByText('تاریخ تولد واقعی وارد کنید که در آینده نباشد.')).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   await expectNoOverflow(page);

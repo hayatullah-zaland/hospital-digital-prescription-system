@@ -16,6 +16,11 @@ const patientSchema = new mongoose.Schema({
   address: { type: String, trim: true, maxlength: 300, default: '' },
   // د خپلوانو معلومات اختیاري دي؛ زاړه ریکارډونه هم کار کوي.
   relatives: { type: String, trim: true, maxlength: 300, default: '' },
+  relativeName: { type: String, trim: true, maxlength: 100, default: '' },
+  relativeRelationship: { type: String, trim: true, maxlength: 60, default: '' },
+  relativePhone: { type: String, trim: true, maxlength: 25, default: '' },
+  relativeAddress: { type: String, trim: true, maxlength: 300, default: '' },
+  relativeNotes: { type: String, trim: true, maxlength: 500, default: '' },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
 

@@ -1,6 +1,13 @@
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Relative full name': 'د خپلوان بشپړ نوم',
+    'Relationship to patient': 'له ناروغ سره د خپلولۍ ډول',
+    'Relative phone number': 'د خپلوان د ټیلیفون شمېره',
+    'Relative address': 'د خپلوان پته',
+    'Additional relative information': 'د خپلوان اضافي معلومات',
+    'Previous relatives information': 'د خپلوانو پخواني معلومات',
+    'Use at most 60 characters.': 'تر ۶۰ تورو زیات مه لیکئ.',
     'Relatives': 'خپلوان',
     'Relatives (optional)': 'خپلوان (اختیاري)',
     'Relative name, relationship and phone number, if available.': 'که معلومات لرئ، د خپلوان نوم، د خپلولۍ ډول او د ټیلیفون شمېره ولیکئ.',
@@ -1410,6 +1417,13 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Relative full name': 'نام کامل خویشاوند',
+    'Relationship to patient': 'نسبت با بیمار',
+    'Relative phone number': 'شماره تلفن خویشاوند',
+    'Relative address': 'آدرس خویشاوند',
+    'Additional relative information': 'معلومات اضافی خویشاوند',
+    'Previous relatives information': 'معلومات قبلی بستگان',
+    'Use at most 60 characters.': 'بیشتر از ۶۰ حرف ننویسید.',
     'Relatives': 'بستگان',
     'Relatives (optional)': 'بستگان (اختیاری)',
     'Relative name, relationship and phone number, if available.': 'در صورت موجود بودن، نام، نسبت و شماره تلفن خویشاوند را بنویسید.',

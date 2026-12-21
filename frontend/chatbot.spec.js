@@ -40,9 +40,10 @@ test('AI mode sends bounded chat to the backend, displays errors and clears pend
   await login(page, 'hospital_admin', true);
   await page.getByRole('button', { name: 'Open system chatbot' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('AI project assistant');
   await expect(dialog).toContainText('sent to OpenAI');
-  await expect(dialog.getByRole('heading', { name: 'How can I help you?' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Hi! How can I help you today?' })).toBeVisible();
+  await expect(dialog.locator('.chat-suggestion')).toHaveCount(3);
+  await expect(dialog.locator('.chat-mascot-hat')).toBeVisible();
   await page.screenshot({ path: info.outputPath('chatbot-welcome.png') });
   await dialog.getByRole('button', { name: 'Explain the patient journey', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('connects reception, doctors');
@@ -62,10 +63,11 @@ test('AI mode sends bounded chat to the backend, displays errors and clears pend
   await expect(dialog.getByRole('log')).not.toContainText('Late answer');
 });
 
-test('navbar opens a fixed right drawer with keyboard focus and guide navigation', async ({ page }, info) => {
+test('navbar opens a floating right card with keyboard focus and guide navigation', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   const trigger = page.getByRole('button', { name: 'Open system chatbot' });
+  await expect(trigger).toContainText('Ask AI');
   const profile = await page.locator('header a[href="/account"]').boundingBox();
   const icon = await trigger.boundingBox();
   expect(icon.x).toBeGreaterThanOrEqual(profile.x + profile.width);
@@ -74,8 +76,13 @@ test('navbar opens a fixed right drawer with keyboard focus and guide navigation
   await expect(dialog).toBeVisible();
   await expect(page.getByLabel('Your question')).toBeFocused();
   const bounds = await dialog.boundingBox();
-  expect(bounds.x + bounds.width).toBe(1366);
-  expect(bounds.height).toBe(768);
+  expect(bounds.x + bounds.width).toBe(1342);
+  expect(bounds.height).toBeLessThan(768);
+  expect(bounds.y).toBeGreaterThanOrEqual(80);
+  const suggestions = await dialog.locator('.chat-suggestions').boundingBox();
+  const composer = await dialog.locator('.chat-composer').boundingBox();
+  expect(suggestions.y + suggestions.height).toBeLessThanOrEqual(composer.y);
+  await page.screenshot({ path: info.outputPath('chatbot-reference-desktop.png') });
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => document.querySelector('#system-chatbot').contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
@@ -85,6 +92,7 @@ test('navbar opens a fixed right drawer with keyboard focus and guide navigation
   await page.mouse.click(100, 100);
   await expect(dialog).toBeHidden();
   await trigger.click();
+  await dialog.getByRole('button', { name: 'Explain the patient journey', exact: true }).click();
   await dialog.getByText('Browse help topics', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Patients', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('Reception can save immediately');
@@ -113,7 +121,7 @@ for (const [language, question, expected] of [
   await page.getByLabel(t('Your question')).press('Enter');
   await expect(dialog.getByRole('log')).toContainText(expected);
   const bounds = await dialog.boundingBox();
-  expect(bounds.x).toBe(0); expect(bounds.width).toBe(320);
+  expect(bounds.x).toBe(12); expect(bounds.width).toBe(296);
   expect(await page.locator('html').getAttribute('dir')).toBe('ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (language === 'ps') await expect(dialog).toHaveCSS('font-family', /Bahij Zar/);

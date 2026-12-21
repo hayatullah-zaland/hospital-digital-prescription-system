@@ -1,5 +1,10 @@
 export const chatbotTranslations = {
   ps: {
+    'Ask AI': 'AI وپوښتئ',
+    'Hi! How can I help you today?': 'سلام! نن څنګه مرسته درسره وکړم؟',
+    'Ask anything about Hospital Rx…': 'د روغتون د سیستم په اړه پوښتنه وکړئ…',
+    'AI can make mistakes. Double-check replies.': 'ځیرک مرستندوی تېروتنه کولای شي؛ ځوابونه بیا وګورئ.',
+    'Messages are sent to OpenAI. Avoid personal data.': 'پیغامونه OpenAI ته لېږل کېږي؛ شخصي معلومات مه لیکئ.',
     'How can I help you?': 'څنګه مرسته درسره وکړم؟',
     'Explain the patient journey': 'د ناروغ بشپړ جریان تشریح کړه',
     'Help me with my account': 'د خپل حساب په برخه کې مرسته غواړم',
@@ -20,6 +25,11 @@ export const chatbotTranslations = {
     'The AI service is unavailable. Try again, or use the help topics below.': 'ځیرک خدمت اوس ځواب نه ورکوي. بیا هڅه وکړئ یا لاندې چمتو لارښود وکاروئ.',
   },
   fa: {
+    'Ask AI': 'از AI بپرسید',
+    'Hi! How can I help you today?': 'سلام! امروز چگونه کمک تان کنم؟',
+    'Ask anything about Hospital Rx…': 'درباره سیستم شفاخانه بپرسید…',
+    'AI can make mistakes. Double-check replies.': 'دستیار هوشمند ممکن است اشتباه کند؛ پاسخ‌ها را دوباره بررسی کنید.',
+    'Messages are sent to OpenAI. Avoid personal data.': 'پیام‌ها به OpenAI فرستاده می‌شود؛ معلومات شخصی ننویسید.',
     'How can I help you?': 'چگونه کمک تان کنم؟',
     'Explain the patient journey': 'روند کامل مریض را توضیح بده',
     'Help me with my account': 'برای حساب خود کمک می‌خواهم',

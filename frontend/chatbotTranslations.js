@@ -1,5 +1,11 @@
 export const chatbotTranslations = {
   ps: {
+    'Messages are sent to Groq. Avoid personal data.': 'پیغامونه Groq ته لېږل کېږي؛ شخصي معلومات مه لیکئ.',
+    'AI service credits or request limits have been reached. Check your provider account limits.': 'د ځیرک خدمت کریډیټ یا د غوښتنو حد پوره شوی. د خپل خدمت د حساب حدونه وګورئ.',
+    'The selected service rejected its API key. Check the provider and replace its key privately on the server.': 'ټاکل شوي خدمت خپله کیلي ونه منله. د خدمت نوم وګورئ او کیلي په شخصي ډول په سرور کې بدله کړئ.',
+    'The selected service denied access. Check account permissions and service availability in your region.': 'ټاکل شوي خدمت لاسرسی رد کړ. د حساب اجازې او په خپله سیمه کې د خدمت موجودیت وګورئ.',
+    'The selected model is unavailable. Check the model name and account access.': 'ټاکل شوی ماډل نه موندل کېږي. د ماډل نوم او د حساب اجازه وګورئ.',
+    'The AI service rejected the request configuration. Ask your administrator to check the provider and model.': 'ځیرک خدمت د غوښتنې تنظیم ونه مانه. اډمین دې د خدمت نوم او ماډل وګوري.',
     'Hospital Rx Agent': 'د روغتون مرستندوی',
     'New conversation': 'نوې خبرې',
     'What would you like help with?': 'په کومه برخه کې مرسته غواړئ؟',
@@ -57,6 +63,12 @@ export const chatbotTranslations = {
     'The AI service is unavailable. Try again, or use the help topics below.': 'ځیرک خدمت اوس ځواب نه ورکوي. بیا هڅه وکړئ یا لاندې چمتو لارښود وکاروئ.',
   },
   fa: {
+    'Messages are sent to Groq. Avoid personal data.': 'پیام‌ها به Groq فرستاده می‌شود؛ معلومات شخصی ننویسید.',
+    'AI service credits or request limits have been reached. Check your provider account limits.': 'اعتبار خدمت هوشمند یا حد درخواست‌ها تمام شده است. محدودیت حساب خدمت خود را بررسی کنید.',
+    'The selected service rejected its API key. Check the provider and replace its key privately on the server.': 'خدمت انتخاب‌شده کلید خود را نپذیرفت. نام خدمت را بررسی و کلید را خصوصی در سرور عوض کنید.',
+    'The selected service denied access. Check account permissions and service availability in your region.': 'خدمت انتخاب‌شده دسترسی را رد کرد. اجازه حساب و موجودیت خدمت در منطقه خود را بررسی کنید.',
+    'The selected model is unavailable. Check the model name and account access.': 'مدل انتخاب‌شده در دسترس نیست. نام مدل و اجازه حساب را بررسی کنید.',
+    'The AI service rejected the request configuration. Ask your administrator to check the provider and model.': 'خدمت هوشمند تنظیم درخواست را نپذیرفت. مدیر باید نام خدمت و مدل را بررسی کند.',
     'Hospital Rx Agent': 'دستیار شفاخانه',
     'New conversation': 'گفتگوی جدید',
     'What would you like help with?': 'در کدام بخش کمک می‌خواهید؟',

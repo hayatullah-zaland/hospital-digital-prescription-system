@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test, afterEach, mock } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import express from 'express';
 import { once } from 'node:events';
 import { askChatbot, chatbotStatus } from './chatbotController.js';
@@ -7,10 +7,20 @@ import { validateChatbot, chatbotLimiter } from '../middleware/chatbotValidation
 import routes from '../routes/chatbotRoutes.js';
 
 const originalKey = process.env.OPENAI_API_KEY;
+const originalSettings = {};
+for (const key of ['CHATBOT_PROVIDER', 'GROQ_API_KEY', 'GROQ_MODEL', 'OPENAI_MODEL']) originalSettings[key] = process.env[key];
+beforeEach(() => {
+  process.env.CHATBOT_PROVIDER = 'openai';
+  delete process.env.GROQ_API_KEY; delete process.env.GROQ_MODEL; delete process.env.OPENAI_MODEL;
+});
 afterEach(() => {
   mock.restoreAll();
   if (originalKey === undefined) delete process.env.OPENAI_API_KEY;
   else process.env.OPENAI_API_KEY = originalKey;
+  for (const key of Object.keys(originalSettings)) {
+    if (originalSettings[key] === undefined) delete process.env[key];
+    else process.env[key] = originalSettings[key];
+  }
 });
 function response() {
   return { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
@@ -21,7 +31,7 @@ test('missing key reports local mode and never calls OpenAI', async () => {
   delete process.env.OPENAI_API_KEY;
   const fetchMock = mock.method(globalThis, 'fetch', () => { throw new Error('unexpected call'); });
   const status = response(); chatbotStatus({}, status);
-  assert.deepEqual(status.data, { enabled: false });
+  assert.deepEqual(status.data, { enabled: false, provider: 'openai' });
   const res = response(); await askChatbot(request(), res);
   assert.equal(res.statusCode, 503);
   assert.equal(fetchMock.mock.callCount(), 0);
@@ -46,7 +56,7 @@ test('server request uses private key, trusted role/context, bounded output and 
 
 test('provider and network failures expose only safe application codes', async () => {
   process.env.OPENAI_API_KEY = 'fictional-test-key';
-  for (const [status, code] of [[401, 'provider_config'], [429, 'provider_limit'], [500, 'unavailable']]) {
+  for (const [status, code] of [[400, 'provider_config'], [401, 'provider_auth'], [403, 'provider_access'], [404, 'provider_model'], [429, 'provider_limit'], [500, 'unavailable']]) {
     const stub = mock.method(globalThis, 'fetch', async () => ({ ok: false, status }));
     const res = response(); await askChatbot(request(), res);
     assert.equal(res.data.code, code); assert.ok(res.statusCode >= 400);
@@ -55,6 +65,37 @@ test('provider and network failures expose only safe application codes', async (
   mock.method(globalThis, 'fetch', async () => { throw new Error('secret provider detail'); });
   const res = response(); await askChatbot(request(), res);
   assert.deepEqual(res.data, { code: 'unavailable' });
+});
+
+test('Groq uses only its own key, endpoint and model and never returns reasoning traces', async () => {
+  process.env.CHATBOT_PROVIDER = 'groq';
+  process.env.OPENAI_API_KEY = 'must-not-be-sent-to-groq';
+  const status = response(); chatbotStatus({}, status);
+  assert.deepEqual(status.data, { enabled: false, provider: 'groq' });
+  const missing = response(); await askChatbot(request(), missing);
+  assert.deepEqual(missing.data, { code: 'not_configured' });
+  process.env.GROQ_API_KEY = 'fictional-groq-key';
+  const stub = mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.groq.com/openai/v1/responses');
+    assert.equal(options.headers.Authorization, 'Bearer fictional-groq-key');
+    assert.ok(!JSON.stringify(options).includes('must-not-be-sent-to-groq'));
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'openai/gpt-oss-20b');
+    assert.equal(body.store, false); assert.deepEqual(body.reasoning, { effort: 'low' });
+    assert.match(body.instructions, /Hospital Rx/);
+    return { ok: true, json: async () => ({ output: [{ type: 'reasoning', content: [{ type: 'reasoning_text', text: 'private reasoning' }] }, { type: 'message', content: [{ type: 'output_text', text: 'Project answer from Groq.' }] }] }) };
+  });
+  const res = response(); await askChatbot(request(), res);
+  assert.deepEqual(res.data, { reply: 'Project answer from Groq.' });
+  assert.equal(stub.mock.callCount(), 1);
+});
+
+test('invalid provider fails without sending a key or falling back to another service', async () => {
+  process.env.CHATBOT_PROVIDER = 'unknown';
+  const stub = mock.method(globalThis, 'fetch', () => assert.fail('unexpected service call'));
+  const res = response(); await askChatbot(request(), res);
+  assert.deepEqual(res.data, { code: 'provider_config' });
+  assert.equal(stub.mock.callCount(), 0);
 });
 
 test('validation blocks oversized inputs, invalid language and instruction-role injection', () => {

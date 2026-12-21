@@ -2,12 +2,12 @@ import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 import { projectHelpSteps } from './projectHelp.js';
 
-async function login(page, role = 'hospital_admin', aiEnabled = false) {
+async function login(page, role = 'hospital_admin', aiEnabled = false, provider = 'openai') {
   const user = { id: 'chatbot-test-user', name: 'Fictional Member', email: 'guide@example.test', role };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-chat-token' } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
   await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
-  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: aiEnabled } }));
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: aiEnabled, provider } }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: { notifications: { unread: 0 }, generatedAt: '2026-12-21T06:00:00Z' } } }));
   await page.route('**/api/patients?*', route => route.fulfill({ json: { patients: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } }));
   await page.goto('/login');
@@ -17,6 +17,22 @@ async function login(page, role = 'hospital_admin', aiEnabled = false) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 }
+
+test('Groq setup points to the correct key page and discloses the active service', async ({ page }) => {
+  await login(page, 'hospital_admin', false, 'groq');
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  await expect(page.getByRole('link', { name: 'Get an API key' })).toHaveAttribute('href', 'https://console.groq.com/keys');
+  await page.getByRole('button', { name: 'Close chatbot' }).click();
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: true, provider: 'groq' } }));
+  await page.route('**/api/chatbot', route => route.fulfill({ status: 503, json: { code: 'provider_auth' } }));
+  await page.reload();
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Messages are sent to Groq');
+  await page.getByLabel('Your question').fill('Explain this project');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('alert')).toContainText('rejected its API key');
+  await expect(page.getByRole('alert')).not.toContainText('OpenAI');
+});
 
 test('project agent offers role-specific choices after a greeting and follows sequential steps', async ({ page }, info) => {
   await login(page);

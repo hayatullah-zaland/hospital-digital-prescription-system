@@ -18,6 +18,7 @@ export default function SystemChatbot() {
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState('');
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [provider, setProvider] = useState('openai');
   const [busy, setBusy] = useState(false);
   const pending = useRef(null);
   const dialog = useRef(null);
@@ -33,7 +34,7 @@ export default function SystemChatbot() {
 
   useEffect(() => {
     const controller = new AbortController();
-    APP.get('/chatbot/status', { signal: controller.signal }).then(({ data }) => setAiEnabled(data.enabled === true)).catch(() => {});
+    APP.get('/chatbot/status', { signal: controller.signal }).then(({ data }) => { setAiEnabled(data.enabled === true); setProvider(data.provider === 'groq' ? 'groq' : 'openai'); }).catch(() => {});
     return () => { controller.abort(); pending.current?.abort(); pending.current = null; };
   }, []);
 
@@ -104,7 +105,7 @@ export default function SystemChatbot() {
         if (pending.current === controller) setMessages(previous => [...previous, { kind: 'ai', text: data.reply }]);
       } catch (failure) {
         if (pending.current !== controller) return;
-        const codes = { not_configured: 'AI is not configured. Ask your administrator to add the server API key.', provider_limit: 'OpenAI credits or request limits have been reached. Ask your administrator to check billing and limits.', provider_config: 'OpenAI could not accept the server configuration. Ask your administrator to check the key and model.', rate_limit: 'Too many questions. Try again in 15 minutes.' };
+        const codes = { not_configured: 'AI is not configured. Ask your administrator to add the server API key.', provider_limit: 'AI service credits or request limits have been reached. Check your provider account limits.', provider_auth: 'The selected service rejected its API key. Check the provider and replace its key privately on the server.', provider_access: 'The selected service denied access. Check account permissions and service availability in your region.', provider_model: 'The selected model is unavailable. Check the model name and account access.', provider_config: 'The AI service rejected the request configuration. Ask your administrator to check the provider and model.', rate_limit: 'Too many questions. Try again in 15 minutes.' };
         const message = codes[failure.response?.data?.code] || 'The AI service is unavailable. Try again, or use the help topics below.';
         setMessages(previous => [...previous, { kind: 'error', text: message }]);
         setQuestion(value);
@@ -180,8 +181,8 @@ export default function SystemChatbot() {
             <button type="submit" disabled={busy} className="chat-send" aria-label={t('Send question')} title={t('Send question')}>{busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowUp size={19} aria-hidden="true" />}</button></div>
           {error && <p id="system-chat-error" role="alert" className="field-error">{t(error)}</p>}
           <p className="mt-2 text-center text-[11px] text-muted">{t('AI can make mistakes. Double-check replies.')}</p>
-          <p id="system-chat-description" className="mt-1 text-center text-[10px] leading-4 text-muted">{t(aiEnabled ? 'Messages are sent to OpenAI. Avoid personal data.' : 'Built-in system guide')}</p>
-          {!aiEnabled && user.role === 'hospital_admin' && <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" className="mx-auto mt-1 flex w-fit items-center gap-1 text-[10px] font-semibold text-accent underline underline-offset-4">{t('Get an API key')}<ArrowUpRight size={12} aria-hidden="true" /></a>}
+          <p id="system-chat-description" className="mt-1 text-center text-[10px] leading-4 text-muted">{t(aiEnabled ? provider === 'groq' ? 'Messages are sent to Groq. Avoid personal data.' : 'Messages are sent to OpenAI. Avoid personal data.' : 'Built-in system guide')}</p>
+          {!aiEnabled && user.role === 'hospital_admin' && <a href={provider === 'groq' ? 'https://console.groq.com/keys' : 'https://platform.openai.com/api-keys'} target="_blank" rel="noopener noreferrer" className="mx-auto mt-1 flex w-fit items-center gap-1 text-[10px] font-semibold text-accent underline underline-offset-4">{t('Get an API key')}<ArrowUpRight size={12} aria-hidden="true" /></a>}
         </form>
       </div>
     </dialog>, document.body)}

@@ -3,13 +3,22 @@ import { readFileSync } from 'node:fs';
 // یوازې د پروژې عام لارښود لولو؛ د ناروغانو ریکارډونه نه لېږو.
 const knowledge = readFileSync(new URL('../docs/CHATBOT_KNOWLEDGE.md', import.meta.url), 'utf8');
 
+function chatbotConfiguration() {
+  const provider = (process.env.CHATBOT_PROVIDER || 'openai').trim().toLowerCase();
+  if (provider === 'groq') return { provider, key: process.env.GROQ_API_KEY?.trim(), model: process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b', url: 'https://api.groq.com/openai/v1/responses' };
+  if (provider === 'openai') return { provider, key: process.env.OPENAI_API_KEY?.trim(), model: process.env.OPENAI_MODEL?.trim() || 'gpt-5.4-mini', url: 'https://api.openai.com/v1/responses' };
+  return { provider: 'invalid' };
+}
+
 export function chatbotStatus(req, res) {
-  res.json({ enabled: Boolean(process.env.OPENAI_API_KEY?.trim()) });
+  const config = chatbotConfiguration();
+  res.json({ enabled: Boolean(config.key), provider: config.provider });
 }
 
 export async function askChatbot(req, res) {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) return res.status(503).json({ code: 'not_configured' });
+  const config = chatbotConfiguration();
+  if (config.provider === 'invalid') return res.status(503).json({ code: 'provider_config' });
+  if (!config.key) return res.status(503).json({ code: 'not_configured' });
   const languages = { en: 'English', ps: 'Pashto', fa: 'Dari' };
   const instructions = `You are Hospital Rx's friendly project assistant. Explain clearly for an intermediate university student.
 Respond in ${languages[req.body.language]}, unless the user explicitly requests another language. Keep exact UI labels and API field names unchanged. Use short paragraphs or numbered steps, normally under 350 words. Plain text only.
@@ -20,17 +29,22 @@ PROJECT REFERENCE:\n${knowledge}`;
   const input = [];
   for (const message of req.body.history || []) input.push({ role: message.role, content: message.text });
   input.push({ role: 'user', content: req.body.question.trim() });
+  const body = { model: config.model, instructions, input, max_output_tokens: 1200, store: false };
+  if (config.provider === 'groq' && config.model.startsWith('openai/gpt-oss')) body.reasoning = { effort: 'low' };
   try {
     // کیلي یوازې د سرور له لارې کارېږي؛ ځوابونه په ډیټابیس کې نه ساتو.
-    const response = await fetch('https://api.openai.com/v1/responses', {
+    const response = await fetch(config.url, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-5.4-mini', instructions, input, max_output_tokens: 1200, store: false }),
+      headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) {
       if (response.status === 429) return res.status(429).json({ code: 'provider_limit' });
-      if ([400, 401, 403, 404].includes(response.status)) return res.status(503).json({ code: 'provider_config' });
+      if (response.status === 401) return res.status(503).json({ code: 'provider_auth' });
+      if (response.status === 403) return res.status(503).json({ code: 'provider_access' });
+      if (response.status === 404) return res.status(503).json({ code: 'provider_model' });
+      if (response.status === 400) return res.status(503).json({ code: 'provider_config' });
       return res.status(502).json({ code: 'unavailable' });
     }
     const data = await response.json();

@@ -1,11 +1,12 @@
 import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 
-async function login(page, role = 'hospital_admin') {
+async function login(page, role = 'hospital_admin', aiEnabled = false) {
   const user = { id: 'chatbot-test-user', name: 'Fictional Member', email: 'guide@example.test', role };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-chat-token' } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
   await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: aiEnabled } }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: { notifications: { unread: 0 }, generatedAt: '2026-12-21T06:00:00Z' } } }));
   await page.route('**/api/patients?*', route => route.fulfill({ json: { patients: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } }));
   await page.goto('/login');
@@ -16,10 +17,56 @@ async function login(page, role = 'hospital_admin') {
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 }
 
+test('AI mode sends bounded chat to the backend, displays errors and clears pending answers', async ({ page }, info) => {
+  let calls = 0;
+  await page.route('**/api/chatbot', async route => {
+    calls++;
+    const body = route.request().postDataJSON();
+    expect(body.language).toBe('en');
+    expect(body).not.toHaveProperty('apiKey');
+    expect(Object.keys(body).sort()).toEqual(['history', 'language', 'question']);
+    if (calls === 1) {
+      expect(body.history).toEqual([]);
+      await route.fulfill({ json: { reply: 'Hospital Rx connects reception, doctors and pharmacies. <b>Plain text</b>' } });
+    } else if (calls === 2) {
+      expect(body.history).toHaveLength(2);
+      await route.fulfill({ status: 429, json: { code: 'provider_limit' } });
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 700));
+      await route.fulfill({ json: { reply: 'Late answer must not reappear.' } }).catch(() => {});
+    }
+  });
+  await login(page, 'hospital_admin', true);
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('AI project assistant');
+  await expect(dialog).toContainText('sent to OpenAI');
+  await page.getByLabel('Your question').fill('Explain our project');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(dialog.getByRole('log')).toContainText('connects reception, doctors');
+  await expect(dialog.getByRole('log')).toContainText('<b>Plain text</b>');
+  await expect(dialog.getByRole('log').locator('b')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('chatbot-ai.png') });
+  await page.getByLabel('Your question').fill('What happens next?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('credits or request limits');
+  await expect(page.getByLabel('Your question')).toHaveValue('What happens next?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('button', { name: 'Send question' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await expect(page.getByRole('button', { name: 'Send question' })).toBeEnabled();
+  await expect(dialog.getByRole('log')).not.toContainText('Explain our project');
+  await page.waitForTimeout(900);
+  await expect(dialog.getByRole('log')).not.toContainText('Late answer');
+});
+
 test('navbar opens a fixed right drawer with keyboard focus and guide navigation', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   const trigger = page.getByRole('button', { name: 'Open system chatbot' });
+  const profile = await page.locator('header a[href="/account"]').boundingBox();
+  const icon = await trigger.boundingBox();
+  expect(icon.x).toBeGreaterThanOrEqual(profile.x + profile.width);
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'System chatbot' });
   await expect(dialog).toBeVisible();

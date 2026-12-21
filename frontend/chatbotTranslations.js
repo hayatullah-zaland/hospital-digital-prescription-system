@@ -1,0 +1,26 @@
+export const chatbotTranslations = {
+  ps: {
+    'AI project assistant': 'د پروژې ځیرک مرستندوی',
+    'AI is not configured. Free built-in help topics remain available; ask your administrator to enable AI.': 'ځیرک مرستندوی لا نه دی تنظیم شوی. وړیا چمتو لارښود کار کوي؛ د فعالولو لپاره له اډمین سره اړیکه ونیسئ.',
+    'Ask general questions or explore this project. Questions and recent chat are sent to OpenAI. Do not enter patient details, passwords or secrets. Chat clears on sign out or refresh.': 'عمومي یا د پروژې پوښتنې وکړئ. پوښتنه او وروستۍ خبرې OpenAI ته لېږل کېږي. د ناروغ شخصي معلومات، پاسورډ او رازونه مه لیکئ. په وتلو یا تازه کولو خبرې پاکېږي.',
+    'Hello! I can explain our project, its features and data entry steps, or help with general questions. What would you like to know?': 'سلام! د پروژې موخه، برخې او د معلوماتو د ثبت ګامونه تشریح کولای شم او عمومي پوښتنو کې مرسته کوم. څه غواړئ وپوښتئ؟',
+    'Preparing an answer…': 'ځواب چمتو کېږي…',
+    'AI is not configured. Ask your administrator to add the server API key.': 'ځیرک مرستندوی نه دی تنظیم شوی. له اډمین څخه وغواړئ چې د سرور کیلي ورزیاته کړي.',
+    'OpenAI credits or request limits have been reached. Ask your administrator to check billing and limits.': 'د OpenAI کریډیټ یا د غوښتنو حد پوره شوی. اډمین دې کریډیټ او حدونه وګوري.',
+    'OpenAI could not accept the server configuration. Ask your administrator to check the key and model.': 'OpenAI د سرور تنظیم ونه مانه. اډمین دې کیلي او ماډل وګوري.',
+    'Too many questions. Try again in 15 minutes.': 'پوښتنې ډېرې شوې. پنځلس دقیقې وروسته بیا هڅه وکړئ.',
+    'The AI service is unavailable. Try again, or use the help topics below.': 'ځیرک خدمت اوس ځواب نه ورکوي. بیا هڅه وکړئ یا لاندې چمتو لارښود وکاروئ.',
+  },
+  fa: {
+    'AI project assistant': 'دستیار هوشمند پروژه',
+    'AI is not configured. Free built-in help topics remain available; ask your administrator to enable AI.': 'دستیار هوشمند هنوز تنظیم نشده است. راهنمای آماده رایگان فعال است؛ برای فعال‌سازی با مدیر تماس بگیرید.',
+    'Ask general questions or explore this project. Questions and recent chat are sent to OpenAI. Do not enter patient details, passwords or secrets. Chat clears on sign out or refresh.': 'پرسش عمومی یا درباره پروژه بپرسید. پرسش و گفتگوی اخیر به OpenAI فرستاده می‌شود. معلومات شخصی مریض، رمز و اسرار را وارد نکنید. گفتگو با خروج یا تازه‌سازی پاک می‌شود.',
+    'Hello! I can explain our project, its features and data entry steps, or help with general questions. What would you like to know?': 'سلام! می‌توانم هدف پروژه، بخش‌ها و مراحل ثبت معلومات را توضیح دهم و به پرسش‌های عمومی کمک کنم. چه می‌خواهید بدانید؟',
+    'Preparing an answer…': 'در حال آماده‌سازی پاسخ…',
+    'AI is not configured. Ask your administrator to add the server API key.': 'دستیار هوشمند تنظیم نشده است. از مدیر بخواهید کلید سرور را اضافه کند.',
+    'OpenAI credits or request limits have been reached. Ask your administrator to check billing and limits.': 'اعتبار OpenAI یا حد درخواست‌ها تمام شده است. مدیر باید اعتبار و محدودیت‌ها را بررسی کند.',
+    'OpenAI could not accept the server configuration. Ask your administrator to check the key and model.': 'OpenAI تنظیم سرور را نپذیرفت. مدیر باید کلید و مدل را بررسی کند.',
+    'Too many questions. Try again in 15 minutes.': 'تعداد پرسش‌ها زیاد است. پانزده دقیقه بعد دوباره کوشش کنید.',
+    'The AI service is unavailable. Try again, or use the help topics below.': 'خدمت هوشمند اکنون در دسترس نیست. دوباره کوشش کنید یا راهنمای آماده پایین را استفاده کنید.',
+  },
+};

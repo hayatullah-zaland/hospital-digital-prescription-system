@@ -1,9 +1,11 @@
 import { guideTranslations } from './systemGuide.js';
+import { chatbotTranslations } from './chatbotTranslations.js';
 
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
     ...guideTranslations.ps,
+    ...chatbotTranslations.ps,
     'Open system chatbot': 'د سیستم مرستندوی چټ پرانیزئ',
     'System chatbot': 'د سیستم مرستندوی چټ',
     'Built-in system guide': 'د سیستم چمتو لارښود',
@@ -1443,6 +1445,7 @@ export const translations = {
   },
   fa: {
     ...guideTranslations.fa,
+    ...chatbotTranslations.fa,
     'Open system chatbot': 'گفتگوی راهنمای سیستم را باز کنید',
     'System chatbot': 'گفتگوی راهنمای سیستم',
     'Built-in system guide': 'راهنمای آماده سیستم',

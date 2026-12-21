@@ -18,6 +18,7 @@ import pharmacyRoutes from './routes/pharmacyRoutes.js';
 import transmissionRoutes from './routes/transmissionRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
 import patientPortalRoutes from './routes/patientPortalRoutes.js';
+import chatbotRoutes from './routes/chatbotRoutes.js';
 import { handleJsonErrors } from './middleware/jsonErrorHandler.js';
 
 
@@ -46,6 +47,7 @@ app.use('/api/pharmacies', pharmacyRoutes);
 app.use('/api/prescription-transmissions', transmissionRoutes);
 app.use('/api/inventory-batches', inventoryRoutes);
 app.use('/api/me', patientPortalRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 app.get('/', (req, res) => res.send('Server is running'));
 

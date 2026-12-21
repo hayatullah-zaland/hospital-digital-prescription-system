@@ -1,5 +1,6 @@
 export const chatbotTranslations = {
   ps: {
+    'Chat options': 'د خبرو انتخابونه',
     'Messages are sent to Groq. Avoid personal data.': 'پیغامونه Groq ته لېږل کېږي؛ شخصي معلومات مه لیکئ.',
     'AI service credits or request limits have been reached. Check your provider account limits.': 'د ځیرک خدمت کریډیټ یا د غوښتنو حد پوره شوی. د خپل خدمت د حساب حدونه وګورئ.',
     'The selected service rejected its API key. Check the provider and replace its key privately on the server.': 'ټاکل شوي خدمت خپله کیلي ونه منله. د خدمت نوم وګورئ او کیلي په شخصي ډول په سرور کې بدله کړئ.',
@@ -63,6 +64,7 @@ export const chatbotTranslations = {
     'The AI service is unavailable. Try again, or use the help topics below.': 'ځیرک خدمت اوس ځواب نه ورکوي. بیا هڅه وکړئ یا لاندې چمتو لارښود وکاروئ.',
   },
   fa: {
+    'Chat options': 'گزینه‌های گفتگو',
     'Messages are sent to Groq. Avoid personal data.': 'پیام‌ها به Groq فرستاده می‌شود؛ معلومات شخصی ننویسید.',
     'AI service credits or request limits have been reached. Check your provider account limits.': 'اعتبار خدمت هوشمند یا حد درخواست‌ها تمام شده است. محدودیت حساب خدمت خود را بررسی کنید.',
     'The selected service rejected its API key. Check the provider and replace its key privately on the server.': 'خدمت انتخاب‌شده کلید خود را نپذیرفت. نام خدمت را بررسی و کلید را خصوصی در سرور عوض کنید.',

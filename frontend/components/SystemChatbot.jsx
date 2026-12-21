@@ -20,11 +20,14 @@ export default function SystemChatbot() {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [provider, setProvider] = useState('openai');
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const pending = useRef(null);
   const dialog = useRef(null);
   const trigger = useRef(null);
   const input = useRef(null);
   const log = useRef(null);
+  const options = useRef(null);
+  const optionsButton = useRef(null);
   const topics = guideTopics.filter(topic => canOpenGuideTopic(topic, user.role));
   const suggestions = [
     { id: 'workflow', question: 'Explain the patient journey' },
@@ -57,7 +60,18 @@ export default function SystemChatbot() {
     log.current.scrollTo({ top });
   }, [messages, open]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    options.current?.querySelector('[role="menuitem"]')?.focus();
+    function dismiss(event) {
+      if (!options.current?.contains(event.target)) setMenuOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [menuOpen]);
+
   function close() {
+    setMenuOpen(false);
     setOpen(false);
     trigger.current?.focus();
   }
@@ -120,6 +134,7 @@ export default function SystemChatbot() {
   }
 
   function clear() {
+    setMenuOpen(false);
     pending.current?.abort(); pending.current = null; setBusy(false);
     setMessages([]); setQuestion(''); setError(''); input.current?.focus();
   }
@@ -143,11 +158,16 @@ export default function SystemChatbot() {
 
   return <>
     <button ref={trigger} type="button" className="chat-launcher" aria-label={t('Open system chatbot')} title={t('Open system chatbot')} aria-haspopup="dialog" aria-controls="system-chatbot" aria-expanded={open} onClick={() => setOpen(true)}><ChatbotMascot small /><span>{t('Ask AI')}</span></button>
-    {createPortal(<dialog ref={dialog} id="system-chatbot" className="system-chat-dialog" aria-labelledby="system-chat-title" aria-describedby="system-chat-description" onCancel={event => { event.preventDefault(); close(); }} onClose={() => { setOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    {createPortal(<dialog ref={dialog} id="system-chatbot" className="system-chat-dialog" aria-labelledby="system-chat-title" aria-describedby="system-chat-description" onCancel={event => { event.preventDefault(); if (menuOpen) { setMenuOpen(false); optionsButton.current?.focus(); } else close(); }} onClose={() => { setOpen(false); setMenuOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="flex h-full min-h-0 flex-col text-ink" dir="ltr">
         <div className="relative flex shrink-0 items-start justify-between px-3 pb-3 pt-4">
           <h2 id="system-chat-title" className="sr-only">{t('System chatbot')}</h2>
-          <button type="button" className="chat-round-button" aria-label={t('Clear chat')} title={t('New conversation')} onClick={clear}><Plus size={21} aria-hidden="true" /></button>
+          <div ref={options} className="relative z-10">
+            <button ref={optionsButton} type="button" className="chat-round-button" aria-label={t('Chat options')} title={t('Chat options')} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls="chat-options-panel" onClick={() => setMenuOpen(!menuOpen)}><Plus size={21} aria-hidden="true" /></button>
+            {menuOpen && <div id="chat-options-panel" role="menu" aria-label={t('Chat options')} className="absolute start-0 top-12 w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-xl" onKeyDown={event => { if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) { event.preventDefault(); event.currentTarget.querySelector('[role="menuitem"]')?.focus(); } }}>
+              <button type="button" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-start text-sm font-semibold text-ink hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-2 focus-visible:outline-primary" onClick={clear}><MessageSquarePlus size={18} className="text-accent" aria-hidden="true" />{t('New conversation')}</button>
+            </div>}
+          </div>
           <div className="flex flex-col items-center gap-1"><ChatbotMascot small /><span className="rounded-full border border-line bg-surface px-3 py-0.5 text-[10px] shadow-sm">{t('Hospital Rx Agent')}</span></div>
           <div className="flex gap-2">
             <button type="button" className="chat-round-button" aria-label={t('Close chatbot')} onClick={close}><X size={20} aria-hidden="true" /></button>

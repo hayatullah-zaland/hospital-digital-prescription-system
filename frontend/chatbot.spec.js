@@ -2,6 +2,11 @@ import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
 import { projectHelpSteps } from './projectHelp.js';
 
+async function newConversation(page) {
+  await page.getByRole('button', { name: 'Chat options', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'New conversation', exact: true }).click();
+}
+
 async function login(page, role = 'hospital_admin', aiEnabled = false, provider = 'openai') {
   const user = { id: 'chatbot-test-user', name: 'Fictional Member', email: 'guide@example.test', role };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-chat-token' } }));
@@ -56,7 +61,13 @@ test('project agent offers role-specific choices after a greeting and follows se
   await dialog.getByRole('button', { name: 'Next step', exact: true }).last().click();
   await expect(dialog.getByRole('log')).toContainText('Step 3 of 3');
   await expect(dialog.getByRole('log')).toContainText('Reception does not need administrator approval');
-  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await page.getByRole('button', { name: 'Chat options', exact: true }).click();
+  await expect(dialog.getByRole('menuitem', { name: 'New conversation' })).toBeVisible();
+  await expect(dialog.getByRole('log')).toContainText('Step 3 of 3');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('menu')).toHaveCount(0);
+  await newConversation(page);
   await expect(choice).toHaveCount(0);
 });
 
@@ -99,7 +110,7 @@ test('AI mode sends bounded chat to the backend, displays errors and clears pend
   await expect(page.getByLabel('Your question')).toHaveValue('What happens next?');
   await page.getByRole('button', { name: 'Send question' }).click();
   await expect(page.getByRole('button', { name: 'Send question' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await newConversation(page);
   await expect(page.getByRole('button', { name: 'Send question' })).toBeEnabled();
   await expect(dialog.getByRole('log')).not.toContainText('Hospital Rx connects reception');
   await page.waitForTimeout(900);
@@ -120,8 +131,9 @@ test('navbar opens a floating right card with keyboard focus and guide navigatio
   await expect(page.getByLabel('Your question')).toBeFocused();
   const bounds = await dialog.boundingBox();
   expect(bounds.x + bounds.width).toBe(1342);
-  expect(bounds.height).toBeLessThan(768);
-  expect(bounds.y).toBeGreaterThanOrEqual(80);
+  expect(bounds.width).toBe(410);
+  expect(bounds.height).toBe(664);
+  expect(bounds.y).toBe(88);
   const suggestions = await dialog.locator('.chat-suggestions').boundingBox();
   const composer = await dialog.locator('.chat-composer').boundingBox();
   expect(suggestions.y + suggestions.height).toBeLessThanOrEqual(composer.y);
@@ -139,6 +151,8 @@ test('navbar opens a floating right card with keyboard focus and guide navigatio
   await dialog.getByText('Browse help topics', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Patients', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('Reception can save immediately');
+  const filledBounds = await dialog.boundingBox();
+  expect(filledBounds.height).toBe(bounds.height);
   await page.screenshot({ path: info.outputPath('chatbot-desktop.png') });
   await page.getByRole('button', { name: 'Close chatbot' }).click();
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
@@ -199,7 +213,7 @@ test('patient gets honest fallback, no restricted links, clear and logout remove
   await page.getByLabel('Your question').press('Enter');
   await expect(dialog.getByRole('log')).toContainText('I could not identify the project section');
   await expect(dialog.locator('img')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await newConversation(page);
   await expect(dialog.getByRole('log')).not.toContainText('delete user');
   await page.getByLabel('Your question').fill('my profile');
   await page.getByLabel('Your question').press('Enter');

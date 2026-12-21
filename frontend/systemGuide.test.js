@@ -2,6 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canOpenGuideTopic, findGuideReply, guideTopics, guideTranslations } from './systemGuide.js';
 import { translations } from './translations.js';
+import { getProjectHelpSteps, projectHelpSteps } from './projectHelp.js';
+
+test('project step guides cover real topics and every step has Pashto and Dari translations', () => {
+  for (const id of Object.keys(projectHelpSteps)) assert.ok(guideTopics.some(topic => topic.id === id));
+  for (const topic of guideTopics) {
+    const steps = getProjectHelpSteps(topic);
+    assert.ok(steps.length > 0);
+    for (const step of steps) {
+      assert.ok(translations.ps[step], topic.id + ' missing Pashto step');
+      assert.ok(translations.fa[step], topic.id + ' missing Dari step');
+    }
+  }
+  assert.equal(getProjectHelpSteps(guideTopics.find(topic => topic.id === 'workflow')).length, 6);
+});
 
 test('matches natural workflow questions in all three languages', () => {
   for (const question of ['How do I register a patient?', 'ناروغ څنګه ثبت کړم؟', 'د ناروغانو ثبت څنګه وکړم؟', 'چطور بیمار را ثبت کنم؟']) {

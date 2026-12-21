@@ -196,14 +196,19 @@ body {
 .chat-composer:has(textarea:not(:placeholder-shown)) .chat-send { background: var(--primary); color: white; }
 .chat-send:disabled { opacity: .5; cursor: wait; }
 .chat-typing-dot { animation-duration: 1s; }
+.project-help-card { min-width: 0; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: 0 2px 8px #00000008; }
+.project-help-option { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 19px; background: var(--canvas); color: var(--ink); font-size: 13px; line-height: 1.5; cursor: pointer; }
+.project-help-option svg { flex-shrink: 0; }
+.project-help-option:hover, .project-help-selected { border-color: var(--accent); background: var(--accent-soft); }
+.project-help-option:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-height: 820px) {
-  .chat-mascot-large { width: 96px; height: 96px; margin-top: 28px; }
+  .chat-mascot-large { width: 96px; height: 96px; margin-top: 18px; }
   .chat-mascot-hat { transform: rotate(7deg) scale(.84); transform-origin: bottom left; }
-  .chat-greeting { max-width: 330px; margin: 18px auto; font-size: 32px; }
+  .chat-greeting { max-width: 330px; margin: 14px auto; font-size: 32px; }
 }
 @media (max-width: 600px) {
   .system-chat-dialog { right: 12px; bottom: 12px; height: calc(100dvh - 96px); max-height: calc(100dvh - 96px); }
-  .chat-mascot-large { width: 94px; height: 100px; margin-top: 42px; }
+  .chat-mascot-large { width: 94px; height: 100px; margin-top: 24px; }
   .chat-mascot-hat { transform: rotate(7deg) scale(.82); transform-origin: bottom left; }
   .chat-greeting { margin: 20px auto; font-size: 29px; }
   .chat-suggestions { padding-inline: 14px; border-radius: 22px; }
@@ -211,9 +216,9 @@ body {
   .chat-textarea { font-size: 14px; }
 }
 @media (max-height: 720px) {
-  .chat-mascot-large { width: 82px; height: 88px; margin-top: 38px; }
+  .chat-mascot-large { width: 82px; height: 88px; margin-top: 24px; }
   .chat-mascot-hat { transform: rotate(7deg) scale(.72); transform-origin: bottom left; }
-  .chat-greeting { margin: 16px auto; font-size: 28px; }
+  .chat-greeting { margin: 12px auto; font-size: 28px; }
   .chat-suggestion { min-height: 46px; }
 }
 

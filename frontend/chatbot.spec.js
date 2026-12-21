@@ -1,5 +1,6 @@
 import { test, expect } from './browserTest.js';
 import { translations } from './translations.js';
+import { projectHelpSteps } from './projectHelp.js';
 
 async function login(page, role = 'hospital_admin', aiEnabled = false) {
   const user = { id: 'chatbot-test-user', name: 'Fictional Member', email: 'guide@example.test', role };
@@ -16,6 +17,32 @@ async function login(page, role = 'hospital_admin', aiEnabled = false) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
 }
+
+test('project agent offers role-specific choices after a greeting and follows sequential steps', async ({ page }, info) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await page.getByLabel('Your question').fill('hi');
+  await page.getByLabel('Your question').press('Enter');
+  const choice = dialog.getByRole('group', { name: 'What would you like help with?' });
+  await expect(choice).toBeVisible();
+  await expect(choice.getByRole('button', { name: 'Show guidance' })).toBeDisabled();
+  await choice.getByRole('radio', { name: 'Patients', exact: true }).check();
+  await page.screenshot({ path: info.outputPath('project-agent-choices.png') });
+  await choice.getByRole('button', { name: 'Show guidance' }).click();
+  await expect(dialog.getByRole('log')).toContainText('Reception can save immediately');
+  await dialog.getByRole('button', { name: 'Show steps', exact: true }).last().click();
+  await expect(dialog.getByRole('log')).toContainText('Step 1 of 3');
+  await expect(dialog.getByRole('log')).toContainText(projectHelpSteps.patients[0]);
+  await page.getByLabel('Your question').fill('next');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('log')).toContainText('Step 2 of 3');
+  await dialog.getByRole('button', { name: 'Next step', exact: true }).last().click();
+  await expect(dialog.getByRole('log')).toContainText('Step 3 of 3');
+  await expect(dialog.getByRole('log')).toContainText('Reception does not need administrator approval');
+  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await expect(choice).toHaveCount(0);
+});
 
 test('AI mode sends bounded chat to the backend, displays errors and clears pending answers', async ({ page }, info) => {
   let calls = 0;
@@ -120,6 +147,11 @@ for (const [language, question, expected] of [
   await page.getByLabel(t('Your question')).fill(question);
   await page.getByLabel(t('Your question')).press('Enter');
   await expect(dialog.getByRole('log')).toContainText(expected);
+  await dialog.getByRole('button', { name: t('Show steps'), exact: true }).click();
+  await expect(dialog.getByRole('log')).toContainText(t(projectHelpSteps.patients[0]));
+  await page.getByLabel(t('Your question')).fill(language === 'ps' ? 'بل ګام' : 'مرحله بعد');
+  await page.getByLabel(t('Your question')).press('Enter');
+  await expect(dialog.getByRole('log')).toContainText(t(projectHelpSteps.patients[1]));
   const bounds = await dialog.boundingBox();
   expect(bounds.x).toBe(12); expect(bounds.width).toBe(296);
   expect(await page.locator('html').getAttribute('dir')).toBe('ltr');
@@ -135,6 +167,12 @@ test('patient gets honest fallback, no restricted links, clear and logout remove
   await page.getByRole('button', { name: 'Open system chatbot' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Users', exact: true })).toHaveCount(0);
+  await page.getByLabel('Your question').fill('hi');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('radio', { name: 'Patients', exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('radio', { name: 'My account', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Choose a project section' })).toBeVisible();
   await page.getByRole('button', { name: 'Send question' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Enter a question');
   await page.getByLabel('Your question').fill('delete user');
@@ -143,7 +181,7 @@ test('patient gets honest fallback, no restricted links, clear and logout remove
   await expect(dialog.getByRole('link')).toHaveCount(0);
   await page.getByLabel('Your question').fill('<img src=x onerror=alert(1)>');
   await page.getByLabel('Your question').press('Enter');
-  await expect(dialog.getByRole('log')).toContainText('I could not match this question');
+  await expect(dialog.getByRole('log')).toContainText('I could not identify the project section');
   await expect(dialog.locator('img')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear chat' }).click();
   await expect(dialog.getByRole('log')).not.toContainText('delete user');

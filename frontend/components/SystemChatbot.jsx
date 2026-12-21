@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
-import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquarePlus, Sparkles, Trash2, WandSparkles, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, LoaderCircle, MessageSquarePlus, Plus, Sparkles, WandSparkles, X } from 'lucide-react';
 import APP from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { canOpenGuideTopic, findGuideReply, guideTopics } from '../systemGuide.js';
-import UserAvatar from './UserAvatar.jsx';
 import ChatbotMascot from './ChatbotMascot.jsx';
+import ProjectHelpChoices from './ProjectHelpChoices.jsx';
+import { getProjectHelpSteps } from '../projectHelp.js';
 
 export default function SystemChatbot() {
   const { user } = useAuth();
@@ -46,7 +47,13 @@ export default function SystemChatbot() {
   }, [open]);
 
   useEffect(() => {
-    if (open) log.current?.scrollTo({ top: messages.length ? log.current.scrollHeight : 0 });
+    if (!open || !log.current) return;
+    const questions = log.current.querySelectorAll('[data-chat-kind="question"]');
+    const latest = questions[questions.length - 1];
+    let top = 0;
+    if (latest) top = log.current.scrollTop + latest.getBoundingClientRect().top - log.current.getBoundingClientRect().top - 12;
+    // د وروستۍ پوښتنې او د ځواب پیل ښیو، څو اوږد لارښود له سره ولوستل شي.
+    log.current.scrollTo({ top });
   }, [messages, open]);
 
   function close() {
@@ -54,11 +61,34 @@ export default function SystemChatbot() {
     trigger.current?.focus();
   }
 
+  function addLocalReply(text, reply) {
+    setMessages(previous => [...previous.slice(-58), { kind: 'question', text }, reply]);
+    setQuestion(''); setError(''); input.current?.focus();
+  }
+
+  function showStep(topic, stepIndex = 0, text = t('Show steps')) {
+    if (pending.current || !topic || !canOpenGuideTopic(topic, user.role)) return;
+    addLocalReply(text, { kind: 'step', topicId: topic.id, stepIndex });
+  }
+
   async function ask(text, topic) {
     if (pending.current) return;
     const value = text.trim();
     if (!value) { setError('Enter a question about the system.'); input.current?.focus(); return; }
     if (value.length > 500) { setError('Use at most 500 characters.'); return; }
+    const localReply = findGuideReply(value, user.role);
+    if (!topic && localReply.kind === 'welcome') { addLocalReply(value, localReply); return; }
+    // د بل ګام لنډه پوښتنه د همدې خبرو له وروستۍ برخې سره تړو.
+    if (!topic && ['next', 'next step', 'show steps', 'step by step', 'بل', 'بل ګام', 'ګام په ګام', 'بعدی', 'مرحله بعد', 'قدم به قدم'].includes(value.toLowerCase().trim())) {
+      const previous = messages.findLast(message => message.topicId && ['topic', 'step'].includes(message.kind));
+      const previousTopic = topics.find(item => item.id === previous?.topicId);
+      if (previousTopic) {
+        const steps = getProjectHelpSteps(previousTopic);
+        let index = 0;
+        if (previous.kind === 'step') index = Math.min(previous.stepIndex + 1, steps.length - 1);
+        showStep(previousTopic, index, value); return;
+      }
+    }
     if (aiEnabled && !topic) {
       const controller = new AbortController();
       pending.current = controller;
@@ -83,12 +113,9 @@ export default function SystemChatbot() {
       }
       return;
     }
-    const reply = topic ? { kind: 'topic', topicId: topic.id } : findGuideReply(value, user.role);
+    const reply = topic ? { kind: 'topic', topicId: topic.id } : localReply;
     // خبرې یوازې د همدې ننوتلي حساب په حافظه کې ساتو؛ وروستۍ دېرش جوړې پاتې کېږي.
-    setMessages(previous => [...previous.slice(-58), { kind: 'question', text: value }, reply]);
-    setQuestion('');
-    setError('');
-    input.current?.focus();
+    addLocalReply(value, reply);
   }
 
   function clear() {
@@ -101,22 +128,27 @@ export default function SystemChatbot() {
     if (message.kind === 'error') return <p role="alert" className="text-danger">{t(message.text)}</p>;
     const topic = guideTopics.find(item => item.id === message.topicId);
     if (message.kind === 'restricted') return <p>{t('This part is handled by another role. Your account cannot open it. Ask your hospital administrator for the correct workflow or access.')}</p>;
-    if (message.kind === 'unknown') return <p>{t('I could not match this question to a system guide. Try a topic name such as appointments, password or pharmacy, or choose a topic below. I provide system instructions, not medical advice or personal record lookups.')}</p>;
-    if (!topic) return <p>{t('Hello! Ask me how to use the system, or choose a topic below. My answers come from built-in system guides.')}</p>;
+    if (message.kind === 'unknown' || message.kind === 'welcome') return <><p>{t(message.kind === 'welcome' ? 'Hi! Choose what you need below, and I will guide you through Hospital Rx.' : 'I could not identify the project section. Choose one below for accurate project guidance. General AI answers require a configured service.')}</p><ProjectHelpChoices topics={topics} busy={busy} onChoose={selected => ask(t(selected.title), selected)} /></>;
+    if (!topic) return null;
+    if (!canOpenGuideTopic(topic, user.role)) return <p>{t('This part is handled by another role. Your account cannot open it. Ask your hospital administrator for the correct workflow or access.')}</p>;
     let path = topic.path;
     if (topic.id === 'portal' && user.role === 'patient') path = '/portal';
     if (topic.id === 'portal' && user.role === 'hospital_admin') path = '/patients';
-    return <><p className="mb-2 font-semibold text-accent">{t(topic.title)}</p><p>{t(topic.answer)}</p>{path && <Link to={path} onClick={close} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-accent underline underline-offset-4">{t('Open this section')}<ArrowUpRight size={14} aria-hidden="true" /></Link>}</>;
+    const steps = getProjectHelpSteps(topic);
+    const isStep = message.kind === 'step';
+    const stepIndex = message.stepIndex || 0;
+    return <><p className="mb-2 font-semibold text-accent">{t(topic.title)}</p>{isStep && <p className="mb-2 text-xs font-semibold text-muted">{t('Step {current} of {total}', { current: stepIndex + 1, total: steps.length })}</p>}<p>{t(isStep ? steps[stepIndex] : topic.answer)}</p><div className="mt-3 flex flex-wrap items-center gap-3">{!isStep && <button type="button" className="rounded-full border border-accent-line bg-accent-soft px-3 py-1 text-xs font-semibold text-accent" onClick={() => showStep(topic)}>{t('Show steps')}</button>}{isStep && stepIndex + 1 < steps.length && <button type="button" className="rounded-full border border-accent-line bg-accent-soft px-3 py-1 text-xs font-semibold text-accent" onClick={() => showStep(topic, stepIndex + 1, t('Next step'))}>{t('Next step')}<ArrowUpRight size={13} className="ms-1 inline" aria-hidden="true" /></button>}{isStep && stepIndex + 1 === steps.length && <button type="button" className="text-xs font-semibold text-accent underline" onClick={() => addLocalReply(t('Choose a project section'), { kind: 'welcome' })}>{t('Choose a project section')}</button>}{path && <Link to={path} onClick={close} className="inline-flex items-center gap-2 text-xs font-semibold text-accent underline underline-offset-4">{t('Open this section')}<ArrowUpRight size={14} aria-hidden="true" /></Link>}</div></>;
   }
 
   return <>
     <button ref={trigger} type="button" className="chat-launcher" aria-label={t('Open system chatbot')} title={t('Open system chatbot')} aria-haspopup="dialog" aria-controls="system-chatbot" aria-expanded={open} onClick={() => setOpen(true)}><ChatbotMascot small /><span>{t('Ask AI')}</span></button>
     {createPortal(<dialog ref={dialog} id="system-chatbot" className="system-chat-dialog" aria-labelledby="system-chat-title" aria-describedby="system-chat-description" onCancel={event => { event.preventDefault(); close(); }} onClose={() => { setOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="flex h-full min-h-0 flex-col text-ink" dir="ltr">
-        <div className={'flex shrink-0 items-center justify-between px-5 pt-4 ' + (messages.length ? 'pb-3' : '')}>
-          <h2 id="system-chat-title" className={messages.length ? 'flex items-center gap-2 text-sm font-semibold' : 'sr-only'}><ChatbotMascot small />{t('System chatbot')}</h2>
-          <div className="ms-auto flex gap-2">
-            {messages.length > 0 && <button type="button" className="chat-round-button" aria-label={t('Clear chat')} title={t('Clear chat')} onClick={clear}><Trash2 size={17} aria-hidden="true" /></button>}
+        <div className="relative flex shrink-0 items-start justify-between px-3 pb-3 pt-4">
+          <h2 id="system-chat-title" className="sr-only">{t('System chatbot')}</h2>
+          <button type="button" className="chat-round-button" aria-label={t('Clear chat')} title={t('New conversation')} onClick={clear}><Plus size={21} aria-hidden="true" /></button>
+          <div className="flex flex-col items-center gap-1"><ChatbotMascot small /><span className="rounded-full border border-line bg-surface px-3 py-0.5 text-[10px] shadow-sm">{t('Hospital Rx Agent')}</span></div>
+          <div className="flex gap-2">
             <button type="button" className="chat-round-button" aria-label={t('Close chatbot')} onClick={close}><X size={20} aria-hidden="true" /></button>
           </div>
         </div>
@@ -129,13 +161,12 @@ export default function SystemChatbot() {
               return <button key={suggestion.id} type="button" className="chat-suggestion" onClick={() => ask(t(suggestion.question), aiEnabled ? undefined : topics.find(topic => topic.id === suggestion.id))}><Icon size={20} aria-hidden="true" /><span>{t(suggestion.question)}</span></button>;
             })}</div>
           </div>}
-          {messages.map((message, index) => <div key={index} className={'flex items-end gap-2 ' + (message.kind === 'question' ? 'justify-end ps-7' : 'pe-3')}>
-            {message.kind !== 'question' && <span className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Sparkles size={14} aria-hidden="true" /></span>}
-            <div className={message.kind === 'question' ? 'min-w-0 rounded-2xl rounded-ee-sm bg-primary px-4 py-3 text-sm leading-7 break-words whitespace-pre-wrap text-white shadow-sm' : 'min-w-0 flex-1 rounded-2xl rounded-es-sm border border-line bg-surface p-4 text-sm leading-7 break-words shadow-sm'}>
-            <p className={'mb-1 text-xs font-semibold ' + (message.kind === 'question' ? 'text-indigo-100' : 'text-muted')}>{t(message.kind === 'question' ? 'You' : message.kind === 'ai' ? 'AI project assistant' : 'System guide')}</p>
+          {messages.map((message, index) => <div key={index} data-chat-kind={message.kind} className={'flex items-end gap-2 ' + (message.kind === 'question' ? 'justify-end ps-7' : '')}>
+            {['topic', 'step', 'ai', 'error', 'restricted'].includes(message.kind) && <span className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Sparkles size={14} aria-hidden="true" /></span>}
+            <div className={message.kind === 'question' ? 'min-w-0 rounded-3xl bg-accent-soft px-4 py-2 text-sm leading-7 break-words whitespace-pre-wrap text-accent' : ['welcome', 'unknown'].includes(message.kind) ? 'min-w-0 flex-1 py-3 text-sm leading-7 break-words' : 'min-w-0 flex-1 rounded-2xl rounded-es-sm border border-line bg-surface p-4 text-sm leading-7 break-words shadow-sm'}>
+            <p className={['question', 'welcome', 'unknown'].includes(message.kind) ? 'sr-only' : 'mb-1 text-xs font-semibold text-muted'}>{t(message.kind === 'question' ? 'You' : message.kind === 'ai' ? 'AI project assistant' : 'System guide')}</p>
             {message.kind === 'question' ? <p dir="auto">{message.text}</p> : answer(message)}
             </div>
-            {message.kind === 'question' && <UserAvatar user={user} className="mb-1 h-7 w-7 text-xs" />}
           </div>)}
           {busy && <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-xs text-muted"><span className="flex gap-1" aria-hidden="true">{[0, 1, 2].map(dot => <span key={dot} className="chat-typing-dot h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-bounce" style={{ animationDelay: dot * 150 + 'ms' }} />)}</span>{t('Preparing an answer…')}</div>}
           {messages.length > 0 && <details className="rounded-xl border border-line bg-surface p-3">

@@ -8,6 +8,7 @@ export const createDoctor = async (req, res) => {
     const {
       userId,
       specialization,
+      photo = '',
       department,
       registrationNumber,
       availability = [],
@@ -27,6 +28,7 @@ export const createDoctor = async (req, res) => {
     const doctor = await Doctor.create({
       user: userId,
       specialization: specialization.trim(),
+      photo: photo,
       department: department.trim(),
       registrationNumber: registrationNumber.trim().toUpperCase(),
       availability: availability,
@@ -99,9 +101,9 @@ export const getDoctors = async (req, res) => {
     }
 
     // اډمین بشپړ پروفایل ویني؛ نور کارکوونکي یوازې د لېست اړین معلومات ویني.
-    let selectedFields = 'user specialization department registrationNumber availability isActive createdBy createdAt updatedAt __v';
+    let selectedFields = 'user specialization photo department registrationNumber availability isActive createdBy createdAt updatedAt __v';
     if (req.user.role !== 'hospital_admin') {
-      selectedFields = 'user specialization department availability isActive';
+      selectedFields = 'user specialization photo department availability isActive';
     }
     const doctors = await Doctor.find(filter)
       .select(selectedFields)
@@ -136,10 +138,10 @@ export const getDoctorByUserId = async (req, res) => {
     const isAdmin = req.user.role === 'hospital_admin';
     const isOwner = req.user.role === 'doctor' && req.user.id === doctorUserId.toLowerCase();
     const filter = { user: doctorUserId };
-    let selectedFields = 'user specialization department registrationNumber availability isActive createdBy createdAt updatedAt __v';
+    let selectedFields = 'user specialization photo department registrationNumber availability isActive createdBy createdAt updatedAt __v';
     if (!isAdmin && !isOwner) {
       filter.isActive = true;
-      selectedFields = 'user specialization department availability isActive';
+      selectedFields = 'user specialization photo department availability isActive';
     }
 
     const doctor = await Doctor.findOne(filter).select(selectedFields).populate('user', 'name');
@@ -162,11 +164,14 @@ export const updateDoctor = async (req, res) => {
     if (req.user.role === 'doctor' && req.user.id !== doctorUserId.toLowerCase()) {
       return res.status(404).json({ message: 'Doctor profile not found' });
     }
-    const doctor = await Doctor.findOne({ user: doctorUserId });
+    const doctor = await Doctor.findOne({ user: doctorUserId }).select('+photo');
     if (!doctor) {
       return res.status(404).json({ message: 'Doctor profile not found' });
     }
-    const { specialization, department, registrationNumber, availability, isActive } = req.body;
+    const { specialization, photo, department, registrationNumber, availability, isActive } = req.body;
+    if (photo !== undefined) {
+      doctor.photo = photo;
+    }
     if (specialization !== undefined) {
       doctor.specialization = specialization.trim();
     }

@@ -38,6 +38,8 @@ const doctorSchema = new mongoose.Schema({
     minlength: 2,
     maxlength: 100,
   },
+  // دا د مسلکي پروفایل عکس دی؛ د Login حساب عکس جلا دی.
+  photo: { type: String, maxlength: 110000, default: '', select: false },
   department: {
     type: String,
     required: true,

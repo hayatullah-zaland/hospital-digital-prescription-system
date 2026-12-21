@@ -1,12 +1,17 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useState } from 'react';
+import { Camera } from 'lucide-react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
+import { prepareProfileImage } from '../profile.js';
 import DoctorAccountPicker from './DoctorAccountPicker.jsx';
+import UserAvatar from './UserAvatar.jsx';
 
 export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, onCancel }) {
   const { t } = usePreferences();
-  let schema = z.object({ specialization: z.string().trim().min(2, 'Enter at least 2 characters.').max(100, 'Use at most 100 characters.') });
+  const [imageBusy, setImageBusy] = useState(false);
+  let schema = z.object({ specialization: z.string().trim().min(2, 'Enter at least 2 characters.').max(100, 'Use at most 100 characters.'), photo: z.string().max(110000, 'Choose a valid PNG or JPEG image up to 5 MB.') });
   if (isAdmin) schema = schema.extend({
     department: z.string().trim().min(2, 'Enter at least 2 characters.').max(100, 'Use at most 100 characters.'),
     registrationNumber: z.string().trim().min(3, 'Use 3 to 50 characters.').max(50, 'Use 3 to 50 characters.'),
@@ -14,19 +19,38 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
   });
   if (!doctor) schema = schema.extend({ userId: z.string().regex(/^[a-f\d]{24}$/i, 'Choose a doctor account.') });
 
-  const { register, handleSubmit, watch, setValue, setError, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, watch, setValue, setError, clearErrors, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       userId: initialAccount?._id || '', specialization: doctor?.specialization || '', department: doctor?.department || '',
       registrationNumber: doctor?.registrationNumber || '', isActive: doctor?.isActive ?? true,
+      photo: doctor?.photo || '',
     },
   });
 
+  async function choosePhoto(event) {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImageBusy(true);
+    clearErrors('photo');
+    try {
+      setValue('photo', await prepareProfileImage(file), { shouldDirty: true, shouldValidate: true });
+    } catch {
+      setError('photo', { message: 'Choose a valid PNG or JPEG image up to 5 MB.' });
+    } finally {
+      setImageBusy(false);
+      input.value = '';
+    }
+  }
+
   async function onSubmit(values) {
+    if (imageBusy || errors.photo) return;
     if (doctor && isAdmin && doctor.isActive !== values.isActive && !window.confirm(t('Change this doctor profile status? Existing records will be kept.'))) return;
     try {
-      // ډاکټر یوازې خپل تخصص لېږي؛ نور معلومات د اډمین لپاره دي.
+      // عکس یوازې هغه وخت لېږو چې بدل شوی وي؛ نور معلومات نه پاکوو.
       const details = { specialization: values.specialization };
+      if (values.photo !== (doctor?.photo || '')) details.photo = values.photo;
       if (isAdmin) {
         details.department = values.department;
         details.registrationNumber = values.registrationNumber;
@@ -47,8 +71,19 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
-      <fieldset disabled={isSubmitting} className="space-y-5">
+      <fieldset disabled={isSubmitting || imageBusy} className="space-y-5 disabled:opacity-60">
         <legend className="sr-only">{t('Professional profile')}</legend>
+        <div className="doctor-photo-editor flex flex-wrap items-center gap-5 rounded-2xl border border-accent-line p-5">
+          <UserAvatar round user={{ name: doctor?.user?.name || initialAccount?.name || 'D', avatar: watch('photo') }} className="h-24 w-24 text-3xl ring-4 ring-surface shadow-sm" />
+          <div className="min-w-0 flex-1 basis-48">
+            <label htmlFor="doctor-photo" className="form-label flex items-center gap-2"><Camera size={17} aria-hidden="true" />{t('Doctor photo')}</label>
+            <input id="doctor-photo" type="file" accept="image/png,image/jpeg" onChange={choosePhoto} aria-describedby="doctor-photo-help" aria-invalid={Boolean(errors.photo)} className="block w-full min-w-0 text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-accent-soft file:p-2 file:text-accent" />
+            <p id="doctor-photo-help" className="mt-2 text-xs leading-6 text-muted">{t('PNG or JPEG, up to 5 MB. Saved as a small square image.')}</p>
+            {watch('photo') && <button type="button" className="mt-2 text-sm font-semibold text-danger underline" onClick={() => { clearErrors('photo'); setValue('photo', '', { shouldDirty: true }); }}>{t('Remove image')}</button>}
+          </div>
+        </div>
+        {errors.photo && <p role="alert" className="field-error">{t(errors.photo.message)}</p>}
+        {watch('photo') !== (doctor?.photo || '') && <p role="status" className="text-sm text-accent">{t('Click Save profile to keep the doctor photo after refresh.')}</p>}
         {!doctor && <DoctorAccountPicker value={watch('userId')} onChange={value => setValue('userId', value, { shouldValidate: true })} initialAccount={initialAccount} error={errors.userId?.message} />}
         <div>
           <label htmlFor="specialization" className="form-label">{t('Specialization')}</label>
@@ -69,8 +104,9 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
           <label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" className="h-5 w-5 accent-primary" {...register('isActive')} />{t('Active profile')}</label>
         </>}
       </fieldset>
+      {imageBusy && <p role="status" className="mt-4 text-sm text-muted">{t('Preparing image…')}</p>}
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save profile')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting || imageBusy}>{t(isSubmitting ? 'Saving…' : 'Save profile')}</button><button type="button" className="button-secondary" disabled={isSubmitting || imageBusy} onClick={onCancel}>{t('Cancel')}</button></div>
     </form>
   );
 }

@@ -1,4 +1,5 @@
 import { test, expect } from './browserTest.js';
+import { translations } from './translations.js';
 
 // یوازې خیالي ځوابونه کاروو؛ د کاروونکي حسابونه او database نه بدلوو.
 const doctorId = '507f1f77bcf86cd799439011';
@@ -16,6 +17,9 @@ function directory(doctors = [doctor], page = 1, total = doctors.length) {
 async function login(page, role = 'hospital_admin') {
   const user = { id: role === 'doctor' ? doctorId : 'fictional-staff', name: 'Fictional Staff', email: 'staff@example.test', role };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-doctor-token' } }));
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
+  await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user } }));
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: false } }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: { notifications: { unread: 0 }, generatedAt: '2026-12-08T06:00:00Z' } } }));
   await page.goto('/login');
   await page.getByLabel('Email address', { exact: true }).fill(user.email);
@@ -34,6 +38,62 @@ async function openDoctors(page) {
 async function navigate(page, path) {
   await page.evaluate(path => { history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate')); }, path);
 }
+
+for (const role of ['hospital_admin', 'doctor']) test(role + ' saves a doctor photo, retains it after refresh and removes it', async ({ page }, info) => {
+  let stored = { ...doctor, photo: '' };
+  await page.route('**/api/doctors?*', route => route.fulfill({ json: directory([stored]) }));
+  await page.route('**/api/doctors/' + doctorId, route => {
+    if (route.request().method() === 'PATCH') {
+      const body = route.request().postDataJSON();
+      expect(body.photo === '' || body.photo.startsWith('data:image/jpeg;base64,')).toBe(true);
+      stored = { ...stored, ...body };
+    }
+    return route.fulfill({ json: { doctor: stored } });
+  });
+  await login(page, role);
+  await navigate(page, '/doctors/' + doctorId + '/edit');
+  await page.getByLabel('Doctor photo', { exact: true }).setInputFiles({ name: 'invalid.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+  await expect(page.getByRole('alert')).toContainText('Choose a valid PNG or JPEG image');
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 40; canvas.height = 30;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#4f46e5'; context.fillRect(0, 0, 40, 30);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.getByLabel('Doctor photo', { exact: true }).setInputFiles({ name: 'fictional.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') });
+  await expect(page.getByText('Click Save profile to keep the doctor photo after refresh.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await expect(page.locator('.doctor-profile-card img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  await page.reload();
+  await expect(page.locator('.doctor-profile-card img')).toHaveAttribute('src', stored.photo);
+  expect(await page.locator('.doctor-profile-card img').evaluate(img => img.complete && img.naturalWidth === 192)).toBe(true);
+  await page.screenshot({ path: info.outputPath('doctor-profile-' + role + '.png'), fullPage: true });
+  await page.getByRole('link', { name: 'Back to doctors' }).click();
+  await expect(page.getByRole('table').locator('img')).toHaveAttribute('src', stored.photo);
+  await page.getByRole('link', { name: 'View Fictional Doctor' }).click();
+  if (role === 'hospital_admin') {
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (await page.locator('#app-sidebar').isVisible()) await page.locator('button[aria-controls="app-sidebar"]').click();
+    for (const language of ['ps', 'fa']) {
+      await page.locator('#ui-language').selectOption(language);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(page.getByRole('heading', { name: translations[language]['Doctor profile'], exact: true })).toBeVisible();
+      await page.screenshot({ path: info.outputPath('doctor-profile-' + language + '-mobile.png'), fullPage: true });
+    }
+    await page.locator('#ui-language').selectOption('en');
+  }
+  await page.getByRole('link', { name: 'Edit doctor profile' }).click();
+  await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await expect(page.locator('.doctor-profile-card')).toBeVisible();
+  await expect(page.locator('.doctor-profile-card img')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.doctor-profile-card')).toBeVisible();
+  await expect(page.locator('.doctor-profile-card img')).toHaveCount(0);
+});
 
 test('admin searches and filters paginated doctors, handles orphaned accounts and retains multilingual layout', async ({ page }, testInfo) => {
   const queries = [];

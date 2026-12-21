@@ -63,7 +63,7 @@ before(async () => {
   await Promise.all([User.init(), Doctor.init()]);
 
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: '160kb' }));
   app.use('/api/auth', authRoutes);
   app.use('/api/doctors', doctorRoutes);
   app.use('/api/prescriptions', prescriptionRoutes);
@@ -133,6 +133,37 @@ test('profile creation defaults to active with no availability', async () => {
   const { doctor } = await request('POST', '/api/doctors', 'hospital_admin', body, 201);
   assert.deepEqual(doctor.availability, []);
   assert.equal(doctor.isActive, true);
+});
+
+const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZK0AAAAASUVORK5CYII=';
+
+test('professional photos persist across create, read, partial update and removal with existing permissions', async () => {
+  const created = await request('POST', '/api/doctors', 'hospital_admin', { ...validCreate, photo }, 201);
+  assert.equal(created.doctor.photo, photo);
+  const route = `/api/doctors/${users.doctor.id}`;
+  const saved = await request('PATCH', route, 'doctor', { photo }, 200);
+  assert.equal(saved.doctor.photo, photo);
+  assert.equal((await Doctor.findOne({ user: users.doctor._id }).select('+photo')).photo, photo);
+  await request('PATCH', route, 'hospital_admin', { specialization: 'Family Medicine' }, 200);
+  assert.equal((await request('GET', route, 'receptionist', undefined, 200)).doctor.photo, photo);
+  const list = await request('GET', '/api/doctors', 'doctor', undefined, 200);
+  assert.equal(list.doctors.find(item => item.user._id === users.doctor.id).photo, photo);
+  await request('PATCH', `/api/doctors/${users.otherDoctor.id}`, 'doctor', { photo }, 404);
+  await request('PATCH', route, 'receptionist', { photo }, 403);
+  await request('PATCH', `${route}/availability`, 'doctor', { photo, availability: [] }, 400);
+  const cleared = await request('PATCH', route, 'doctor', { photo: '' }, 200);
+  assert.equal(cleared.doctor.photo, '');
+  assert.equal((await request('GET', route, 'doctor', undefined, 200)).doctor.photo, '');
+});
+
+test('doctor photos reject unsupported, malformed and oversized payloads without changing stored images', async () => {
+  const route = `/api/doctors/${users.doctor.id}`;
+  await request('PATCH', route, 'doctor', { photo }, 200);
+  for (const invalid of [null, {}, 'https://example.test/photo.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,AAAA', 'x'.repeat(110001)]) {
+    await request('POST', '/api/doctors', 'hospital_admin', { ...validCreate, photo: invalid }, 400);
+    await request('PATCH', route, 'doctor', { photo: invalid }, 400);
+  }
+  assert.equal((await Doctor.findOne({ user: users.doctor._id }).select('+photo')).photo, photo);
 });
 
 test('unknown users return 404 and non-doctor users cannot get profiles', async () => {

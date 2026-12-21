@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Camera, Save } from 'lucide-react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
-import { currentPassword, profileDefaults, profileError } from '../profile.js';
+import { currentPassword, profileDefaults, profileError, prepareProfileImage } from '../profile.js';
 import UserAvatar from './UserAvatar.jsx';
 import api from '../http.js';
 
@@ -23,18 +23,10 @@ export default function ProfileEditor({ account, admin = false, compact = false,
     const file = event.target.files?.[0];
     if (!file) return;
     clearErrors('avatar'); setImageBusy(true);
-    let bitmap;
     try {
-      if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error();
-      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const canvas = document.createElement('canvas'); canvas.width = 192; canvas.height = 192;
-      const context = canvas.getContext('2d');
-      const edge = Math.min(bitmap.width, bitmap.height);
-      context.drawImage(bitmap, (bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge, 0, 0, 192, 192);
-      // انځور کوچنی کوو او metadata یې له سره نه نقلوو.
-      setValue('avatar', canvas.toDataURL('image/jpeg', 0.85), { shouldDirty: true });
+      setValue('avatar', await prepareProfileImage(file), { shouldDirty: true });
     } catch { setError('avatar', { message: 'Choose a valid PNG or JPEG image up to 5 MB.' }); }
-    finally { bitmap?.close(); setImageBusy(false); event.target.value = ''; }
+    finally { setImageBusy(false); event.target.value = ''; }
   }
   async function submit(values) {
     if (admin && values.reason.length < 2) { setError('reason', { message: 'Enter at least 2 characters.' }); return; }

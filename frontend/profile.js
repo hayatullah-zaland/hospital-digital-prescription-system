@@ -11,3 +11,20 @@ export function profileError(error) {
 export function profileDefaults(account) {
   return { name: account.name || '', lastName: account.lastName || '', email: account.email || '', phone: account.phone || '', address: account.address || '', avatar: account.avatar || '', password: '', reason: '' };
 }
+
+// انځور کوچنی کوو؛ یوازې د عکس رنګونه ساتو، metadata نه نقلوو.
+export async function prepareProfileImage(file) {
+  if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error('Invalid image');
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const canvas = document.createElement('canvas');
+    canvas.width = 192;
+    canvas.height = 192;
+    const edge = Math.min(bitmap.width, bitmap.height);
+    canvas.getContext('2d').drawImage(bitmap, (bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge, 0, 0, 192, 192);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    bitmap?.close();
+  }
+}

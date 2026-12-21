@@ -254,6 +254,13 @@ body {
 .dashboard-chart-bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .dashboard-chart-bar:hover { filter: brightness(1.12); }
 
+.doctor-profile-cover {
+  background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--success) 22%, transparent), transparent 60%), linear-gradient(120deg, var(--accent-soft), var(--surface));
+}
+.doctor-photo-editor {
+  background: linear-gradient(120deg, var(--accent-soft), var(--surface));
+}
+
 /* د هرې برخې کوچني لنډیز کارتونه د ګډ theme رنګونه کاروي. */
 .section-summary-card { --summary-color: var(--accent); }
 .section-summary-tone-1 { --summary-color: var(--success); }

@@ -1,5 +1,6 @@
 import validator from 'validator';
 import { daysOfWeek } from '../models/Doctor.js';
+import { validAvatar } from './profileValidation.js';
 
 // POST کې اړین معلومات، او PATCH کې یوازې لېږل شوي معلومات چک کوو.
 export const validateDoctorInput = (req, res, next) => {
@@ -10,7 +11,7 @@ export const validateDoctorInput = (req, res, next) => {
 
   const isCreating = req.method === 'POST';
   const fields = Object.keys(body);
-  const allowedFields = ['specialization', 'department', 'registrationNumber', 'availability', 'isActive'];
+  const allowedFields = ['specialization', 'photo', 'department', 'registrationNumber', 'availability', 'isActive'];
   if (isCreating) {
     allowedFields.push('userId');
   }
@@ -27,13 +28,17 @@ export const validateDoctorInput = (req, res, next) => {
     return res.status(400).json({ message: 'Please enter a valid doctor user ID' });
   }
 
-  // ډاکټر د خپل پروفایل یوازې دا دوه معلومات بدلولای شي.
+  // ډاکټر خپل تخصص، عکس او کاري وختونه بدلولای شي.
   if (!isCreating && req.user.role === 'doctor') {
     for (const field of fields) {
-      if (field !== 'specialization' && field !== 'availability') {
-        return res.status(403).json({ message: 'Doctors can update only their own specialization and availability' });
+      if (field !== 'specialization' && field !== 'availability' && field !== 'photo') {
+        return res.status(403).json({ message: 'Doctors can update only their own specialization, photo and availability' });
       }
     }
+  }
+
+  if (body.photo !== undefined && !validAvatar(body.photo)) {
+    return res.status(400).json({ message: 'Choose a valid small PNG or JPEG doctor photo.' });
   }
 
   if (isCreating || body.specialization !== undefined) {

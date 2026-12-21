@@ -4,6 +4,9 @@ import { chatbotTranslations } from './chatbotTranslations.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Doctor photo': 'د ډاکټر انځور',
+    'Click Save profile to keep the doctor photo after refresh.': 'د انځور د خوندي کېدو لپاره «پروفایل خوندي کړئ» تڼۍ کېکاږئ.',
+    'Update your photo and specialization here.': 'دلته خپل انځور او تخصص بدلولای شئ.',
     ...guideTranslations.ps,
     ...chatbotTranslations.ps,
     'Open system chatbot': 'د سیستم مرستندوی چټ پرانیزئ',
@@ -1444,6 +1447,9 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Doctor photo': 'عکس داکتر',
+    'Click Save profile to keep the doctor photo after refresh.': 'برای نگهداری عکس، دکمهٔ «ذخیرهٔ پروفایل» را بزنید.',
+    'Update your photo and specialization here.': 'عکس و تخصص خود را اینجا ویرایش کنید.',
     ...guideTranslations.fa,
     ...chatbotTranslations.fa,
     'Open system chatbot': 'گفتگوی راهنمای سیستم را باز کنید',

@@ -7,6 +7,22 @@ login پر ځای جلا حساب نه دی. ټول endpointونه Bearer token 
 `controller/doctorController.js` او `routes/doctorRoutes.js`.
 Server یې په `/api/doctors` کې نښلوي.
 
+د ۲۰۲۶-۱۲-۲۱ تازه کول: مسلکي پروفایل اختیاري `photo` لري. اډمین یې د
+`POST /api/doctors` او `PATCH /api/doctors/:doctorUserId` له لارې ثبتوي؛
+ډاکټر یوازې د خپل پروفایل عکس بدلولای شي. `photo: ""` عکس لرې کوي، او که
+فیلډ ونه لېږل شي، پخوانی عکس ساتل کېږي. د availability ځانګړې لاره عکس نه مني.
+لېست او تفصیلات عکس یوازې د هماغو موجودو مجاز رولونو لپاره راوړي؛ د نورو
+حسابونو پاسورډ، ایمیل یا د Login پروفایل عکس نه ورسره خپرېږي.
+
+Frontend کې PNG/JPEG تر ۵ MB پورې ټاکل کېږي، بیا ۱۹۲×۱۹۲ JPEG ته کوچنی کېږي.
+سرور یوازې PNG/JPEG base64 data URL تر ۸۰ KiB فایل او ۱۱۰۰۰۰ تورو پورې مني؛
+بهرنی URL او SVG نه مني. د ډاکټرانو JSON غوښتنې حد ۱۶۰ KiB دی. دا عکس په
+`Doctor.photo` کې ساتل کېږي؛ د `User.avatar` له عکس څخه جلا مسلکي عکس دی.
+
+لاسي ازموینه: Doctors → View → Edit doctor profile → Doctor photo → Save profile.
+بیا Refresh وکړئ، عکس په پروفایل او لېست کې وګورئ. د لرې کولو لپاره Remove image
+او بیا Save profile ووهئ. ریسپشن یوازې عکس ګوري، بدلولای یې نه شي.
+
 د ۲۰۲۶-۱۲-۰۸ Frontend برخه: Doctors لېست/search/pagination، admin active filter،
 پروفایل کتنه، admin account/profile creation او مجاز سمون شته. اوونیز وختونه
 د ۲۰۲۶-۱۲-۱۱ له برخې وروسته د اډمین او خپل ډاکټر لپاره سمېدلای هم شي. بشپړ لاسي جریان او
@@ -146,8 +162,8 @@ profiles کتلی شي. د user له معلوماتو یوازې `_id` او `nam
 
 ## ۴. Partial update
 
-Admin کولای شي specialization، department، registrationNumber، availability
-او isActive بدل کړي. Doctor یوازې خپل specialization او availability بدلوي.
+Admin کولای شي specialization، photo، department، registrationNumber، availability
+او isActive بدل کړي. Doctor یوازې خپل specialization، photo او availability بدلوي.
 د بل doctor profile سمول **404** ورکوي؛ administrative fields د doctor
 له خوا بدلول **403** ورکوي. `user` او `createdBy` د بدلون وړ نه دي.
 

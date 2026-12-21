@@ -5,6 +5,7 @@ import { Plus, Search, Stethoscope } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import api from '../http.js';
+import UserAvatar from '../components/UserAvatar.jsx';
 
 export default function DoctorsPage() {
   const { user } = useAuth();
@@ -62,7 +63,7 @@ export default function DoctorsPage() {
             <caption className="sr-only">{t('Doctor directory')}</caption>
             <thead className="bg-canvas text-muted"><tr><th scope="col" className="p-4">{t('Doctor')}</th><th scope="col" className="p-4">{t('Specialization')}</th><th scope="col" className="p-4">{t('Department')}</th><th scope="col" className="p-4">{t('Profile status')}</th><th scope="col" className="p-4">{t('Action')}</th></tr></thead>
             <tbody className="divide-y divide-line">{result.doctors.map(doctor => <tr key={doctor._id}>
-              <td className="min-w-40 max-w-64 break-words p-4 font-semibold"><bdi>{doctor.user?.name || t('Account unavailable')}</bdi></td>
+              <td className="min-w-40 max-w-64 break-words p-4"><div className="flex items-center gap-3"><UserAvatar round user={{ name: doctor.user?.name || '?', avatar: doctor.photo }} className="h-12 w-12 text-lg ring-2 ring-accent-line" /><div className="min-w-0"><bdi className="font-semibold">{doctor.user?.name || t('Account unavailable')}</bdi><p className="mt-1 text-xs text-muted">{t('Professional profile')}</p></div></div></td>
               <td className="min-w-36 max-w-64 break-words p-4">{doctor.specialization}</td><td className="min-w-32 max-w-56 break-words p-4">{doctor.department}</td>
               <td className="p-4"><span className={'rounded-full px-3 py-1 text-xs font-semibold ' + (doctor.isActive ? 'bg-success-soft text-success' : 'bg-subtle text-muted')}>{t(doctor.isActive ? 'Active' : 'Inactive')}</span></td>
               <td className="p-4">{doctor.user?._id ? <Link to={'/doctors/' + doctor.user._id} aria-label={t('View {name}', { name: doctor.user.name })} className="font-semibold text-accent underline underline-offset-4">{t('View')}</Link> : <span className="text-muted">—</span>}</td>

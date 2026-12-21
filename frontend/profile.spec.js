@@ -6,6 +6,7 @@ const password = 'ExamplePassphrase123!';
 const newPassword = 'AnotherPassphrase456!';
 const original = { id, name: 'Fictional', lastName: 'Member', email: 'member@example.test', phone: '+93700000000', address: 'Fictional street', avatar: '', profileVersion: 0, role: 'patient', isActive: true, createdAt: '2026-12-01T06:00:00Z' };
 async function setup(page, role = 'patient') {
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: false } }));
   await page.addInitScript(() => localStorage.setItem('hospital-rx-token', 'fictional-profile-token'));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { ...original, role } } }));
   await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...original, role } } }));

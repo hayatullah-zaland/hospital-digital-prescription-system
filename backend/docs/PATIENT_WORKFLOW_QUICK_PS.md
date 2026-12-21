@@ -1,117 +1,246 @@
-# ۱. چمتووالی - یوازې د لومړي تمرین لپاره
+# ۱. چمتووالی او لومړني معلومات
 
 د یوه ناروغ لنډ عملي جریان | ۲۰۲۶-۱۲-۲۱
 
-دا څلور مخیز تمرین په ترتیب عملي کړه. ټول نومونه، دواوې، حساسیت او طبي متنونه خیالي دي؛ د حقیقي درملنې لپاره نه دي. هر ګام چې بریالی شو، وروسته بل ته لاړ شه. دا لارښود دی؛ ستا په اصلي ډیټابیس کې دا ګامونه نه دي اجرا شوي.
+ګامونه په ترتیب عملي کړه. ټول معلومات او درمل خیالي دي؛ د حقیقي درملنې لپاره نه دي. په بکسونو کې انګلیسي تڼۍ او بېلګې له کیڼ لوري لوستل کېږي. پښتو تشریح له ښي لوري ولوله.
 
-## ۱) سرورونه او مهم شرط
+## ۱) سرورونه او د ډیټابیس شرط
 
-Backend او Frontend کې جلا npm run dev وچلوه او د Vite پته پرانیزه. MongoDB باید Replica Set وي او JWT_SECRET او ثابت PRESCRIPTION_SIGNING_KEY_V1 تنظیم وي. ستا د وروستۍ کتنې MongoDB Standalone و؛ تر سم تنظیم مخکې حساب نښلول، ذخیره او dispensing د 503 خطا ورکولای شي. یوازې Refresh دا شرط نه پوره کوي.
+د پروژې دواړه برخې چالان کړه. ډیټابیس باید د معاملاتو ملاتړ ولري. د وروستۍ کتنې عادي ډیټابیس تر سم تنظیم مخکې د حساب نښلول او د درملتون لیکنې نه شي بشپړولای. د ننوتلو راز او ثابت لاسلیک کیلي هم پکار دي.
 
-## ۲) Admin - د تمرین حسابونه
+```text
+Backend / Frontend: npm run dev
+MongoDB: Replica Set | JWT_SECRET | PRESCRIPTION_SIGNING_KEY_V1
+```
 
-په موجود Admin حساب ننوځه. Users کې د Receptionist، Doctor، Hospital pharmacist او Patient څلور فعال حسابونه جوړ کړه. خیالي ایمیلونه: reception.demo@example.test، doctor.demo@example.test، pharmacy.demo@example.test او patient.demo@example.test. خپل ازمایښتي پاسورډونه وساته؛ دلته یې مه لیکه. که حسابونه موجود وي، بیا یې مه جوړوه.
+## ۲) اډمین: د حسابونو چمتو کول
 
-## ۳) Admin - ډاکټر او کاري وخت
+د موجود اډمین له حسابه لاندې څلور فعال حسابونه جوړ کړه. که مخکې موجود وي، بیا یې مه جوړوه. خپل ازمایښتي پاسورډونه په شخصي ډول وساته.
 
-Doctors > Add doctor profile: د Doctor حساب وټاکه؛ Specialization = General Medicine، Department = Outpatient، Registration number = DEMO-DOC-01. Active profile وساته. Weekly availability کې د ملاقات د ورځې وخت، مثلاً 08:00 تر 18:00، خوندي کړه. تمه: فعال پروفایل او خالي ۳۰ دقیقې وختونه.
+```text
+Users: receptionist         reception.demo@example.test
+       doctor               doctor.demo@example.test
+       hospital_pharmacist  pharmacy.demo@example.test
+       patient              patient.demo@example.test
+```
 
-## ۴) Admin - خیالي دواوې او قاعده
+## ۳) اډمین: ډاکټر او کاري وخت
 
-Medicine catalog کې Ingredients: DEMO-ING-A، DEMO-ING-B او DEMO-ING-C جوړ کړه. Medicines کې DEMO-MED-A یوازې له A او DEMO-MED-B یوازې له B سره وتړه؛ نومونه Fictional Medicine A او Fictional Medicine B، form = tablet، strength = 10 demo units او 20 demo units. د ingredient Add عمل بشپړ کړه. Interaction rules کې د A/B جوړې لپاره No interaction in this fictional example ثبت کړه؛ دقیق outcome = no_demo_interaction.
+د ډاکټر حساب وټاکه، پروفایل یې فعال وساته او د ملاقات د ورځې کاري وخت ثبت کړه. تمه: فعال پروفایل او خالي دېرش دقیقې وختونه.
 
-## ۵) Admin - درملتون او اجازه
+```text
+Doctors > Add doctor profile > Save profile
+Specialization: General Medicine | Department: Outpatient
+Registration number: DEMO-DOC-01 | Weekly availability: 08:00-18:00
+```
 
-Pharmacies > Register pharmacy: Code = DEMO-PHARM-01، Name = Fictional Teaching Pharmacy، Type = hospital، پته = Fictional clinic street، شمېره = +93700222333. خوندي، Approve او active یې وساته. Pharmacy memberships کې pharmacy.demo@example.test ته Grant membership ورکړه. هر تایید ته واضح خیالي دلیل ولیکه.
+## ۴) اډمین: خیالي مواد، درمل او قاعده
 
-## ۶) Pharmacist - لومړنۍ ذخیره
+درې مواد او دوه درمل جوړ کړه. لومړی درمل یوازې له لومړي، دوهم یوازې له دوهم مواد سره وتړه. د دواړو موادو د جوړې لپاره لاندې خیالي قاعده ثبت کړه. درېیم مواد د حساسیت د تمرین لپاره جلا دی.
 
-د Sidebar لاندې Sign out ووهه او Pharmacist ته ننوځه. Medicine inventory کې خپل درملتون پرانیزه. Receive stock batch: د A لپاره DEMO-LOT-A-01، مقدار 12؛ د B لپاره DEMO-LOT-B-01، مقدار 8. د ختمېدو نېټه راتلونکې وټاکه او دلیل ولیکه. تمه: A = 12 او B = 8. که دا ذخیره مخکې ثبت وي، بیا یې مه زیاتوه.
+```text
+Ingredients: DEMO-ING-A | DEMO-ING-B | DEMO-ING-C
+DEMO-MED-A: Fictional Medicine A | 10 demo units | tablet | Ingredient A
+DEMO-MED-B: Fictional Medicine B | 20 demo units | tablet | Ingredient B
+Interaction rules: A + B > No interaction in this fictional example
+```
 
-# ۲. ریسپشن او ډاکټر - ناروغ تر معاینې
+## ۵) اډمین: درملتون او غړیتوب
 
-هر ځل د رول د بدلولو لپاره د Sidebar لاندې Sign out وکاروه. د یوه browser عادي tabs یو Login شریکوي؛ حسابونه وار په وار وکاروه.
+دا خیالي داخلي درملتون ثبت، تایید او فعال کړه. د درملتون کارکوونکي ته فعال غړیتوب ورکړه. هر تایید ته د روزنې واضح دلیل ولیکه.
 
-## ۷) Receptionist - ناروغ ثبت کړه
+```text
+Pharmacies > Register pharmacy > Approve
+DEMO-PHARM-01 | Fictional Teaching Pharmacy | hospital
+Address: Fictional clinic street | Phone: +93700222333
+Pharmacy memberships > Grant membership: pharmacy.demo@example.test
+```
 
-Patients > Register patient: Full name = Fictional Ahmad، Date of birth = 1998-05-10، Gender = male، Phone = +93700111222، Address = Fictional Kabul address. د خپلوان نوم = Fictional Brother، Relationship = Brother، Phone = +93711222333، Address = Fictional Kandahar address، اضافي معلومات = د روزنې خیالي اړیکه. Save patient ووهه. تمه: جزئیات او د خپلوان معلومات ښکاره شي؛ Patient ID وساته.
+## ۶) د درملتون کارکوونکی: لومړنۍ ذخیره
 
-## ۸) Admin - یوازې د Patient portal لاسرسی
+د څنګ مېنو له لاندې د وتلو تڼۍ ووهه او د درملتون حساب ته ننوځه. خپل درملتون وټاکه، دوه زېرمې ثبت کړه؛ د ختمېدو نېټه راتلونکې او دلیل یې خیالي وي. پخوانۍ ثبت شوې ذخیره بیا مه زیاتوئ.
 
-د همدې ناروغ په جزئیاتو کې Patient portal access پرانیزه. patient.demo@example.test وټاکه، د هویت د کتنې checkbox تایید کړه، دلیل ولیکه او Link verified account ووهه. تمه: Linked account. دا د ناروغ د ثبت تایید نه دی؛ یوازې Login له همدې طبي ریکارډ سره نښلوي. د Login User ID او Patient ID جلا دي.
+```text
+Medicine inventory > Receive stock batch
+Medicine A | DEMO-LOT-A-01 | Quantity: 12
+Medicine B | DEMO-LOT-B-01 | Quantity: 8
+```
 
-## ۹) Receptionist - ملاقات وټاکه
+# ۲. ریسپشن او ډاکټر: له ثبت تر معاینې
 
-Appointments > Book appointment: همدا ناروغ او مخکې جوړ شوی ډاکټر وټاکه. د کابل د نن ورځې نږدې راتلونکی خالي slot واخله؛ مثلاً که اوس 10:08 وي، خالي 10:30. وخت باید په availability کې وي. تمه: scheduled. Appointment ID وساته؛ د معاینې د پیل لپاره باید ټاکلی وخت راورسېږي.
+حسابونه وار په وار وکاروه. د یوه براوزر عادي ټبونه د ننوتلو حساب شریکوي؛ د رول بدلولو لپاره له څنګ مېنو ووځه او بیا ننوځه.
 
-## ۱۰) Receptionist، بیا Doctor - حاضر او پیل
+## ۷) ریسپشن: ناروغ او خپلوان ثبت کړه
 
-Receptionist د ملاقات په جزئیاتو کې Update appointment status > Checked in > Update status وکاروي. وروسته د همدې ملاقات Doctor ته ننوځه. کله چې ټاکلی وخت ورسېږي، In progress وټاکه. تمه: in_progress. تر حساسیت، نسخې او لاسلیک پورې ملاقات مه completed کوه.
+د ناروغ فورمه په دې خیالي معلوماتو ډکه کړه. خوندي یې کړه، جزئیات وګوره او د ناروغ د ریکارډ پېژندشمېره وساته. د خپلوان اضافي معلوماتو کې د روزنې خیالي اړیکه ولیکه.
 
-## ۱۱) Doctor - خیالي حساسیت ثبت او تایید کړه
+```text
+Patients > Register patient > Save patient
+Full name: Fictional Ahmad | Date of birth: 1998-05-10 | Gender: male
+Phone: +93700111222 | Address: Fictional Kabul address
+Relative full name: Fictional Brother | Relationship to patient: Brother
+Relative phone number: +93711222333 | Relative address: Fictional Kandahar
+```
 
-Patient allergies > Record allergy report: substance = Fictional Component C، kind = Allergy، source = Patient reported، reaction = د روزنې خیالي خارښت. Ingredient mapping کې هماغه Ingredient C په څرګند ډول وټاکه. Save؛ بیا د راپور د سمون په Clinical review کې Confirmed او د کتنې دلیل ورکړه. تمه: confirmed او C mapping. C د A او B له دواوو جلا دی؛ د حقیقي ناروغ حساسیت د تمرین د بریا لپاره مه بدلوه.
+## ۸) اډمین: د ناروغ شخصي حساب ونښلوه
 
-## ۱۲) Doctor - طبي یادښت بشپړ کړه
+د همدې ناروغ په جزئیاتو کې لاندې حساب وټاکه، د هویت کتنه تایید او دلیل ولیکه. تمه: فعاله اړیکه. دا د ثبت تایید نه دی؛ یوازې د ناروغ ننوتلو ته اجازه ورکوي. د ننوتلو حساب او طبي ریکارډ جلا پېژندشمېرې لري.
 
-د ملاقات له جزئیاتو Create medical note پرانیزه. Symptoms = خیالي شکایت، Diagnosis = خیالي تشخیص، Observations = د روزنې مثال. اختیاري اندازې چې نه کاروې تشې پرېږده. Save؛ Draft وګوره او Finalize تایید کړه. تمه: finalized. ناروغ ته د Doctor تش Draft نه خپرېږي.
+```text
+Patient portal access > patient.demo@example.test > Link verified account
+Expected: Linked account
+```
 
-# ۳. ډاکټر او درملتون - نسخه تر منلو
+## ۹) ریسپشن: ملاقات وټاکه
 
-دوه خیالي دواوې، د A/B قاعده او تایید شوی C حساسیت د دې تمرین یوځای چمتووالی دی. د حقیقي درملو په اړه طبي پرېکړه ترې مه اخله.
+همدا ناروغ او چمتو شوی ډاکټر وټاکه. د نن ورځې نږدې راتلونکی خالي وخت واخله چې د ډاکټر په کاري وخت کې وي. د ملاقات پېژندشمېره وساته او ټاکلي وخت ته انتظار وباسه.
 
-## ۱۳) Doctor - دوه کرښې نسخه
+```text
+Appointments > Book appointment | Expected: scheduled
+Example: current time 10:08 > choose an available 10:30 slot
+```
 
-د روان ملاقات جزئیات > Create prescription draft. خیالي Diagnosis ولیکه. Fictional Medicine A وټاکه او Add medicine line ووهه؛ بیا B هم ورزیاته کړه. د هرې دوا Dosage، Frequency او Duration ته «د روزنې خیالي مثال» او Instructions ته «د حقیقي استعمال لپاره نه ده» ولیکه. Save prescription draft. تمه: draft، دوه دواوې او تازه revision. Prescription ID وساته.
+## ۱۰) ریسپشن او بیا ډاکټر: حاضرول او پیل
 
-## ۱۴) Doctor - Safety check
+ریسپشن ناروغ حاضر کړي. بیا د همدې ملاقات ډاکټر ته ننوځه او کله چې ټاکلی وخت ورسېږي، معاینه پیل کړه. تر نسخې او لاسلیک مخکې ملاقات مه بشپړوه.
 
-Run new simulated check ووهه. تمه: تازه بشپړ clear. warning یا unknown وي، لاسلیک مه تکراروه؛ A/B ingredients او د جوړې قاعده، د C تایید او mapping وګوره. بل فعال unmapped حساسیت هم unknown جوړولای شي. د نسخې له بدلون وروسته نوی check پکار دی. clear یوازې د همدې محدودو خیالي معلوماتو پایله ده، حقیقي طبي خوندیتوب نه تضمینوي.
+```text
+Receptionist: Update appointment status > Checked in > Update status
+Doctor: In progress > Update status | Expected: in_progress
+```
 
-## ۱۵) Doctor - تعلیمي لاسلیک
+## ۱۱) ډاکټر: خیالي حساسیت تایید کړه
 
-په signing فورمه کې د A ټول ورکول کېدونکی مقدار 10 او د B مقدار 6 ولیکه. دا د ذخیرې واحدونه دي؛ له دوز څخه په اتومات نه حسابېږي. د simulation checkbox تایید کړه، د همدې Doctor اوسنی پاسورډ ورکړه او Sign academic prescription ووهه. تمه: signed او د محتوا د integrity تصدیق. له لاسلیک وروسته عادي Edit نشته.
+د درېیم موادو خیالي راپور ثبت کړه؛ غبرګون ته خیالي خارښت ولیکه. مواد په څرګند ډول وټاکه، یوازې نوم لیکل بسنه نه کوي. وروسته راپور د دلیل په ورکولو تایید کړه. د حقیقي ناروغ حساسیت د تمرین لپاره مه بدلوه.
 
-## ۱۶) Doctor - درملتون ته ولېږه
+```text
+Patient allergies > Record allergy report
+Substance: Fictional Component C | Mapping: Ingredient C
+Kind: Allergy | Source: Patient reported | Clinical review: Confirmed
+```
 
-Choose destination pharmacy > Fictional Teaching Pharmacy > Confirm prescription transmission؛ تایید ومنه. تمه: Queued for pharmacy یا queued. Transmission ID وساته. دا درملتون باید approved او active وي. که شبکه پرې شي، د نوې نسخې یا نوې غوښتنې تر جوړولو مخکې موجود delivery وګوره.
+## ۱۲) ډاکټر: طبي یادښت بشپړ کړه
 
-## ۱۷) Pharmacist - ترلاسه کول
+له ملاقات څخه نوی طبي یادښت پرانیزه. شکایت، تشخیص او مشاهدې خیالي ولیکه؛ نه کارېدونکې اختیاري اندازې تشې پرېږده. یادښت وساته او بیا یې بشپړول تایید کړه. تشه مسوده ناروغ ته نه خپرېږي.
 
-د همدې درملتون Hospital pharmacist ته ننوځه. Prescription transmissions کې delivery پرانیزه. د processing په فورمه کې د ترلاسه کولو عمل وټاکه، Processing reason ولیکه او Confirm pharmacy action تایید کړه. تمه: Received by pharmacy یا received. که delivery نه ښکاري، خپل فعال membership او ټاکل شوی درملتون وګوره.
+```text
+Create medical note > Save > Finalize | Expected: finalized
+```
 
-## ۱۸) Pharmacist - د نسخې منل
+# ۳. ډاکټر او درملتون: نسخه تر منلو
 
-د همدې delivery په فورمه کې د منلو عمل وټاکه، دلیل ولیکه او Confirm pharmacy action بیا تایید کړه. تمه: Accepted by pharmacy یا accepted. اوس د batch ټاکلو او دوا سپارلو ته لاړ شه. د اصلي تمرین نسخه Reject مه کوه؛ د ردولو تمرین جلا delivery غواړي.
+په دې تمرین کې دوه درمل، د دواړو موادو د تعامل قاعده او د درېیم موادو تایید شوی حساسیت یوځای کارېږي. ټولې پایلې یوازې تعلیمي دي.
 
-# ۴. درمل سپارل، د ناروغ کتنه او وروستی چک
+## ۱۳) ډاکټر: د دوو درملو نسخه جوړه کړه
 
-دا مقدارونه یوازې د همدې تمرین لپاره دي: لومړنی stock A = 12 او B = 8؛ د signed نسخې ټول plan A = 10 او B = 6.
+د روان ملاقات څخه نسخه پرانیزه. دواړه درمل په جلا کرښو ورزیات کړه. تشخیص، دوز، تکرار او موده خیالي ولیکه؛ لارښوونو ته ولیکه چې د حقیقي استعمال لپاره نه ده. د نسخې پېژندشمېره وساته.
 
-## ۱۹) Pharmacist - لومړی جزوي سپارل
+```text
+Create prescription draft > Add medicine line > Save prescription draft
+Medicines: Fictional Medicine A + Fictional Medicine B | Expected: draft
+Fields: Diagnosis | Dosage | Frequency | Duration | Instructions
+```
 
-Allocate dispensing batches: د A لپاره DEMO-LOT-A-01 batch وټاکه، مقدار 4 او دلیل ولیکه. Confirm dispensing تایید کړه. تمه: partially_dispensed؛ د A stock = 8، د B stock = 8. د نسخې پاتې مقدار A = 6 او B = 6 دی.
+## ۱۴) ډاکټر: د خوندیتوب تعلیمي کتنه
 
-## ۲۰) Pharmacist - پاتې درمل بشپړ کړه
+نوې کتنه وچلوه. تمه: تازه، بشپړه او بې خبرداري خیالي پایله. که معلومات نامعلوم یا خبرداری وي، د موادو تړاو، قاعده او حساسیت وګوره؛ لاسلیک په زور مه تکراروه. له هر سمون وروسته نوې کتنه پکار ده.
 
-بیا allocation پرانیزه. د A له هماغه batch څخه 6 او د B له DEMO-LOT-B-01 څخه 6 وټاکه؛ دواړه په یوه عمل تایید کړه. تمه: dispensed؛ د نسخې دواړه پاتې مقدارونه صفر، د ذخیرې A = 2 او B = 2. Dispense records او Stock movements وګوره. بشپړه شوې نسخه بیا مه سپاره.
+```text
+Run new simulated check | Required: clear and current
+Blocked: warning | unknown | stale
+```
 
-## ۲۱) Doctor - ملاقات وتړه
+## ۱۵) ډاکټر: تعلیمي لاسلیک
 
-د همدې Doctor حساب ته بېرته ننوځه. د ملاقات یادښت finalized او نسخه signed وګوره، بیا حالت Completed ته واړوه. تمه: completed. د تمرین دا ترتیب تعقیب کړه؛ په عادي کار کې د معاینې او د درملتون وختونه جلا کېدای شي.
+د لومړي درمل ټول سپارل کېدونکي واحدونه لس او د دوهم شپږ ولیکه. دا د ذخیرې مقدار دی، له دوز څخه نه حسابېږي. د تعلیمي حالت منل تایید کړه او خپل اوسنی پاسورډ ورکړه. له لاسلیک وروسته عادي سمون نشته.
 
-## ۲۲) Patient - خپل معلومات وګوره
+```text
+Dispense plan: Medicine A = 10 | Medicine B = 6
+Sign academic prescription | Expected: signed; integrity valid
+```
 
-patient.demo@example.test ته ننوځه. Patient portal کې خپل ملاقات، finalized طبي تاریخچه، signed نسخه، حساسیت او Dispense history وګوره. باید یوازې د همدې linked ناروغ معلومات وي. که د Admin فعال account link نه وي، Portal نه خلاصېږي؛ د ناروغ ثبت بیا مه تکراروه.
+## ۱۶) ډاکټر: نسخه درملتون ته ولېږه
 
-## ۲۳) Admin - راپور او تاریخچه
+هماغه تایید شوی فعال درملتون وټاکه او لېږل تایید کړه. د لېږد پېژندشمېره وساته. که شبکه پرې شي، د بیا لېږلو مخکې موجوده پایله وګوره.
 
-Reports کې د تمرین موده او Appointments/Prescriptions راپور واخله؛ اړتیا وي CSV هم ښکته کړه. Audit logs کې patient_linked او د نسخې/درملتون اړوند موجود events وګوره. د Dashboard شمېرې له خپل مجاز scope سره پرتله کړه؛ د هرې برخې ټول شمېر د یوه ناروغ معنا نه لري.
+```text
+Choose destination pharmacy > Fictional Teaching Pharmacy
+Confirm prescription transmission | Expected: queued
+```
 
-## ۲۴) وروستۍ پایله په خپله نښه کړه
+## ۱۷) د درملتون کارکوونکی: ترلاسه کول
 
-[ ] ناروغ او خپلوان خوندي دي. [ ] ملاقات completed دی. [ ] یادښت finalized دی. [ ] نسخه signed ده. [ ] delivery dispensed دی. [ ] stock A = 2 او B = 2 دی. [ ] Patient خپل معلومات ویني. که کوم چک ناسم وي، د هماغه ګام جزئیات ولوله؛ ټول معلومات مه پاکوه.
+د همدې درملتون حساب ته ننوځه، نسخه پیدا کړه او د ترلاسه کولو عمل له دلیل سره تایید کړه. که نسخه نه ښکاري، خپل فعال غړیتوب او ټاکل شوی درملتون وګوره.
 
-## که خطا راغله
+```text
+Prescription transmissions > Processing reason > Confirm pharmacy action
+Expected: received / Received by pharmacy
+```
 
-503: Replica Set یا signing key چمتووالی وګوره. 403: سم رول او خپل patient/pharmacy ارتباط وګوره. 409: Reload کړه او وروستی حالت ولوله. د ملاقات پیل بند وي: ټاکلي وخت ته انتظار وباسه. پایله نامعلومه وي: لومړی ریکارډ، delivery او stock وګوره؛ په ړندو تکراري کلیکونو کار مه کوه. پاسورډ، token او key په راپور کې مه خپروه.
+## ۱۸) د درملتون کارکوونکی: نسخه ومنه
+
+اوس د منلو عمل وټاکه، دلیل ورکړه او تایید یې کړه. تمه: منل شوې نسخه. د اصلي تمرین نسخه مه ردوئ؛ د ردولو ازموینه جلا نسخه غواړي.
+
+```text
+Accept > Processing reason > Confirm pharmacy action
+Expected: accepted / Accepted by pharmacy
+```
+
+# ۴. درمل سپارل او وروستۍ کتنه
+
+مقدارونه د همدې خیالي تمرین له معلوماتو سره پرتله کړه. بشپړه شوې نسخه بیا مه سپاره او اصلي معلومات د ناکامې ازموینې لپاره مه پاکوه.
+
+## ۱۹) د درملتون کارکوونکی: لومړی جزوي سپارل
+
+د لومړي درمل له ثبت شوې زېرمې څلور واحده وټاکه، دلیل ولیکه او سپارل تایید کړه. تمه: نسخه په جزوي ډول سپارل شوې وي. د دواړو درملو پاتې مقدارونه لاندې وګوره.
+
+```text
+Allocate dispensing batches > DEMO-LOT-A-01: 4 > Confirm dispensing
+Status: partially_dispensed | Stock: A = 8, B = 8
+Prescription remaining: A = 6, B = 6
+```
+
+## ۲۰) د درملتون کارکوونکی: پاتې مقدار بشپړ کړه
+
+له دواړو زېرمو پاتې شپږ شپږ واحده په یوه عمل وسپاره. تمه: نسخه بشپړه سپارل شوې، پاتې غوښتنه صفر او د هر درمل موجودي دوه واحده وي. د سپارلو تاریخچه او د ذخیرې حرکتونه وګوره.
+
+```text
+DEMO-LOT-A-01: 6 | DEMO-LOT-B-01: 6 > Confirm dispensing
+Status: dispensed | Stock: A = 2, B = 2 | Remaining: A = 0, B = 0
+```
+
+## ۲۱) ډاکټر: ملاقات وتړه
+
+د همدې ډاکټر حساب ته بېرته ننوځه. یادښت او لاسلیک شوې نسخه وګوره، بیا ملاقات بشپړ کړه. دا د تمرین ترتیب دی؛ په عادي کار کې د معاینې او د درملتون وخت جلا کېدای شي.
+
+```text
+Appointments > Update appointment status > Completed
+```
+
+## ۲۲) ناروغ: خپل معلومات وګوره
+
+د لاندې ناروغ حساب ته ننوځه. خپل ملاقات، بشپړه طبي تاریخچه، لاسلیک شوې نسخه، حساسیت او د درملو د ترلاسه کولو تاریخچه وګوره. له اډمین سره فعاله اړیکه نه وي، شخصي معلومات نه خلاصېږي.
+
+```text
+patient.demo@example.test > Patient portal
+Appointments | Medical history | Prescriptions | Allergies | Dispense history
+```
+
+## ۲۳) اډمین: راپور او تاریخچه
+
+د تمرین د مودې راپور واخله او د حساب نښلولو، نسخې او درملتون موجودې پېښې وګوره. د عمومي پاڼې شمېرې د خپل حساب له اجازو سره پرتله کړه؛ ټول شمېر د یوه ناروغ معنا نه لري.
+
+```text
+Reports > Appointments / Prescriptions > CSV
+Audit logs | Dashboard
+```
+
+## ۲۴) وروستی چک او د خطا حل
+
+ناروغ او خپلوان خوندي، ملاقات بشپړ، یادښت بشپړ، نسخه لاسلیک او درمل سپارل شوي وي. ناروغ خپل معلومات وویني. د یوه ګام خطا وي، هماغه ګام وګوره. د نامعلومې پایلې پر مهال لومړی موجود حالت ولوله؛ ړوند تکرار مه کوه.
+
+```text
+Final stock: A = 2, B = 2
+503: Check Replica Set / signing key | 403: Check role and access
+409: Reload current state | Early appointment: wait for its start time
+```

@@ -1,0 +1,106 @@
+import { test, expect } from './browserTest.js';
+import { translations } from './translations.js';
+
+async function login(page, role = 'hospital_admin') {
+  const user = { id: 'chatbot-test-user', name: 'Fictional Member', email: 'guide@example.test', role };
+  await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-chat-token' } }));
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
+  await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
+  await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: { notifications: { unread: 0 }, generatedAt: '2026-12-21T06:00:00Z' } } }));
+  await page.route('**/api/patients?*', route => route.fulfill({ json: { patients: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } }));
+  await page.goto('/login');
+  await page.getByLabel('Email address', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill('ExamplePassphrase123!');
+  await page.getByLabel('Account role').selectOption(role);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+}
+
+test('navbar opens a fixed right drawer with keyboard focus and guide navigation', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page);
+  const trigger = page.getByRole('button', { name: 'Open system chatbot' });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'System chatbot' });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByLabel('Your question')).toBeFocused();
+  const bounds = await dialog.boundingBox();
+  expect(bounds.x + bounds.width).toBe(1366);
+  expect(bounds.height).toBe(768);
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => document.querySelector('#system-chatbot').contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.mouse.click(100, 100);
+  await expect(dialog).toBeHidden();
+  await trigger.click();
+  await dialog.getByRole('button', { name: 'Patients', exact: true }).click();
+  await expect(dialog.getByRole('log')).toContainText('Reception can save immediately');
+  await page.screenshot({ path: info.outputPath('chatbot-desktop.png') });
+  await page.getByRole('button', { name: 'Close chatbot' }).click();
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await trigger.click();
+  await expect(dialog).toHaveCSS('background-color', 'rgb(19, 30, 48)');
+  await page.screenshot({ path: info.outputPath('chatbot-dark-desktop.png'), animations: 'disabled' });
+  await dialog.getByRole('link', { name: 'Open this section' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Patients', exact: true })).toBeVisible();
+});
+
+for (const [language, question, expected] of [
+  ['ps', 'د ناروغانو ثبت څنګه وکړم؟', 'ریسپشن ناروغ سمدستي خوندي کولای شي'],
+  ['fa', 'چطور بیمار را ثبت کنم؟', 'پذیرش می‌تواند فوراً ذخیره کند'],
+]) test(language + ' mobile chat translates guides without changing the right side', async ({ page }, info) => {
+  await login(page, 'receptionist');
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.locator('#ui-language').selectOption(language);
+  const t = key => translations[language][key] || key;
+  await page.getByRole('button', { name: t('Open system chatbot') }).click();
+  const dialog = page.getByRole('dialog');
+  await page.getByLabel(t('Your question')).fill(question);
+  await page.getByLabel(t('Your question')).press('Enter');
+  await expect(dialog.getByRole('log')).toContainText(expected);
+  const bounds = await dialog.boundingBox();
+  expect(bounds.x).toBe(0); expect(bounds.width).toBe(320);
+  expect(await page.locator('html').getAttribute('dir')).toBe('ltr');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (language === 'ps') await expect(dialog).toHaveCSS('font-family', /Bahij Zar/);
+  await page.screenshot({ path: info.outputPath('chatbot-' + language + '-mobile.png') });
+  await page.getByRole('button', { name: t('Close chatbot') }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('patient gets honest fallback, no restricted links, clear and logout remove chat', async ({ page }) => {
+  await login(page, 'patient');
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Users', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Enter a question');
+  await page.getByLabel('Your question').fill('delete user');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('log')).toContainText('Your account cannot open it');
+  await expect(dialog.getByRole('link')).toHaveCount(0);
+  await page.getByLabel('Your question').fill('<img src=x onerror=alert(1)>');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('log')).toContainText('I could not match this question');
+  await expect(dialog.locator('img')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await expect(dialog.getByRole('log')).not.toContainText('delete user');
+  await page.getByLabel('Your question').fill('my profile');
+  await page.getByLabel('Your question').press('Enter');
+  await page.getByRole('button', { name: 'Close chatbot' }).click();
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  await expect(dialog.getByRole('log')).toContainText('my profile');
+  expect(await page.evaluate(() => Object.values(localStorage).join(' ').includes('my profile'))).toBe(false);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  await expect(page.getByRole('dialog').getByRole('log')).not.toContainText('my profile');
+  await page.getByRole('button', { name: 'Close chatbot' }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('#system-chatbot')).toHaveCount(0);
+});

@@ -11,6 +11,7 @@
     "test:dashboard": "playwright test dashboard.spec.js",
     "test:patients": "playwright test patients.spec.js",
     "test:appearance": "playwright test appearance.spec.js",
+    "test:chatbot": "node --test systemGuide.test.js && playwright test chatbot.spec.js",
     "test:doctors": "playwright test doctors.spec.js",
     "test:appointments": "playwright test appointments.spec.js",
     "test:medical-records": "playwright test medical-records.spec.js",

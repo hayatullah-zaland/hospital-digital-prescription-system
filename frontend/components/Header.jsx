@@ -10,6 +10,7 @@ import NavbarClock from './NavbarClock.jsx';
 import MessageIndicator from './MessageIndicator.jsx';
 import { messageRoles } from '../messages.js';
 import UserAvatar from './UserAvatar.jsx';
+import SystemChatbot from './SystemChatbot.jsx';
 
 export default function Header({ isSidebarOpen, onToggleSidebar }) {
   const { user } = useAuth();
@@ -27,6 +28,7 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
           <AppearanceControls />
           <NotificationBell key={user.id || user._id} />
           {messageRoles.includes(user.role) && <MessageIndicator key={'messages-' + (user.id || user._id)} />}
+          <SystemChatbot key={'chatbot-' + (user.id || user._id)} />
           <Link to="/account" className="hidden w-52 shrink-0 items-center gap-3 rounded-xl border-s border-line ps-4 lg:flex">
             <UserAvatar user={user} className="h-10 w-10" />
             <span className="min-w-0 flex-1"><bdi className="block truncate text-sm font-semibold">{user.name} {user.lastName}</bdi><span className="block truncate text-xs text-muted">{t(roleNames[user.role])}</span></span>

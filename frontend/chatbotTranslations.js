@@ -1,5 +1,13 @@
 export const chatbotTranslations = {
   ps: {
+    'How can I help you?': 'څنګه مرسته درسره وکړم؟',
+    'Explain the patient journey': 'د ناروغ بشپړ جریان تشریح کړه',
+    'Help me with my account': 'د خپل حساب په برخه کې مرسته غواړم',
+    'Help me solve a system error': 'د سیستم د خطا په حل کې مرسته وکړه',
+    'How do I change the language?': 'ژبه څنګه بدلولای شم؟',
+    'Get an API key': 'د API کیلي ترلاسه کړئ',
+    'Enter to send · Shift + Enter for a new line': 'Enter: لېږل · Shift + Enter: نوې کرښه',
+    'Question length': 'د پوښتنې اوږدوالی',
     'AI project assistant': 'د پروژې ځیرک مرستندوی',
     'AI is not configured. Free built-in help topics remain available; ask your administrator to enable AI.': 'ځیرک مرستندوی لا نه دی تنظیم شوی. وړیا چمتو لارښود کار کوي؛ د فعالولو لپاره له اډمین سره اړیکه ونیسئ.',
     'Ask general questions or explore this project. Questions and recent chat are sent to OpenAI. Do not enter patient details, passwords or secrets. Chat clears on sign out or refresh.': 'عمومي یا د پروژې پوښتنې وکړئ. پوښتنه او وروستۍ خبرې OpenAI ته لېږل کېږي. د ناروغ شخصي معلومات، پاسورډ او رازونه مه لیکئ. په وتلو یا تازه کولو خبرې پاکېږي.',
@@ -12,6 +20,14 @@ export const chatbotTranslations = {
     'The AI service is unavailable. Try again, or use the help topics below.': 'ځیرک خدمت اوس ځواب نه ورکوي. بیا هڅه وکړئ یا لاندې چمتو لارښود وکاروئ.',
   },
   fa: {
+    'How can I help you?': 'چگونه کمک تان کنم؟',
+    'Explain the patient journey': 'روند کامل مریض را توضیح بده',
+    'Help me with my account': 'برای حساب خود کمک می‌خواهم',
+    'Help me solve a system error': 'در حل خطای سیستم کمک کن',
+    'How do I change the language?': 'چگونه زبان را تغییر بدهم؟',
+    'Get an API key': 'دریافت کلید API',
+    'Enter to send · Shift + Enter for a new line': 'Enter: ارسال · Shift + Enter: سطر جدید',
+    'Question length': 'طول پرسش',
     'AI project assistant': 'دستیار هوشمند پروژه',
     'AI is not configured. Free built-in help topics remain available; ask your administrator to enable AI.': 'دستیار هوشمند هنوز تنظیم نشده است. راهنمای آماده رایگان فعال است؛ برای فعال‌سازی با مدیر تماس بگیرید.',
     'Ask general questions or explore this project. Questions and recent chat are sent to OpenAI. Do not enter patient details, passwords or secrets. Chat clears on sign out or refresh.': 'پرسش عمومی یا درباره پروژه بپرسید. پرسش و گفتگوی اخیر به OpenAI فرستاده می‌شود. معلومات شخصی مریض، رمز و اسرار را وارد نکنید. گفتگو با خروج یا تازه‌سازی پاک می‌شود.',

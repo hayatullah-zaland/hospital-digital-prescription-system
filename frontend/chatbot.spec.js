@@ -26,6 +26,7 @@ test('AI mode sends bounded chat to the backend, displays errors and clears pend
     expect(body).not.toHaveProperty('apiKey');
     expect(Object.keys(body).sort()).toEqual(['history', 'language', 'question']);
     if (calls === 1) {
+      expect(body.question).toBe('Explain the patient journey');
       expect(body.history).toEqual([]);
       await route.fulfill({ json: { reply: 'Hospital Rx connects reception, doctors and pharmacies. <b>Plain text</b>' } });
     } else if (calls === 2) {
@@ -41,8 +42,9 @@ test('AI mode sends bounded chat to the backend, displays errors and clears pend
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('AI project assistant');
   await expect(dialog).toContainText('sent to OpenAI');
-  await page.getByLabel('Your question').fill('Explain our project');
-  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(dialog.getByRole('heading', { name: 'How can I help you?' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('chatbot-welcome.png') });
+  await dialog.getByRole('button', { name: 'Explain the patient journey', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('connects reception, doctors');
   await expect(dialog.getByRole('log')).toContainText('<b>Plain text</b>');
   await expect(dialog.getByRole('log').locator('b')).toHaveCount(0);
@@ -55,7 +57,7 @@ test('AI mode sends bounded chat to the backend, displays errors and clears pend
   await expect(page.getByRole('button', { name: 'Send question' })).toBeDisabled();
   await page.getByRole('button', { name: 'Clear chat' }).click();
   await expect(page.getByRole('button', { name: 'Send question' })).toBeEnabled();
-  await expect(dialog.getByRole('log')).not.toContainText('Explain our project');
+  await expect(dialog.getByRole('log')).not.toContainText('Hospital Rx connects reception');
   await page.waitForTimeout(900);
   await expect(dialog.getByRole('log')).not.toContainText('Late answer');
 });
@@ -83,6 +85,7 @@ test('navbar opens a fixed right drawer with keyboard focus and guide navigation
   await page.mouse.click(100, 100);
   await expect(dialog).toBeHidden();
   await trigger.click();
+  await dialog.getByText('Browse help topics', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Patients', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('Reception can save immediately');
   await page.screenshot({ path: info.outputPath('chatbot-desktop.png') });

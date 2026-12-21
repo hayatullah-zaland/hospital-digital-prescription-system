@@ -116,6 +116,20 @@ body {
   background: rgb(2 6 23 / 40%);
 }
 
+/* د چټ رنګونه د ګډې روښانه او تیاره بڼې متغیرونه کاروي. */
+.chat-heading {
+  background: linear-gradient(125deg, var(--surface), color-mix(in srgb, var(--surface) 92%, var(--primary)));
+}
+.chat-welcome {
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--primary) 7%, transparent), transparent 65%);
+}
+.chat-suggestion:hover {
+  background: var(--accent-soft);
+}
+.chat-typing-dot {
+  animation-duration: 1s;
+}
+
 /* د Dashboard کارتونه او چارتونه له ګډ Light/Dark theme سره سمېږي. */
 .dashboard-panel {
   border: 1px solid var(--line);

@@ -8,6 +8,7 @@ async function signIn(page, role, fields) {
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-dashboard-token' } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
   await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...user, profileVersion: 0 } } }));
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: false, provider: 'openai' } }));
   // د backend د هماغه role بڼه په خیالي شمېرونو ازمویو.
   await page.route('**/api/dashboard/summary*', async route => {
     expect(route.request().headers().authorization).toBe('Bearer fictional-dashboard-token');
@@ -119,6 +120,42 @@ function chartData(empty = false) {
   for (let day = 1; day <= 7; day++) rows.push({ date: '2026-12-0' + day, registrations: empty ? 0 : [12, 20, 16, 32, 27, 18, 14][day - 1], appointments: empty ? 0 : [24, 34, 29, 48, 40, 30, 22][day - 1] });
   return { from: '2026-12-01', to: '2026-12-07', series: [{ key: 'registrations', label: 'Patient registrations' }, { key: 'appointments', label: 'Appointments' }], rows };
 }
+
+for (const reducedMotion of ['no-preference', 'reduce']) test('dashboard motion respects ' + reducedMotion, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion });
+  await page.clock.install();
+  await signIn(page, 'hospital_admin', { patients: { total: 284 }, appointments, trend: chartData() });
+  const patients = card(page, 'Patients');
+  await expect(patients.getByRole('img', { name: '284', exact: true })).toBeVisible();
+  const bar = page.locator('.dashboard-chart-bar').first();
+  const ring = page.locator('.dashboard-ring-reveal');
+  if (reducedMotion === 'reduce') {
+    await expect(patients).toHaveCSS('animation-name', 'none');
+    await expect(bar).toHaveCSS('animation-name', 'none');
+    await expect(ring).toHaveCSS('animation-name', 'none');
+    await expect(patients.locator('dd').first()).toHaveText('284');
+  } else {
+    await expect(patients).toHaveCSS('animation-name', 'dashboard-enter');
+    await expect(bar).toHaveCSS('animation-name', 'dashboard-bar-grow');
+    await expect(ring).toHaveCSS('animation-name', 'dashboard-ring-enter');
+    await page.clock.runFor(150);
+    const intermediate = Number(await patients.locator('dd').first().textContent());
+    expect(intermediate).toBeGreaterThan(0);
+    expect(intermediate).toBeLessThan(284);
+    await page.clock.runFor(1000);
+    await expect(patients.locator('dd').first()).toHaveText('284');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(bar).toHaveCSS('animation-name', 'none');
+  }
+  await page.emulateMedia({ reducedMotion });
+  await page.route('**/api/patients?*', route => route.fulfill({ json: { patients: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } } }));
+  await page.getByRole('link', { name: 'Patients', exact: true }).click();
+  const summaryCards = page.locator('.section-summary-card');
+  await expect(summaryCards).toHaveCount(4);
+  await expect(summaryCards.first()).toHaveCSS('animation-name', reducedMotion === 'reduce' ? 'none' : 'dashboard-enter');
+  await page.clock.runFor(1200);
+  await expect(summaryCards.first().locator('dd').first()).toHaveText('0');
+});
 
 for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows real series and a status donut in a fixed responsive layout', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });

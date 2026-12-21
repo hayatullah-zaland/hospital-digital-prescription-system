@@ -455,7 +455,47 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* کارتونه او چارتونه یو ځل په نرم ډول ښکاره کېږي. */
+  .dashboard-metric, .section-summary-card, .dashboard-workspace .dashboard-panel {
+    animation: dashboard-enter 550ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: var(--entry-delay, 0ms);
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  }
+  .dashboard-chart-bar {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: dashboard-bar-grow 850ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: var(--bar-delay, 0ms);
+  }
+  .dashboard-ring-reveal {
+    transform-origin: 100px 100px;
+    animation: dashboard-ring-enter 950ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: 240ms;
+  }
+  .dashboard-metric-icon { transition: transform 220ms ease; }
   body, header, aside, section, .form-input, .button-secondary, .sidebar-link {
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .dashboard-metric:hover, .section-summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: var(--accent-line);
+  }
+  .dashboard-metric:hover .dashboard-metric-icon { transform: rotate(-6deg) scale(1.06); }
+}
+
+@keyframes dashboard-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dashboard-bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes dashboard-ring-enter {
+  from { opacity: 0; transform: rotate(-35deg) scale(.85); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
 }

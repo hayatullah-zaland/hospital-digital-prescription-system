@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canOpenGuideTopic, findGuideReply, guideTopics, guideTranslations } from './systemGuide.js';
+import { canOpenGuideTopic, findGuideReply, findPageGuide, guideTopics, guideTranslations } from './systemGuide.js';
 import { translations } from './translations.js';
 import { getProjectHelpSteps, projectHelpSteps } from './projectHelp.js';
 
@@ -45,6 +45,26 @@ test('unknown or clinical questions do not invent an answer and greetings use fu
   assert.equal(findGuideReply('hi', 'patient').kind, 'welcome');
   assert.equal(findGuideReply('which medicine dose should I take?', 'patient').kind, 'unknown');
   assert.equal(findGuideReply('something completely unrelated', 'doctor').kind, 'unknown');
+});
+
+test('page help finds only an authorized module without including record IDs', () => {
+  assert.equal(findPageGuide('/patients/fictional-record', 'receptionist').id, 'patients');
+  assert.equal(findPageGuide('/users', 'patient'), null);
+  assert.equal(findPageGuide('/messages/fictional-message', 'external_pharmacist'), null);
+  assert.equal(findPageGuide('/messages?private-id=example', 'doctor'), null);
+  assert.equal(findPageGuide('/messages-archive', 'doctor'), null);
+  assert.equal(findPageGuide('/messages', 'doctor').id, 'messages');
+  assert.equal(findPageGuide('/portal/appointments', 'patient').id, 'portal');
+  assert.equal(findPageGuide('/', 'hospital_admin').id, 'workflow');
+});
+
+test('message and session answers describe the current conversation and idle behavior', () => {
+  const messages = guideTopics.find(topic => topic.id === 'messages');
+  const sessions = guideTopics.find(topic => topic.id === 'sessions');
+  assert.match(messages.answer, /People|Silent/);
+  assert.doesNotMatch(messages.answer, /Check Sent|enter a subject/);
+  assert.equal(getProjectHelpSteps(messages).length, 3);
+  assert.match(sessions.answer, /30 minutes/);
 });
 
 test('every topic has complete Pashto and Dari answers', () => {

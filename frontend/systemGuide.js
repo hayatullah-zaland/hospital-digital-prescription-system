@@ -32,7 +32,7 @@ export const guideTopics = [
   { id: 'users', title: 'Users', roles: ['hospital_admin'], path: '/users', keywords: ['users', 'staff account', 'delete user', 'reset user password', 'reset password', 'deactivate', 'کاروونکي', 'کارکوونکي', 'کاربر', 'کاربران', 'حذف حساب'],
     answer: 'Administrators manage login accounts in Users. Create the correct role, edit account details, change active status, reset a password or perform an allowed soft deletion with the requested password confirmation and reason. Soft deletion preserves history. Avoid changing the accounts used in your current workflow just to test account administration.' },
   { id: 'messages', title: 'Messages', roles: ['hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist'], path: '/messages', keywords: ['message', 'messages', 'inbox', 'reply', 'پیغام', 'پیغامونه', 'پیام', 'پیامها'],
-    answer: 'Open Messages, choose New message, find an available staff recipient and enter a subject and message. Check Sent after sending. Open received messages to read or reply. Only the sender and recipient can view the conversation; patients and external pharmacists do not have internal staff messaging access.' },
+    answer: 'Open Messages and choose New message to see People. Search by name or role if needed, choose an active colleague and type your message. Enter sends and Shift+Enter starts a new line. Each person has a separate history and unread count. Silent recipient-only toasts appear for ten seconds and remind users of unread messages when they return. Patients and external pharmacists cannot use staff chat.' },
   { id: 'notifications', title: 'Notifications', path: '/notifications', keywords: ['notification', 'notifications', 'bell', 'unread', 'خبرتیا', 'اعلان', 'اطلاعیه'],
     answer: 'Use the navbar bell or Notifications to open your own inbox. Open an item and mark it as read to update the unread count. Administrators can send administrative announcements. Notifications and internal Messages are separate features; the bell does not provide access to another account inbox.' },
   { id: 'reports', title: 'Reports', roles: ['hospital_admin', 'receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist'], path: '/reports', keywords: ['report', 'reports', 'csv', 'export', 'راپور', 'راپورونه', 'گزارش', 'صادر'],
@@ -42,7 +42,7 @@ export const guideTopics = [
   { id: 'audit', title: 'Audit history', roles: ['hospital_admin'], path: '/audit-logs', keywords: ['audit', 'logs', 'بدلونونه', 'ثبت وقایع', 'لاگ'],
     answer: 'Administrators can review the available audit events with date, actor and action filters. These records help trace supported account, report, settings and workflow changes. The current audit list does not claim to record every possible action in the system.' },
   { id: 'sessions', title: 'My sessions', path: '/sessions', keywords: ['session', 'sessions', 'logout', 'sign out', 'ناستې', 'وتل', 'خروج', 'نشست'],
-    answer: 'My sessions lists your own login sessions. Revoke an unwanted session using its confirmation action. Revoking your current session returns you to login. To leave normally, use Sign out at the bottom of the sidebar; on mobile, first open the navigation menu.' },
+    answer: 'My sessions lists your own login sessions. Working keeps your session active; after 30 minutes without interaction you are signed out, with a warning beforehand. Background requests do not extend it. Revoke an unwanted session using its confirmation action. Revoking your current session returns you to login. To leave normally, use Sign out at the bottom of the sidebar; on mobile, first open the navigation menu.' },
   { id: 'appearance', title: 'Language and appearance', keywords: ['language', 'theme', 'dark', 'light', 'ژبه', 'تیاره', 'روښانه', 'زبان', 'تاریک', 'روشن'],
     answer: 'Use the navbar language selector for English, Pashto or Dari and the sun or moon button for light or dark mode. These preferences persist in this browser. Language changes translate labels without moving the sidebar or reversing the page layout. Pashto uses the bundled Bahij Zar font.' },
   { id: 'errors', title: 'Help with an error', keywords: ['error', '503', '403', '409', '401', 'replica', 'standalone', 'failed', 'not working', 'خطا', 'ستونزه', 'کار نه کوي', 'مشکل'],
@@ -56,6 +56,15 @@ function normalize(text) {
 
 export function canOpenGuideTopic(topic, role) {
   return !topic.roles || topic.roles.includes(role);
+}
+
+export function findPageGuide(pathname, role) {
+  if (pathname === '/') return guideTopics.find(topic => topic.id === 'workflow');
+  if (pathname === '/portal' || pathname.startsWith('/portal/')) return guideTopics.find(topic => topic.id === 'portal');
+  for (const topic of guideTopics) {
+    if (topic.path && canOpenGuideTopic(topic, role) && (pathname === topic.path || pathname.startsWith(topic.path + '/'))) return topic;
+  }
+  return null;
 }
 
 export function findGuideReply(question, role) {
@@ -93,12 +102,12 @@ const answers = {
     portal: 'د ناروغ د ننوتلو حساب او طبي ریکارډ جلا دي. اډمین هویت په مستقیم ډول ګوري، د ناروغ په جزئیاتو کې سم حساب ټاکي، د کتنې نښه او دلیل ورکوي او حساب نښلوي. وروسته ناروغ خپل ملاقاتونه، بشپړ یادښتونه، لاسلیک شوې نسخې، حساسیتونه او د درملو تاریخچه ویني. عادي ثبت دې تایید ته اړتیا نه لري.',
     account: 'زما حساب کې نوم، تخلص، ایمیل او عکس بدلولای شې. اوسنی پاسورډ ولیکه او د پروفایل ساتلو تڼۍ ووهه؛ یوازې د عکس مخکتنه نه ساتل کېږي. د پاسورډ د بدلولو برخه پرانیزه او اوسنی او نوی پاسورډ ورکړه. د ایمیل یا پاسورډ له بدلون وروسته بیا ننوتل پکار دي. د وتلو تڼۍ د څنګ مېنو لاندې ده.',
     users: 'اډمین د کاروونکو په برخه کې د ننوتلو حسابونه اداره کوي. سم رول جوړ کړه، معلومات سم کړه، فعال حالت بدل کړه، پاسورډ بیا وټاکه یا د غوښتل شوي پاسورډ تایید او دلیل په ورکولو مجاز نرم ړنګول ترسره کړه. نرم ړنګول تاریخچه ساتي. د ازموینې لپاره د روان تمرین اصلي حسابونه مه خرابوه.',
-    messages: 'پیغامونه پرانیزه، نوی پیغام وټاکه، موجود کارکوونکی پیدا او عنوان او متن ولیکه. له لېږلو وروسته لېږل شوي پیغامونه وګوره. ترلاسه شوی پیغام لوستل او ځوابولای شې. یوازې لېږونکی او ترلاسه کوونکی یې ویني؛ ناروغان او بهرني درملتون کارکوونکي داخلي پیغامونو ته اجازه نه لري.',
+    messages: 'پیغامونه پرانیزه او نوی پیغام وټاکه، څو کارکوونکي ووینې. که اړتیا وي، نوم یا رول ولټوه؛ فعال همکار وټاکه او متن ولیکه. Enter یې لېږي او Shift+Enter نوې کرښه جوړوي. هر کس جلا مخینه او نالوستی شمېر لري. چوپه لس ثانیه‌ییزه خبرتیا یوازې ترلاسه کوونکي ته ښکاري او په بیا ننوتلو کې نالوستل شوي ور یادوي. ناروغان او بهرني درملتون کارکوونکي داخلي چټ ته اجازه نه لري.',
     notifications: 'د پاسنۍ مېنو زنګ یا خبرتیاوې د خپل صندوق د پرانیستلو لپاره وکاروه. خبرتیا پرانیزه او لوستل شوې یې کړه، څو نالوستی شمېر تازه شي. اډمین اداري اعلانونه لېږلای شي. خبرتیاوې او داخلي پیغامونه جلا برخې دي؛ زنګ د بل حساب صندوق ته اجازه نه ورکوي.',
     reports: 'راپورونه پرانیزه، موجود ډول او د نېټو موده وټاکه او پایله ترلاسه کړه. که د فایل اخیستلو تڼۍ موجوده وي، وکاروه. راپورونه او شمېرې د حساب له رول او اړیکو سره سم توپیر لري. د پخوانیو تعلیمي کتنو شمېرې د اوسنۍ نسخې د حقیقي طبي خوندیتوب ثبوت نه دي.',
     settings: 'د روغتون تنظیمات عامې اړیکې او د کابل وخت ښيي. اډمین د تازه بدلون شمېرې او دلیل په ورکولو مجاز معلومات بدلولای شي؛ نور حسابونه خپل مجاز یوازې لوستل کېدونکی معلومات ویني. رنګ او ژبه د پاسنۍ مېنو له جلا تڼیو بدلېږي.',
     audit: 'اډمین موجودې ثبت شوې پېښې د نېټې، ترسره کوونکي او عمل له فلټرونو سره ګوري. دا تاریخچه د ملاتړ شوو حسابونو، راپورونو، تنظیماتو او کاري بدلونونو په پلټلو کې مرسته کوي. اوسنۍ تاریخچه د سیستم د هر ممکن عمل د ثبت ادعا نه کوي.',
-    sessions: 'زما ناستې یوازې ستا د حساب ننوتنې ښيي. ناغوښتل شوې ناسته د تایید له لارې لغوه کړه. د روانې ناستې لغوه کول د ننوتلو پاڼې ته ستنوي. د عادي وتلو لپاره د څنګ مېنو لاندې تڼۍ وکاروه؛ په موبایل کې لومړی مېنو پرانیزه.',
+    sessions: 'زما ناستې یوازې ستا د حساب ننوتنې ښيي. کار کول ناسته فعاله ساتي؛ له دېرشو دقیقو بې‌فعالیتۍ وروسته له حسابه وځې او مخکې خبرداری درکول کېږي. شالید غوښتنې وخت نه اوږدوي. ناغوښتل شوې ناسته د تایید له لارې لغوه کړه. د روانې ناستې لغوه کول د ننوتلو پاڼې ته ستنوي. د عادي وتلو لپاره د څنګ مېنو لاندې تڼۍ وکاروه؛ په موبایل کې لومړی مېنو پرانیزه.',
     appearance: 'د پاسنۍ مېنو د ژبې له ټاکنې انګلیسي، پښتو یا دري او د لمر یا سپوږمۍ له تڼۍ روښانه یا تیاره حالت غوره کړه. دا انتخابونه په همدې براوزر کې ساتل کېږي. ژبه متنونه ژباړي، د څنګ مېنو او پاڼې ځایونه نه اړوي. پښتو د پروژې خپل بهیج زر فونټ کاروي.',
     errors: 'د ۴۰۱ خطا لپاره بیا ننوځه. د ۴۰۳ لپاره د حساب رول او له ناروغ یا درملتون سره اړیکه وګوره. د ۴۰۹ لپاره تازه حالت ولوله او بیا هڅه وکړه. د معاملاتو برخې د ډیټابیس د ریپلیکا سیټ ملاتړ او تعلیمي لاسلیک خپله تنظیم شوې کیلي غواړي. پایله نامعلومه وي، د تکرار مخکې موجود ریکارډ یا ذخیره وګوره.',
   },
@@ -117,12 +126,12 @@ const answers = {
     portal: 'حساب ورود بیمار از سابقه طبی جدا است. مدیر هویت را مستقیم بررسی، در جزئیات بیمار حساب درست را انتخاب و با علامت تایید و دلیل متصل می‌کند. سپس بیمار ملاقات‌ها، یادداشت‌های نهایی، نسخه‌های امضاشده، حساسیت‌ها و سوابق تحویل خودش را می‌بیند. ثبت عادی به این تایید نیاز ندارد.',
     account: 'در حساب من نام، تخلص، ایمیل و عکس را تغییر دهید. رمز فعلی را وارد و ذخیره پروفایل را انتخاب کنید؛ پیش‌نمایش عکس به‌تنهایی ذخیره نمی‌شود. بخش تغییر رمز را باز و رمز فعلی و جدید را وارد کنید. پس از تغییر ایمیل یا رمز دوباره وارد شوید. دکمه خروج پایین منوی کناری است.',
     users: 'مدیر در کاربران حساب‌های ورود را مدیریت می‌کند. نقش درست بسازید، مشخصات و وضعیت فعال را تغییر دهید، رمز را بازنشانی یا با تایید رمز و دلیل، حذف نرم مجاز انجام دهید. حذف نرم تاریخچه را نگه می‌دارد. برای آزمایش، حساب‌های اصلی گردش کار فعلی را تغییر ندهید.',
-    messages: 'پیام‌ها را باز، پیام جدید را انتخاب، گیرنده کارمند موجود را پیدا و عنوان و متن را بنویسید. بعد از ارسال صندوق ارسال‌شده را بررسی کنید. پیام دریافتی را باز و پاسخ دهید. فقط فرستنده و گیرنده آن را می‌بینند؛ بیماران و کارمندان داروخانه خارجی به پیام داخلی دسترسی ندارند.',
+    messages: 'پیام‌ها را باز و پیام جدید را انتخاب کنید تا کارمندان را ببینید. در صورت نیاز نام یا نقش را جستجو کنید؛ همکار فعال را انتخاب و متن بنویسید. Enter می‌فرستد و Shift+Enter سطر جدید می‌سازد. هر شخص پیشینه جدا و شمار ناخوانده دارد. اعلان بی‌صدای ده ثانیه‌ای تنها به گیرنده نشان داده می‌شود و هنگام ورود دوباره پیام‌های ناخوانده را یادآوری می‌کند. بیماران و کارمندان داروخانه خارجی اجازه چت داخلی ندارند.',
     notifications: 'از زنگ نوار بالا یا اطلاعیه‌ها صندوق خود را باز کنید. مورد را باز و خوانده‌شده علامت بزنید تا شمار نخوانده تازه شود. مدیر می‌تواند اعلان اداری بفرستد. اطلاعیه و پیام داخلی دو قابلیت جدا است؛ زنگ دسترسی صندوق حساب دیگری نمی‌دهد.',
     reports: 'گزارش‌ها را باز و نوع موجود و محدوده تاریخ را انتخاب و نتیجه را بارگیری کنید. در صورت موجود بودن فایل خروجی بگیرید. گزارش‌ها و شمارها به نقش و روابط حساب شما وابسته است. شمار بررسی‌های آموزشی قدیمی ثبوت ایمنی طبی نسخه فعلی نیست.',
     settings: 'تنظیمات شفاخانه تماس‌های عمومی و زمان کابل را نشان می‌دهد. مدیر با نسخه تازه و دلیل، فیلدهای مجاز را تغییر می‌دهد؛ حساب‌های دیگر نمای مجاز فقط‌خواندنی دارند. رنگ و زبان از کنترل‌های جداگانه نوار بالا تغییر می‌کند.',
     audit: 'مدیر رویدادهای موجود را با فیلتر تاریخ، اجراکننده و عمل بررسی می‌کند. این سوابق به پیگیری تغییرات پشتیبانی‌شده حساب‌ها، گزارش‌ها، تنظیمات و گردش کار کمک می‌کند. فهرست فعلی ادعای ثبت تمام کارهای ممکن سیستم را ندارد.',
-    sessions: 'نشست‌های من فقط ورودهای حساب خودتان را نشان می‌دهد. نشست ناخواسته را با تایید لغو کنید. لغو نشست فعلی شما را به صفحه ورود می‌برد. برای خروج عادی دکمه پایین منوی کناری را استفاده کنید؛ در موبایل ابتدا منو را باز کنید.',
+    sessions: 'نشست‌های من فقط ورودهای حساب خودتان را نشان می‌دهد. کار کردن نشست را فعال نگه می‌دارد؛ پس از سی دقیقه بی‌فعالیتی از حساب خارج می‌شوید و پیش از آن هشدار می‌گیرید. درخواست‌های پس‌زمینه زمان را تمدید نمی‌کند. نشست ناخواسته را با تایید لغو کنید. لغو نشست فعلی شما را به صفحه ورود می‌برد. برای خروج عادی دکمه پایین منوی کناری را استفاده کنید؛ در موبایل ابتدا منو را باز کنید.',
     appearance: 'از انتخاب زبان نوار بالا انگلیسی، پشتو یا دری و با دکمه آفتاب یا ماه حالت روشن یا تاریک را انتخاب کنید. ترجیحات در همین مرورگر می‌ماند. زبان فقط متن را ترجمه و جای منو یا ترتیب صفحه را عوض نمی‌کند. پشتو از قلم بهیج زر موجود در پروژه استفاده می‌کند.',
     errors: 'برای خطای ۴۰۱ دوباره وارد شوید. برای ۴۰۳ نقش و رابطه حساب با بیمار یا داروخانه را بررسی کنید. برای ۴۰۹ وضعیت تازه را بارگیری و سپس تکرار کنید. بخش‌های تراکنشی به ریپلیکا ست واقعی و امضای آموزشی به کلید تنظیم‌شده نیاز دارد. اگر نتیجه نامطمئن است، پیش از تکرار سابقه یا موجودی را بخوانید.',
   },

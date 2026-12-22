@@ -519,3 +519,22 @@ html:not([lang="en"]) .tracking-wider {
   .message-toast { animation: message-toast-in .22s ease-out; }
   @keyframes message-toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+/* د مرستندوی کړکۍ لوست اسانه کوو؛ د پاڼې او ژبو ځایونه ثابت دي. */
+.system-chat-dialog.chat-expanded { width: min(740px, calc(100vw - 48px)); }
+.chat-panel-header { background: linear-gradient(120deg, var(--accent-soft), var(--surface) 75%); }
+.chat-panel-header .chat-round-button { width: 32px; height: 32px; box-shadow: none; }
+.chat-mode-button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.chat-mode-button:hover { background: var(--accent-soft); color: var(--accent); }
+.chat-mode-button.chat-mode-active { background: var(--color-primary); color: white; }
+.chat-mode-button:disabled { opacity: .5; cursor: not-allowed; }
+.chat-mode-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.system-chat-dialog .chat-mascot-large { width: 70px; height: 70px; margin-top: 32px; }
+.system-chat-dialog .chat-mascot-hat { transform: rotate(7deg) scale(.6); transform-origin: bottom left; }
+.system-chat-dialog .chat-greeting { margin: 14px auto; font-size: 25px; line-height: 1.3; letter-spacing: normal; }
+.system-chat-dialog .chat-suggestions { padding: 3px 14px; border: 1px solid var(--line); border-radius: 18px; }
+.system-chat-dialog .chat-suggestion { min-height: 44px; padding: 8px 0; gap: 10px; font-size: 13px; }
+@media (max-width: 600px) {
+  .system-chat-dialog.chat-expanded { width: calc(100vw - 24px); }
+  .chat-panel-header .chat-expand-button { display: none; }
+}

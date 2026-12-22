@@ -9,6 +9,7 @@ export const projectHelpSteps = {
   inventory: ['Select a pharmacy where you have active membership.', 'Receive a batch with the correct medicine, quantity, batch number, future expiry and reason.', 'Check the stock and movement history before entering another receipt. Repeating a receipt increases stock again.'],
   dispensing: ['The recipient pharmacy member opens the transmission and records receipt, then acceptance.', 'Allocate valid batches for each medicine. Check remaining prescription quantities and available stock.', 'Confirm dispensing with a reason. Review the remaining quantities and stock movements before any retry.'],
   account: ['Open My account and edit your name, last name or profile image.', 'Enter your current password and Save profile. Selecting an image alone does not save it.', 'Refresh to check the saved profile. Use Change password separately; changing it ends previous sessions.'],
+  messages: ['Open Messages and choose New message to see People. Choose an active staff colleague; searching by name or role is optional.', 'Write your message and press Enter to send. Shift+Enter starts a new line. Switch between people to see separate histories.', 'Unread messages notify only the recipient with a silent ten-second toast, including when they return. Opening the conversation marks it read.'],
 };
 
 export function getProjectHelpSteps(topic) {

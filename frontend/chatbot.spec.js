@@ -164,6 +164,88 @@ test('navbar opens a floating right card with keyboard focus and guide navigatio
   await expect(page.getByRole('heading', { name: 'Patients', exact: true })).toBeVisible();
 });
 
+test('page help stays local, modes switch explicitly and expanded answers copy as plain text', async ({ page }, info) => {
+  let calls = 0;
+  await page.addInitScript(() => {
+    window.chatCopies = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async text => { window.chatCopies.push(text); },
+    } });
+  });
+  await page.route('**/api/chatbot', async route => {
+    calls++;
+    expect(route.request().postDataJSON().question).toBe('Explain this project');
+    await route.fulfill({ json: { reply: 'Plain answer\nWith a second line.' } });
+  });
+  await login(page, 'hospital_admin', true);
+  await page.getByRole('link', { name: 'Patients', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Patients', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: /Help with this page/ }).click();
+  await expect(dialog.getByRole('log')).toContainText(projectHelpSteps.patients[0]);
+  await dialog.getByRole('button', { name: 'Copy answer', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Answer copied' })).toBeVisible();
+  expect(await page.evaluate(() => window.chatCopies)).toEqual([projectHelpSteps.patients[0]]);
+  await dialog.getByRole('button', { name: 'System guide', exact: true }).click();
+  await page.getByLabel('Your question').fill('messages');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('log')).toContainText('Silent recipient-only toasts');
+  expect(calls).toBe(0);
+  await dialog.getByRole('button', { name: 'AI assistance', exact: true }).click();
+  await page.getByLabel('Your question').fill('Explain this project');
+  const original = await dialog.boundingBox();
+  await dialog.getByRole('button', { name: 'Expand chat' }).click();
+  const expanded = await dialog.boundingBox();
+  expect(expanded.width).toBe(740);
+  expect(expanded.x + expanded.width).toBe(original.x + original.width);
+  expect(expanded.height).toBe(original.height);
+  await expect(page.getByLabel('Your question')).toHaveValue('Explain this project');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('log')).toContainText('Plain answer');
+  await dialog.getByRole('button', { name: 'Copy answer', exact: true }).last().click();
+  expect(await page.evaluate(() => window.chatCopies.at(-1))).toBe('Plain answer\nWith a second line.');
+  await page.screenshot({ path: info.outputPath('chatbot-expanded.png') });
+  await dialog.getByRole('button', { name: 'Restore chat size' }).click();
+  expect((await dialog.boundingBox()).width).toBe(original.width);
+  expect(calls).toBe(1);
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied'); }; });
+  await dialog.getByRole('button', { name: 'Answer copied' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Unable to copy');
+});
+
+test('stop ignores late replies and retry can fall back to the local guide', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/chatbot', async route => {
+    calls++;
+    if (calls === 1) {
+      await new Promise(resolve => setTimeout(resolve, 800));
+      await route.fulfill({ json: { reply: 'Cancelled late answer.' } }).catch(() => {});
+    } else await route.fulfill({ status: 503, json: { code: 'provider_auth' } });
+  });
+  await login(page, 'hospital_admin', true);
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await page.getByLabel('Your question').fill('How do I send messages?');
+  await page.getByLabel('Your question').press('Enter');
+  await expect.poll(() => calls).toBe(1);
+  await expect(dialog.getByRole('button', { name: 'AI assistance', exact: true })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Stop answer', exact: true }).click();
+  await expect(page.getByLabel('Your question')).toHaveValue('How do I send messages?');
+  await expect(dialog.getByRole('button', { name: 'Send question' })).toBeEnabled();
+  await page.waitForTimeout(900);
+  await expect(dialog.getByRole('log')).not.toContainText('Cancelled late answer');
+  await page.getByLabel('Your question').press('Enter');
+  await expect(dialog.getByRole('alert')).toContainText('rejected its API key');
+  await dialog.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect.poll(() => calls).toBe(3);
+  await expect(dialog.getByRole('alert')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Use system guide', exact: true }).last().click();
+  await expect(dialog.getByRole('log')).toContainText('New message to see People');
+  await expect(dialog.getByRole('button', { name: 'System guide', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(calls).toBe(3);
+});
+
 for (const [language, question, expected] of [
   ['ps', 'د ناروغانو ثبت څنګه وکړم؟', 'ریسپشن ناروغ سمدستي خوندي کولای شي'],
   ['fa', 'چطور بیمار را ثبت کنم؟', 'پذیرش می‌تواند فوراً ذخیره کند'],
@@ -174,6 +256,8 @@ for (const [language, question, expected] of [
   const t = key => translations[language][key] || key;
   await page.getByRole('button', { name: t('Open system chatbot') }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: t('System guide'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: t('Expand chat'), exact: true })).toBeHidden();
   await page.getByLabel(t('Your question')).fill(question);
   await page.getByLabel(t('Your question')).press('Enter');
   await expect(dialog.getByRole('log')).toContainText(expected);

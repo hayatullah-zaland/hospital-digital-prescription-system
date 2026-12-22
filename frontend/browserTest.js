@@ -6,6 +6,7 @@ export function isWorkspaceBackgroundRequest(request) {
   if (request.method() === 'POST' && url.pathname === '/api/auth/activity') return true;
   if (request.method() !== 'GET') return false;
   if (url.pathname === '/api/chatbot/status' && !url.search) return true;
+  if (url.pathname === '/api/messages/updates') return !url.search || /^\?after=[a-f\d]{24}$/i.test(url.search);
   return url.pathname === '/api/messages' && url.search === '?unread=true';
 }
 
@@ -18,6 +19,7 @@ export const test = base.extend({
       return route.fulfill({ json: { token, session: { id: token, lastActivityAt: new Date(Date.now() - (route.request().postDataJSON()?.idleForMs || 0)).toISOString() } } });
     });
     await page.route('**/api/messages?unread=true', route => route.fulfill({ json: { unreadCount: 0 } }));
+    await page.route('**/api/messages/updates*', route => route.fulfill({ json: { unreadCount: 0, messages: [], cursor: '000000000000000000000000' } }));
     await page.route('**/api/notifications?*', route => {
       const params = new URL(route.request().url()).searchParams;
       if (params.get('limit') === '1') return route.fulfill({ json: { unreadCount: 0 } });

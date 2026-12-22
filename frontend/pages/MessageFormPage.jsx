@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Send } from 'lucide-react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { roleNames } from '../roles.js';
-import { messageError, messagesUpdated } from '../messages.js';
+import { messageError, messageSent, personName } from '../messages.js';
 import api from '../http.js';
 
 const text = max => z.string().trim().min(2, 'Please complete all message fields.').max(max, 'Message text is too long.').regex(/^[^<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u, 'Use plain text without HTML.');
@@ -60,7 +60,7 @@ export default function MessageFormPage() {
     try {
       // د شبکې له تېروتنې وروسته هماغه UUID بیا لېږو.
       const response = await api.post('/messages', payload);
-      messagesUpdated(); navigate('/messages/' + response.data.message._id, { replace: true });
+      messageSent(); navigate('/messages?person=' + response.data.message.recipient._id, { replace: true });
     } catch (error) {
       setError(messageError(error));
       if (error.response?.status >= 400 && error.response.status < 500) setPending(null);
@@ -72,7 +72,7 @@ export default function MessageFormPage() {
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-danger">{t(error)}</p>}{recipientError && <p role="alert" className="text-danger">{t(recipientError)}</p>}
       {pending && <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm leading-7 text-accent">{t('Retry uses the same message to prevent duplicates. Keep this page open until it succeeds.')}</p>}
       <fieldset disabled={busy || Boolean(pending) || !ready} className="space-y-5 disabled:opacity-60"><div><label htmlFor="staff-search" className="form-label">{t('Find staff by name')}</label><input id="staff-search" className="form-input" maxLength={100} value={search} onChange={event => setSearch(event.target.value)} /><p className="mt-2 text-xs text-muted">{t('Up to 30 staff accounts. Search by name to narrow the list.')}</p></div>
-        <div><label className="form-label" htmlFor="message-recipient">{t('Recipient')}</label><select id="message-recipient" className="form-input" {...register('recipientId')} value={selected} aria-invalid={Boolean(errors.recipientId)}><option value="">{t('Choose a staff recipient.')}</option>{selected && !recipients.some(person => person._id === selected) && <option value={selected}>{t('Selected recipient')} · {selected}</option>}{recipients.map(person => <option key={person._id} value={person._id}>{person.name} · {t(roleNames[person.role])}</option>)}</select>{errors.recipientId && <p role="alert" className="field-error">{t(errors.recipientId.message)}</p>}</div>
+        <div><label className="form-label" htmlFor="message-recipient">{t('Recipient')}</label><select id="message-recipient" className="form-input" {...register('recipientId')} value={selected} aria-invalid={Boolean(errors.recipientId)}><option value="">{t('Choose a staff recipient.')}</option>{selected && !recipients.some(person => person._id === selected) && <option value={selected}>{t('Selected recipient')} · {selected}</option>}{recipients.map(person => <option key={person._id} value={person._id}>{personName(person)} · {t(roleNames[person.role])}</option>)}</select>{errors.recipientId && <p role="alert" className="field-error">{t(errors.recipientId.message)}</p>}</div>
         <div><label htmlFor="message-subject" className="form-label">{t('Subject')}</label><input id="message-subject" maxLength={100} className="form-input" {...register('subject')} aria-invalid={Boolean(errors.subject)} />{errors.subject && <p role="alert" className="field-error">{t(errors.subject.message)}</p>}</div>
         <div><label htmlFor="message-body" className="form-label">{t('Message text')}</label><textarea id="message-body" rows={7} maxLength={2000} className="form-input" {...register('body')} aria-invalid={Boolean(errors.body)} />{errors.body && <p role="alert" className="field-error">{t(errors.body.message)}</p>}</div>
       </fieldset><div className="flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={busy || !ready}><Send size={17} aria-hidden="true" />{t(busy ? 'Sending…' : pending ? 'Retry same message' : 'Send message')}</button><Link to="/messages" className="button-secondary">{t('Cancel')}</Link></div>

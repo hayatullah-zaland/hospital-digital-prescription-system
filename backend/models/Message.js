@@ -13,4 +13,6 @@ const schema = new mongoose.Schema({
 schema.index({ sender: 1, requestId: 1 }, { unique: true });
 schema.index({ recipient: 1, readAt: 1, createdAt: -1 });
 schema.index({ sender: 1, createdAt: -1 });
+schema.index({ sender: 1, recipient: 1, _id: -1 });
+schema.index({ recipient: 1, _id: 1 });
 export default mongoose.model('Message', schema);

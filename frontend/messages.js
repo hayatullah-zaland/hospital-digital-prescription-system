@@ -8,3 +8,55 @@ export function messageError(error) {
 export function messagesUpdated() {
   window.dispatchEvent(new Event('hospital-rx-messages-updated'));
 }
+export function messageSent() {
+  messagesUpdated();
+  window.dispatchEvent(new Event('hospital-rx-message-sent'));
+}
+export function personName(person) {
+  return [person?.name, person?.lastName].filter(Boolean).join(' ');
+}
+
+export const messageTranslations = {
+  ps: {
+    'Conversation': 'خبرې اترې',
+    'Conversations': 'د کارکوونکو خبرې',
+    'Message history': 'د پیغامونو مخینه',
+    'Your team, one conversation at a time.': 'له هر همکار سره مو خبرې په جلا ځای کې وګورئ.',
+    'Search conversations': 'د خبرو لټون',
+    'Search staff by name': 'د همکار نوم ولټوئ',
+    'No conversations yet. Send a new message to your team.': 'تر اوسه خبرې نشته. خپل همکار ته نوی پیغام ولېږئ.',
+    'Your team conversations': 'له همکارانو سره ستاسې خبرې',
+    'Choose a person to see your messages and reply.': 'یو کس وټاکئ، پیغامونه یې وګورئ او ځواب ورکړئ.',
+    'Start the conversation with a message.': 'په یوه پیغام خبرې پیل کړئ.',
+    'Load earlier messages': 'پخواني پیغامونه وښایئ',
+    'Write a message…': 'پیغام ولیکئ…',
+    'You': 'تاسو',
+    'Sent message': 'لېږل شوی پیغام',
+    'Received message': 'ترلاسه شوی پیغام',
+    'Open conversation': 'خبرې پرانیزئ',
+    'Dismiss notification': 'خبرتیا پټه کړئ',
+    'Message sent successfully.': 'پیغام په بریالیتوب ولېږل شو.',
+    '{count} unread messages': '{count} نالوستل شوي پیغامونه',
+  },
+  fa: {
+    'Conversation': 'گفتگو',
+    'Conversations': 'گفتگوهای همکاران',
+    'Message history': 'پیشینه پیام‌ها',
+    'Your team, one conversation at a time.': 'گفتگو با هر همکار را جداگانه ببینید.',
+    'Search conversations': 'جستجوی گفتگوها',
+    'Search staff by name': 'نام همکار را جستجو کنید',
+    'No conversations yet. Send a new message to your team.': 'هنوز گفتگویی نیست. به همکار خود پیام جدید بفرستید.',
+    'Your team conversations': 'گفتگوهای شما با همکاران',
+    'Choose a person to see your messages and reply.': 'یک نفر را انتخاب کنید، پیام‌ها را ببینید و پاسخ دهید.',
+    'Start the conversation with a message.': 'گفتگو را با یک پیام آغاز کنید.',
+    'Load earlier messages': 'نمایش پیام‌های قبلی',
+    'Write a message…': 'پیام بنویسید…',
+    'You': 'شما',
+    'Sent message': 'پیام فرستاده‌شده',
+    'Received message': 'پیام دریافت‌شده',
+    'Open conversation': 'باز کردن گفتگو',
+    'Dismiss notification': 'بستن اعلان',
+    'Message sent successfully.': 'پیام با موفقیت فرستاده شد.',
+    '{count} unread messages': '{count} پیام خوانده‌نشده',
+  },
+};

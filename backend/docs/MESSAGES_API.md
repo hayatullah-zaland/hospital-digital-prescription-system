@@ -1,48 +1,73 @@
-# داخلي پیغامونه
+# داخلي خبرې او پیغامونه
 
-نېټه: ۲۰۲۶-۱۲-۱۸
+وروستی بدلون: ۲۰۲۶-۱۲-۲۲
 
-دا د کاروونکي په نوې غوښتنه جوړ شوی جلا module دی. موجود Notifications او
-د هغوی API نه بدلوي. نوی فولډر یا dependency نه لري.
+## بڼه او کار
 
-## اجازه او جوړښت
+Messages اوس د هر مقابل کاروونکي جلا خبرې ښيي. د کس عکس، بشپړ نوم، رول،
+وروستی پیغام، وخت او د نالوستل شوو شمېر په چپ لېست کې دي. د یوه کس په ټاکلو
+یوازې د هماغه دوو حسابونو پیغامونه او د مستقیم ځواب ځای ښکاري. خپل پیغامونه
+ښي لوري، ترلاسه شوي چپ لوري ته دي؛ ژبه د عناصرو ځای نه بدلوي.
+په موبایل کې لېست او خبره جلا ښکاري؛ د بېرته تګ تڼۍ لېست پرانیزي.
+
+له بریالي لېږلو وروسته لېږونکی د بریا toast ویني. ترلاسه کوونکی د نوي پیغام
+toast د لېږونکي له عکس، نوم، رول، لنډ متن او د خبرو د پرانیستلو لینک سره ویني.
+هر toast لس ثانیې وروسته پټېږي یا په X بندېږي. پیغام په database کې پاتې کېږي.
+هممهاله خبرتیاوې په نوبت ښکاري؛ په حافظه کې تر ۳۰ وروستیو پورې ساتل کېږي.
+که حساب نوی پروفایل عکس نه لري، د نوم لومړی توری ښکاري.
+
+Navbar هر ۵ ثانیې `/updates` لولي. پرانیستې خبره هر ۵ او لېست هر ۱۵ ثانیې
+تازه کېږي؛ نوې خبرتیا او لېږل/لوستل لېست ژر هم تازه کوي. پټ ټب polling نه کوي.
+دا WebSocket یا د بند browser push خبرتیا نه ده؛ ننوتلی فعال session، شبکه او
+پرانیستی سیستم غواړي. په لومړي لوست کې پخواني پیغامونه toast نه جوړوي.
+خپل نوی رسېدلی پیغام ښايي تر راتلونکي poll پورې ۵ ثانیې وځنډېږي؛ لوی burst
+په لس-لس پیغامونو کې په راتلونکو pollونو لوستل کېږي.
+
+## اجازه او معلومات
 
 یوازې فعال `hospital_admin`, `receptionist`, `doctor`, `hospital_pharmacist`
-حسابونه یې کاروي. Patient او external pharmacist لاسرسی نه لري. د بل staff
-حساب ته پیغام لېږل کېږي؛ ځان ته لېږل نه منل کېږي. ترلاسه کوونکی باید د
-لېږلو د ارزونې پر وخت فعال داخلي staff وي. د user ارزونه او message insert
-ګډ transaction نه دي؛ د هممهاله حساب بندېدو پر وړاندې atomic تضمین نه لري.
+حسابونه دا برخه کاروي. Patient او external pharmacist اجازه نه لري.
+اډمین هم د نورو دوو کسانو خبرې نه شي لیدلای. نوی ترلاسه کوونکی باید فعال
+داخلي کارکوونکی وي؛ ځان ته پیغام نه لېږل کېږي. د User ارزونه او message insert
+جلا عملیات دي؛ د هممهاله حساب بندېدو پر وړاندې ګډ transaction نه لري.
 
-`Message` د `sender`, `recipient`, `subject`, `body`, پټ `requestId`,
-`createdAt`, `readAt` fields لري. پیغام سمون او ړنګول نه لري. یوازې ګډونوال
-پیغام ګوري؛ اډمین هم د بل چا عمومي صندوق نه شي لیدلای. یوازې ترلاسه کوونکی
-یې لوستل شوی نښه کوي. GET په اتومات ډول readAt نه بدلوي. لومړی readAt ساتل کېږي.
-دواړه لوري د مقابل حساب یوازې نوم، ID او رول ویني.
+مقابل کس یوازې `_id,name,lastName,role,avatar` معلومات ورکوي؛ email، password،
+phone، address او history نه ورکوي. عکس د User حساب avatar دی، د Doctor جلا
+مسلکي photo نه دی. GET پیغام نه نښه کوي؛ frontend یوازې د ښکاره پرانیستې خبرې
+له لوستلو وروسته recipient-only PATCH کوي. د read حد وروسته نوي پیغامونه
+نالوستل شوي پاتې کېږي؛ پخوانی readAt نه بدلېږي. د خبرو پرانیستل تر لیدل شوي
+وروستي ترلاسه شوي پیغام پورې پخواني پیغامونه هم لوستل شوي نښه کوي.
 
-دا عمومي اداري خبرې دي؛ طبي معلومات باید په مجازو clinical برخو کې وساتل شي.
-پیغام د ناروغ ریکارډ، د نسخې انتقال یا care assignment اجازه نه ورکوي.
-دا end-to-end encrypted chat نه دی. Attachments، threads، email/SMS، websocket،
-typing، delivery receipts او د ټولو پیغامونو عمومي audit لا نه لري.
-Reply نوی جلا پیغام دی؛ د اصلي پیغام متن په اتومات ډول نه نقلوي.
+پیغامونه سمون/ړنګول او attachments نه لري. دا عمومي اداري خبرې دي؛ د ناروغ
+طبي معلومات په مجازو clinical برخو کې وساتئ. پیغام طبي لاسرسی نه ورکوي.
+Messages له Notifications جلا دی؛ end-to-end encryption، typing او delivery
+receipts نه لري. د لوستلو نښه یوازې readAt ښيي. Polling session نه اوږدوي.
 
 ## API
 
-ټولې لارې Bearer token او `Cache-Control: no-store` لري.
+ټولې لارې Bearer token، داخلي staff رول او `Cache-Control: no-store` غواړي.
 
 | Method | Route | کار |
 | --- | --- | --- |
-| GET | `/api/messages/recipients?search=Ahmad` | تر ۳۰ فعالو staff حسابونو؛ نوم په literal ډول لټوي؛ خپل حساب نه ښيي |
-| POST | `/api/messages` | یو staff ته نوی پیغام |
-| GET | `/api/messages?box=inbox&page=1&search=meeting&unread=false` | خپل inbox؛ box=sent خپل لېږل شوي؛ په پاڼه کې ۱۰؛ subject/body literal لټون |
-| GET | `/api/messages/:id` | د ګډونوال د پیغام تفصیل |
-| PATCH | `/api/messages/:id/read` | ترلاسه کوونکی یې په تش body یا `{}` لوستل شوی نښه کوي |
+| GET | `/api/messages/recipients?search=Ahmad` | تر ۳۰ فعالو کارکوونکو؛ literal نوم/تخلص لټون |
+| POST | `/api/messages` | نوی پیغام، له تکرار څخه خوندي UUID |
+| GET | `/api/messages/conversations?page=1&search=Ahmad` | خپل دوه‌اړخیز چټونه؛ په پاڼه کې ۲۰، د مقابل نوم/تخلص لټون |
+| GET | `/api/messages/conversations/:personId?before=MESSAGE_ID` | یوازې له همدې کس سره وروستي ۴۰؛ chronological ترتیب؛ `hasMore` |
+| PATCH | `/api/messages/conversations/:personId/read` | `{ "through": "RECEIVED_MESSAGE_ID" }`؛ یوازې خپل ترلاسه شوي پیغامونه تر همدې حد پورې |
+| GET | `/api/messages/updates?after=CURSOR` | خپل نوي ترلاسه شوي، زاړه نه نوي ته تر ۱۰؛ `cursor,unreadCount,messages` |
+| GET | `/api/messages?box=inbox&page=1&search=meeting&unread=false` | پخوانی inbox/sent API؛ په پاڼه کې ۱۰ |
+| GET | `/api/messages/:id` | یوازې ګډونوال؛ د frontend پخوانی لینک اوس خبره پرانیزي |
+| PATCH | `/api/messages/:id/read` | پخوانی recipient-only read؛ تش body یا `{}` |
 
-`unread=true` په ټاکل شوي صندوق کې نالوستل شوي محدودوي.
-`unreadCount` تل د خپل ټول inbox شمېر دی؛ page/box/search یې نه محدودوي.
-Recipient directory یوازې `_id,name,role` ورکوي؛ email/password/history نه ورکوي.
-د directory لټون case-insensitive دی او د نوم له مخې مرتب کېږي.
+لومړی `/updates` بې `after` ووایئ: تش messages او اوسنی cursor ورکوي.
+بیا هر poll هماغه cursor ورولېږئ؛ له ځواب وروسته نوی cursor وساتئ.
+که inbox تش وي، cursor ټول صفرونه وي. Cursor د Message ObjectId دی؛ timestamp
+یا د ټولو نورو حسابونو عمومي پیغام نه افشا کوي. ترتیب د ObjectId له مخې دی؛
+د څو بېلو serverونو د ساعتونو/ID د جوړېدو او DB insert سخت هممهالي ترتیب لپاره
+بشپړ realtime delivery تضمین نه دی. د refresh پر مهال cursor له سره baseline
+کېږي؛ پخواني نالوستل شوي بیا هم په شمېر او خبرو کې شته.
 
-POST body:
+د POST بېلګه:
 
 ```json
 {
@@ -53,54 +78,32 @@ POST body:
 }
 ```
 
-Subject: ۲–۱۰۰، body: ۲–۲۰۰۰ توري؛ plain text، څو کرښې منل کېږي؛
-HTML او نامناسب control characters نه منل کېږي. Validator د backend او
-React Hook Form/Zod د frontend فورمه ارزوي. نامعلوم fields رد کېږي.
+Subject: ۲–۱۰۰، body: ۲–۲۰۰۰ توري؛ plain text، څو کرښې منل کېږي؛ HTML او
+نامناسب control characters نه منل کېږي. مستقیم ځواب ثابت `Staff conversation`
+subject کاروي؛ لومړنی عنوان او پخواني عنوانونه په bubble کې ښکاري.
+Backend `validator` او فورمې React Hook Form/Zod کاروي؛ نامعلوم fields رد کېږي.
+`201 {message,replayed:false}` او د هماغه sender/UUID/متن retry
+`200 {message,replayed:true}` دی؛ بدل payload په هماغه UUID کې 409 ورکوي.
+په نامعلوم network/server ځواب کې فورمه هماغه payload قلفوي او Retry تڼۍ ښيي.
+له refresh/وتلو وروسته دا حافظه پاکېږي؛ د نوي لېږلو مخکې مخینه وګورئ.
+Clinical/message محتوا په localStorage کې نه ساتل کېږي.
 
-بریا `201 {message,replayed:false}`، د هماغه sender/UUID او متن retry
-`200 {message,replayed:true}`، بدل payload په هماغه UUID کې `409` ورکوي.
-Recipient/self/input تېروتنې 400/404، بل کس پیغام 404، نامجاز رول 403 او
-باطل session 401 دی. پیغام title/body د API له لارې نه ترجمه کېږي.
+## لاسي ازموینه
 
-## د سکرین ازموینه
+۱. backend بیا چالان کړئ. دوه خیالي داخلي staff حسابونه په عادي او private
+browser کې دننه کړئ؛ دواړه پرانیستي وساتئ.
+۲. لومړی کس `Messages → New message` کې د بل نوم ولټوي، عنوان او متن ولیکي.
+۳. Send وروسته یې خبره پرانیستل کېږي او د بریا toast ښکاري.
+۴. دوهم کس ته شاوخوا پنځه ثانیو کې عکس، نوم او رول لرونکی toast راځي.
+۵. لس ثانیې صبر وکړئ: toast پټېږي؛ په Messages کې خبره او نالوستل شوی شمېر شته.
+۶. خبره پرانیزئ؛ یوازې هماغه کس سره مخینه ښکاري. لاندې ځواب ولیکئ او Send وکړئ.
+۷. لومړی کس خبرتیا او ځواب ویني. خپل bubble ښي او د مقابل چپ لوري ته دي.
+۸. بل همکار وټاکئ؛ د لومړي کس پیغامونه په دوهم چټ کې نه ښکاري.
+۹. تر ۴۰ ډېر پیغامونه، Load earlier messages، د نوم لټون، موبایل، درې ژبې او
+light/dark وازمویئ. ژبه ترتیب نه بدلوي.
+۱۰. درېیم حساب د بل چا message ID ته 404 اخلي؛ د history API یوازې خپل ګډ
+پیغامونه ورکوي. Patient/external pharmacist ته 403 او menu پټ دی.
 
-۱. Backend بیا چالان کړئ؛ frontend په عادي ډول `npm run dev` وچلوئ.
-۲. دوه خیالي فعال staff حسابونه جوړ کړئ؛ یو په عادي، بل په private browser کې login کړئ.
-۳. `Messages → New message` کې مقابل نوم ولټوئ، ترلاسه کوونکی، عنوان او متن ولیکئ.
-۴. `Send message` کلیک کړئ؛ لېږونکی یې په `Sent messages` کې ګوري.
-۵. ترلاسه کوونکی `Messages → Refresh inbox` کلیک کړي. navbar شمېر تر ۳۰ ثانیو،
-   focus/online یا مخ بدلولو وروسته تازه کېږي؛ دا websocket نه دی.
-۶. پیغام پرانیزئ، `Mark as read` کلیک کړئ؛ navbar شمېر سمدستي تازه کېږي.
-۷. `Reply` کلیک کړئ؛ مقابل حساب او Re: عنوان ټاکل کېږي. متن ولیکئ او ولېږئ.
-۸. Search، Unread only، pagination، light/dark او درې ژبې وازمویئ.
-۹. د درېیم حساب په token د پیغام GET باید 404 وي؛ sender د read PATCH نه شي کولای.
-۱۰. Patient/external pharmacist ته API باید 403 وي او menu نه ښکاري.
-
-که د لېږلو ځواب د شبکې له امله نامعلوم شي، فورمه متن او UUID په حافظه کې قلفوي؛
-`Retry same message` هماغه غوښتنه لېږي. Refresh/وتل دا حافظه پاکوي؛ له نوې
-غوښتنې مخکې Sent صندوق وګورئ. Clinical data/token په نوې localStorage کې نه ساتل کېږي.
-
-## Postman
-
-لومړی signin وکړئ او token د Authorization → Bearer Token په برخه کې واچوئ.
-GET recipients کې د staff `_id` واخلئ، بیا پورته POST ولېږئ. UUID یو ځل تولید
-او هماغه literal value د retry لپاره وساتئ؛ `{{$guid}}` هر ځل نوی UUID جوړوي.
-د ترلاسه کوونکي په token GET inbox او بیا PATCH read وازمویئ. Sender د GET
-sent له لارې readAt کتلی شي.
-
-## اړوند اتومات checks
-
-```text
-cd backend
-node --test controller/messageController.test.js
-cd ../frontend
-npx playwright test messages.spec.js notification-bell.spec.js navbar-clock.spec.js
-npm run build
-```
-
-Backend tests جلا موقتي MongoDB او خیالي معلومات کاروي. Browser tests mocked
-API کاروي؛ د اصلي database د لاسي ازموینې ادعا نه ده.
-
-وروستۍ پایله: ۵ backend checks او ۱۵ browser checks بریالي دي؛ production
-build بریالی دی. د bundle د ۵۰۰kB پخوانی advisory warning لا شته.
-د desktop dark او ۳۲۰px mobile screenshots بڼه هم کتل شوې ده.
+اتومات ازموینې جلا موقتي MongoDB او خیالي/mock معلومات کاروي؛ اصلي DB ته
+معلومات نه اچوي. د دې بدلون backend، Messages UI، navbar bell/clock او
+production build پایلې په Git commit کې ثبتېږي.

@@ -1,9 +1,11 @@
 import { guideTranslations } from './systemGuide.js';
 import { chatbotTranslations } from './chatbotTranslations.js';
+import { messageTranslations } from './messages.js';
 
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    ...messageTranslations.ps,
     'Session reminder': 'د ناستې یادونه',
     'You have been inactive. You will be signed out within 2 minutes. Continue working to keep your session.': 'تاسو فعالیت نه دی کړی. په دوو دقیقو کې به له حسابه ووځئ. د ناستې د ساتلو لپاره کار ته دوام ورکړئ.',
     'Unable to keep your session active. Check your connection before continuing.': 'ناسته تازه نه شوه. د کار تر دوام مخکې له سرور سره اړیکه وګورئ.',
@@ -1452,6 +1454,7 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    ...messageTranslations.fa,
     'Session reminder': 'یادآوری نشست',
     'You have been inactive. You will be signed out within 2 minutes. Continue working to keep your session.': 'فعالیتی نداشته‌اید. تا دو دقیقهٔ دیگر خارج می‌شوید. برای حفظ نشست به کار ادامه دهید.',
     'Unable to keep your session active. Check your connection before continuing.': 'نشست تازه نشد. پیش از ادامهٔ کار اتصال به سرور را بررسی کنید.',

@@ -1,7 +1,8 @@
 import Message, { messageRoles } from '../models/Message.js';
 import User from '../models/User.js';
 
-const people = [{ path: 'sender', select: 'name role' }, { path: 'recipient', select: 'name role' }];
+const profileFields = 'name lastName role +avatar';
+const people = [{ path: 'sender', select: profileFields }, { path: 'recipient', select: profileFields }];
 
 export async function getMessageRecipients(req, res) {
   try {
@@ -10,8 +11,8 @@ export async function getMessageRecipients(req, res) {
       if (key !== 'search' || typeof req.query[key] !== 'string' || req.query[key].length > 100) return res.status(400).json({ message: 'Invalid message query' });
     }
     const filter = { _id: { $ne: req.user._id }, isActive: { $ne: false }, role: { $in: messageRoles } };
-    if (req.query.search?.trim()) filter.name = { $regex: escapeSearch(req.query.search.trim()), $options: 'i' };
-    const recipients = await User.find(filter).select('name role').sort({ name: 1, _id: 1 }).limit(30).lean();
+    if (req.query.search?.trim()) filter.$or = [{ name: { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }, { lastName: { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }];
+    const recipients = await User.find(filter).select(profileFields).sort({ name: 1, _id: 1 }).limit(30).lean();
     res.json({ recipients });
   } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
 }
@@ -79,5 +80,73 @@ export async function readMessage(req, res) {
     if (!message) message = await Message.findOne({ _id: req.params.id, recipient: req.user._id }).populate(people);
     if (!message) return res.status(404).json({ message: 'Message not found.' });
     res.json({ message });
+  } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
+}
+
+export async function getConversations(req, res) {
+  try {
+    const page = Number(req.query.page || 1);
+    // یوازې د خپل حساب خبرې د مقابل کس له مخې یو ځای کوو.
+    const pipeline = [
+      { $match: { $or: [{ sender: req.user._id }, { recipient: req.user._id }] } },
+      { $sort: { _id: -1 } },
+      { $group: {
+        _id: { $cond: [{ $eq: ['$sender', req.user._id] }, '$recipient', '$sender'] },
+        latest: { $first: { _id: '$_id', body: '$body', createdAt: '$createdAt', sender: '$sender', readAt: '$readAt' } },
+        unreadCount: { $sum: { $cond: [{ $and: [{ $eq: ['$recipient', req.user._id] }, { $eq: ['$readAt', null] }] }, 1, 0] } }
+      } },
+      { $lookup: { from: 'users', localField: '_id', foreignField: '_id', pipeline: [{ $project: { name: 1, lastName: 1, role: 1 } }], as: 'person' } },
+      { $unwind: { path: '$person', preserveNullAndEmptyArrays: true } }
+    ];
+    if (req.query.search?.trim()) pipeline.push({ $match: { $or: [{ 'person.name': { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }, { 'person.lastName': { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }] } });
+    pipeline.push({ $sort: { 'latest._id': -1 } }, { $facet: { items: [{ $skip: (page - 1) * 20 }, { $limit: 20 }], count: [{ $count: 'total' }] } });
+    const [result] = await Message.aggregate(pipeline);
+    const profiles = await User.find({ _id: { $in: result.items.map(item => item._id) } }).select(profileFields).lean();
+    for (const item of result.items) item.person = profiles.find(person => String(person._id) === String(item._id)) || { _id: item._id };
+    const total = result.count[0]?.total || 0;
+    res.json({ conversations: result.items, pagination: { page, total, totalPages: Math.ceil(total / 20) } });
+  } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
+}
+
+export async function getConversation(req, res) {
+  try {
+    const person = await User.findById(req.params.personId).select(profileFields).lean();
+    if (!person || !messageRoles.includes(person.role)) return res.status(404).json({ message: 'Recipient is unavailable.' });
+    const filter = { $or: [{ sender: req.user._id, recipient: person._id }, { sender: person._id, recipient: req.user._id }] };
+    if (req.query.before) filter._id = { $lt: req.query.before };
+    const messages = await Message.find(filter).sort({ _id: -1 }).limit(41).lean();
+    const hasMore = messages.length > 40;
+    if (hasMore) messages.pop();
+    messages.reverse();
+    res.json({ person, messages, hasMore });
+  } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
+}
+
+export async function readConversation(req, res) {
+  try {
+    // په همدې چټ کې تر لیدل شوي پیغام پورې نښه کوو؛ نوی نالیدلی پیغام نه بدلېږي.
+    const boundary = await Message.exists({ _id: req.body.through, sender: req.params.personId, recipient: req.user._id });
+    if (!boundary) return res.status(404).json({ message: 'Message not found.' });
+    await Message.updateMany({ sender: req.params.personId, recipient: req.user._id, _id: { $lte: req.body.through }, readAt: null }, { $set: { readAt: new Date() } });
+    res.json({ message: 'Conversation marked as read.' });
+  } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
+}
+
+export async function getMessageUpdates(req, res) {
+  try {
+    const filter = { recipient: req.user._id };
+    let messages = [];
+    let cursor = req.query.after || null;
+    if (cursor) {
+      filter._id = { $gt: cursor };
+      messages = await Message.find(filter).sort({ _id: 1 }).limit(10).populate(people).lean();
+      if (messages.length) cursor = String(messages[messages.length - 1]._id);
+    } else {
+      // پخواني پیغامونه د ننوتلو پر وخت د نوو خبرتیاوو په ډول نه ښیو.
+      const latest = await Message.findOne(filter).sort({ _id: -1 }).select('_id').lean();
+      cursor = latest ? String(latest._id) : '000000000000000000000000';
+    }
+    const unreadCount = await Message.countDocuments({ recipient: req.user._id, readAt: null });
+    res.json({ messages, cursor, unreadCount });
   } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
 }

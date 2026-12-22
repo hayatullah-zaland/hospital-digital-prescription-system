@@ -1,46 +1,58 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { Inbox, MessageSquare, Plus, Search, Send } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { MessageSquare, Plus, Search } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { appointmentTime } from '../appointments.js';
-import { SummaryCards } from '../components/SectionSummary.jsx';
-import { messageError } from '../messages.js';
+import { messageError, personName } from '../messages.js';
+import { roleNames } from '../roles.js';
+import MessageConversation from '../components/MessageConversation.jsx';
+import UserAvatar from '../components/UserAvatar.jsx';
 import api from '../http.js';
 
 export default function MessagesPage() {
   const { t, locale } = usePreferences();
-  const [box, setBox] = useState('inbox');
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const personId = params.get('person');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [unread, setUnread] = useState(false);
   const [page, setPage] = useState(1);
-  const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
+    let busy = false;
     setResult(null); setError('');
     async function load() {
+      if (busy || document.visibilityState === 'hidden') return;
+      busy = true;
       try {
-        const response = await api.get('/messages', { params: { box, page, search: query, unread }, signal: controller.signal });
-        if (!controller.signal.aborted) setResult(response.data);
-      } catch (error) { if (error.code !== 'ERR_CANCELED' && error.response?.status !== 401) setError(messageError(error)); }
+        const response = await api.get('/messages/conversations', { params: { page, search: query }, signal: controller.signal });
+        if (!controller.signal.aborted) { setResult(response.data); setError(''); }
+      } catch (error) { if (!controller.signal.aborted && error.response?.status !== 401) setError(messageError(error)); }
+      finally { busy = false; }
     }
     load();
-    return () => controller.abort();
-  }, [box, query, unread, page, attempt]);
+    const timer = setInterval(load, 15000);
+    window.addEventListener('hospital-rx-messages-updated', load);
+    window.addEventListener('hospital-rx-message-arrived', load);
+    document.addEventListener('visibilitychange', load);
+    return () => { controller.abort(); clearInterval(timer); window.removeEventListener('hospital-rx-messages-updated', load); window.removeEventListener('hospital-rx-message-arrived', load); document.removeEventListener('visibilitychange', load); };
+  }, [page, query, personId]);
   return <section>
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="flex items-center gap-3 text-3xl font-bold"><MessageSquare className="text-accent" aria-hidden="true" />{t('Messages')}</h1><p className="mt-3 text-sm text-muted">{t('Internal staff messaging')}</p></div><Link to="/messages/new" className="button-primary"><Plus size={18} aria-hidden="true" />{t('New message')}</Link></div>
-    {result && <SummaryCards cards={[{ label: 'Server result total', value: result.pagination.total, note: 'Applied server filters · within your access' }, { label: 'Unread across your inbox', value: result.unreadCount }, { label: 'Shown on this page', value: result.messages.length }, { label: 'Read', value: result.messages.filter(item => Boolean(item.readAt)).length, pageOnly: true }]} />}
-    <div className="mt-6 rounded-2xl border border-line bg-surface p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-4"><div className="flex gap-2" aria-label={t('Message folders')}>{['inbox', 'sent'].map(value => <button key={value} className={box === value ? 'button-primary' : 'button-secondary'} aria-pressed={box === value} onClick={() => { setBox(value); setPage(1); }}>{value === 'inbox' ? <Inbox size={17} /> : <Send size={17} />}{t(value === 'inbox' ? 'Inbox' : 'Sent messages')}</button>)}</div><button className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t('Refresh inbox')}</button></div>
-      <form className="mt-4 flex flex-wrap items-center gap-3" onSubmit={event => { event.preventDefault(); setQuery(search.trim()); setPage(1); }}><input aria-label={t('Search messages')} className="form-input min-w-0 flex-1" value={search} maxLength={100} onChange={event => setSearch(event.target.value)} placeholder={t('Search messages')} /><button className="button-secondary" type="submit"><Search size={17} />{t('Search')}</button><label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" checked={unread} onChange={event => { setUnread(event.target.checked); setPage(1); }} />{t('Unread only')}</label></form>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h1 className="flex items-center gap-3 text-2xl font-bold"><MessageSquare className="text-accent" aria-hidden="true" />{t('Messages')}</h1><p className="mt-2 text-sm text-muted">{t('Your team, one conversation at a time.')}</p></div><Link to="/messages/new" className="button-primary"><Plus size={18} />{t('New message')}</Link></div>
+    <div className="message-workspace flex min-h-[30rem] overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+      <aside aria-label={t('Conversations')} className={(personId ? 'hidden lg:flex ' : 'flex ') + 'w-full shrink-0 flex-col border-line lg:w-80 lg:border-r'}>
+        <form className="flex gap-2 border-b border-line p-4" onSubmit={event => { event.preventDefault(); setQuery(search.trim()); setPage(1); }}><input aria-label={t('Search conversations')} placeholder={t('Search staff by name')} className="form-input min-w-0 flex-1" value={search} maxLength={100} onChange={event => setSearch(event.target.value)} /><button className="icon-button shrink-0" aria-label={t('Search')}><Search size={18} /></button></form>
+        {error && <p role="alert" className="p-4 text-sm text-danger">{t(error)}</p>}
+        {!result && !error && <p role="status" className="p-4 text-sm text-muted">{t('Loading messages…')}</p>}
+        <div className="min-h-0 flex-1 overflow-y-auto">{result?.conversations.length === 0 && <p className="p-6 text-sm leading-7 text-muted">{t('No conversations yet. Send a new message to your team.')}</p>}{result?.conversations.map(item => <Link key={item._id} aria-current={personId === item._id ? 'true' : undefined} to={'/messages?person=' + item._id} className={'flex gap-3 border-b border-line p-4 transition-colors hover:bg-accent-soft ' + (personId === item._id ? 'bg-accent-soft' : '')}>
+          <UserAvatar user={item.person || {}} round className="h-12 w-12" /><div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><bdi className="truncate text-sm font-bold text-ink">{personName(item.person) || t('Unavailable account')}</bdi>{item.unreadCount > 0 && <span aria-label={t('{count} unread messages', { count: item.unreadCount })} className="rounded-full bg-secondary px-2 text-xs font-bold text-white">{item.unreadCount}</span>}</div><p className="mt-0.5 truncate text-[11px] text-accent">{t(roleNames[item.person?.role] || 'Unavailable account')}</p><p dir="auto" className="mt-2 truncate text-xs text-muted">{item.latest.sender === (user.id || user._id) && t('You') + ': '}{item.latest.body}</p><time dateTime={item.latest.createdAt} className="mt-1 block text-[10px] text-muted">{appointmentTime(item.latest.createdAt, locale)}</time></div>
+        </Link>)}</div>
+        {result && result.pagination.totalPages > 1 && <div className="flex items-center justify-between gap-2 border-t border-line p-3"><button className="button-secondary text-xs" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button><span className="text-xs text-muted">{page} / {result.pagination.totalPages}</span><button className="button-secondary text-xs" disabled={page >= result.pagination.totalPages} onClick={() => setPage(page + 1)}>{t('Next')}</button></div>}
+      </aside>
+      {personId ? <MessageConversation key={personId} personId={personId} /> : <div className="hidden flex-1 flex-col items-center justify-center bg-canvas p-8 text-center lg:flex"><span className="mb-5 rounded-full bg-accent-soft p-6 text-accent"><MessageSquare size={38} /></span><h2 className="text-xl font-bold">{t('Your team conversations')}</h2><p className="mt-3 max-w-sm text-sm leading-7 text-muted">{t('Choose a person to see your messages and reply.')}</p><p className="mt-6 max-w-sm text-xs leading-6 text-muted">{t('For general staff communication. Use the protected clinical workflows for patient details. Messages do not grant medical access.')}</p></div>}
     </div>
-    {error && <p role="alert" className="mt-6 rounded-xl bg-danger-soft p-4 text-danger">{t(error)}</p>}
-    {!result && !error && <p role="status" className="mt-6 text-muted">{t('Loading messages…')}</p>}
-    {result && <><div className="mt-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">{result.messages.length === 0 && <p className="p-8 text-muted">{t('No messages match your filters.')}</p>}{result.messages.map(item => {
-      const person = box === 'sent' ? item.recipient : item.sender;
-      return <Link key={item._id} to={'/messages/' + item._id} className={'group flex items-start gap-4 border-b border-line p-5 last:border-b-0 hover:bg-accent-soft sm:p-6 ' + (!item.readAt && box === 'inbox' ? 'bg-accent-soft/30' : '')}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft font-bold text-accent" aria-hidden="true">{person?.name?.slice(0, 1).toUpperCase() || '?'}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><bdi className="text-sm font-semibold">{person?.name || t('Unavailable account')}</bdi><time dateTime={item.createdAt} className="text-xs text-muted">{appointmentTime(item.createdAt, locale)}</time></div><h2 className="mt-1 break-words font-semibold" dir="auto">{item.subject}</h2><p className="mt-1 line-clamp-1 break-words text-sm text-muted" dir="auto">{item.body}</p></div>{!item.readAt && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" title={t('Unread')}><span className="sr-only">{t('Unread')}</span></span>}</Link>;
-    })}</div><div className="mt-6 flex flex-wrap items-center gap-3"><p className="text-sm text-muted">{t('Page {page} of {pages}', { page, pages: Math.max(1, result.pagination.totalPages) })}</p><button className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button><button className="button-secondary" disabled={page >= result.pagination.totalPages} onClick={() => setPage(page + 1)}>{t('Next')}</button></div></>}
   </section>;
 }

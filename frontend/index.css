@@ -508,3 +508,14 @@ html:not([lang="en"]) .tracking-wider {
   from { opacity: 0; transform: rotate(-35deg) scale(.85); }
   to { opacity: 1; transform: rotate(0) scale(1); }
 }
+
+/* د خبرو لوړوالی ثابت دی؛ یوازې د خبرو او کسانو دننه لېست خوځېږي. */
+.message-workspace { height: clamp(30rem, calc(100dvh - 14rem), 56rem); }
+@media (max-width: 639px) {
+  .message-workspace { height: max(22rem, calc(100dvh - 28rem)); min-height: 22rem; }
+}
+.message-history { background-color: var(--canvas); background-image: radial-gradient(color-mix(in srgb, var(--accent) 10%, transparent) .7px, transparent .7px); background-size: 18px 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .message-toast { animation: message-toast-in .22s ease-out; }
+  @keyframes message-toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+}

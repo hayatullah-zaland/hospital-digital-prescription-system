@@ -71,7 +71,7 @@ test('authentication, internal staff roles and minimum recipient directory', asy
   for (const role of ['hospital_admin', 'doctor', 'receptionist', 'hospital_pharmacist']) await request('GET', '', role);
   const { recipients } = await request('GET', '/recipients?search=doctor', 'hospital_admin');
   assert.equal(recipients.length, 1);
-  assert.deepEqual(Object.keys(recipients[0]).sort(), ['_id', 'name', 'role']);
+  assert.deepEqual(Object.keys(recipients[0]).sort(), ['_id', 'avatar', 'lastName', 'name', 'role']);
   assert.equal((await request('GET', '/recipients?search=%5B', 'hospital_admin')).recipients.length, 0);
 });
 test('send, own inbox/sent, participant-only detail and recipient-only read', async () => {
@@ -119,4 +119,62 @@ test('search is scoped, literal, paginated, and text remains unchanged', async (
   assert.equal((await request('GET', '?search=%2E%2A', 'doctor')).pagination.total, 0);
   const ps = await request('POST', '', 'hospital_admin', { ...payload(), subject: 'د کارکوونکو غونډه', body: 'لومړۍ کرښه\nدوهمه کرښه' }, 201);
   assert.equal(ps.message.body, 'لومړۍ کرښه\nدوهمه کرښه');
+});
+
+test('conversations group both directions and expose only safe staff profiles', async () => {
+  await Message.deleteMany({});
+  await User.updateOne({ _id: users.doctor._id }, { $set: { lastName: 'Example', avatar: 'fictional-avatar', phone: '0700000000' } });
+  const first = (await request('POST', '', 'hospital_admin', payload(), 201)).message;
+  await request('POST', '', 'doctor', { ...payload(), recipientId: users.hospital_admin.id, body: 'Fictional reply' }, 201);
+  await request('POST', '', 'receptionist', payload(), 201);
+  const list = await request('GET', '/conversations', 'hospital_admin');
+  assert.equal(list.conversations.length, 1);
+  assert.equal(list.conversations[0].unreadCount, 1);
+  assert.equal(list.conversations[0].person.avatar, 'fictional-avatar');
+  assert.equal(list.conversations[0].person.lastName, 'Example');
+  for (const field of ['password', 'email', 'phone', 'address', 'history']) assert.equal(list.conversations[0].person[field], undefined);
+  assert.equal((await request('GET', '/conversations?search=Example', 'hospital_admin')).pagination.total, 1);
+  assert.equal((await request('GET', '/conversations?search=%2E%2A', 'hospital_admin')).pagination.total, 0);
+  const chat = await request('GET', '/conversations/' + users.doctor.id, 'hospital_admin');
+  assert.equal(chat.messages.length, 2);
+  assert.equal(chat.messages[0]._id, first._id);
+  assert.equal(chat.messages[0].requestId, undefined);
+  const outsider = await request('GET', '/conversations/' + users.hospital_admin.id, 'receptionist');
+  assert.equal(outsider.messages.length, 0);
+  await request('GET', '/conversations', 'patient', undefined, 403);
+});
+
+test('incoming polling establishes a baseline, pages without losing bursts and never marks read', async () => {
+  const baseline = await request('GET', '/updates', 'doctor');
+  assert.equal(baseline.messages.length, 0);
+  assert.match(baseline.cursor, /^[a-f\d]{24}$/);
+  for (let index = 0; index < 12; index++) await request('POST', '', 'hospital_admin', { ...payload(), body: 'New fictional message ' + index }, 201);
+  const batch = await request('GET', '/updates?after=' + baseline.cursor, 'doctor');
+  assert.equal(batch.messages.length, 10);
+  assert.ok(batch.messages.every(item => item.recipient._id === users.doctor.id && item.readAt === null));
+  assert.equal(batch.messages[0].sender.email, undefined);
+  const next = await request('GET', '/updates?after=' + batch.cursor, 'doctor');
+  assert.equal(next.messages.length, 2);
+  assert.equal((await request('GET', '/updates?after=' + next.cursor, 'doctor')).messages.length, 0);
+  assert.equal((await request('GET', '/updates?after=' + baseline.cursor, 'receptionist')).messages.length, 0);
+  assert.equal((await request('GET', '/updates', 'doctor')).unreadCount, baseline.unreadCount + 12);
+});
+
+test('history cursor and recipient read boundary stay inside the selected conversation', async () => {
+  await Message.deleteMany({});
+  for (let index = 0; index < 43; index++) await Message.create({ sender: users.hospital_admin._id, recipient: users.doctor._id, subject: 'Fictional chat', body: 'Fictional message ' + index, requestId: randomUUID() });
+  const latest = await request('GET', '/conversations/' + users.hospital_admin.id, 'doctor');
+  assert.equal(latest.messages.length, 40); assert.equal(latest.hasMore, true);
+  const older = await request('GET', '/conversations/' + users.hospital_admin.id + '?before=' + latest.messages[0]._id, 'doctor');
+  assert.equal(older.messages.length, 3); assert.equal(older.hasMore, false);
+  const boundary = latest.messages[38]._id;
+  await request('PATCH', '/conversations/' + users.hospital_admin.id + '/read', 'doctor', { through: boundary });
+  assert.equal((await request('GET', '/updates', 'doctor')).unreadCount, 1);
+  const stored = await Message.findById(boundary).lean();
+  await request('PATCH', '/conversations/' + users.hospital_admin.id + '/read', 'doctor', { through: boundary });
+  assert.equal((await Message.findById(boundary).lean()).readAt.toISOString(), stored.readAt.toISOString());
+  await request('PATCH', '/conversations/' + users.hospital_admin.id + '/read', 'receptionist', { through: boundary }, 404);
+  await request('PATCH', '/conversations/' + users.doctor.id + '/read', 'hospital_admin', { through: boundary }, 404);
+  for (const route of ['/updates?after=bad', '/updates?after[x]=bad', '/conversations?page=0', '/conversations?unknown=true', '/conversations/' + users.doctor.id + '?before=bad', '/conversations/wrong']) await request('GET', route, 'hospital_admin', undefined, 400);
+  await request('PATCH', '/conversations/' + users.hospital_admin.id + '/read', 'doctor', { through: boundary, recipient: users.receptionist.id }, 400);
 });

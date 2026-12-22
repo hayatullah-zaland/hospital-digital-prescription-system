@@ -12,50 +12,8 @@ export function personName(person) {
   return [person?.name, person?.lastName].filter(Boolean).join(' ');
 }
 
-export function createMessageSound() {
-  let context;
-  let closed = false;
-  return {
-    async unlock(event) {
-      if (closed || !event.isTrusted) return;
-      try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        // غږ یوازې د کاروونکي له لومړي کلیک یا کیلي وروسته فعالوو.
-        if (!context) context = new AudioContext();
-        if (context.state === 'suspended') await context.resume();
-      } catch { /* که browser غږ بند کړي، لیکلې خبرتیا بیا هم ښکاري. */ }
-    },
-    play() {
-      if (closed || context?.state !== 'running') return;
-      try {
-        // دوه لنډ، نرم اوازونه؛ بهرني فایل یا انټرنېټ ته اړتیا نه لري.
-        for (const [frequency, delay] of [[784, 0], [1047, 0.11]]) {
-          const start = context.currentTime + delay;
-          const tone = context.createOscillator();
-          const volume = context.createGain();
-          tone.type = 'sine';
-          tone.frequency.setValueAtTime(frequency, start);
-          volume.gain.setValueAtTime(0.0001, start);
-          volume.gain.exponentialRampToValueAtTime(0.06, start + 0.012);
-          volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
-          tone.connect(volume); volume.connect(context.destination);
-          tone.onended = () => { tone.disconnect(); volume.disconnect(); };
-          tone.start(start); tone.stop(start + 0.16);
-        }
-      } catch { /* د غږ ستونزه د پیغامونو کار نه بندوي. */ }
-    },
-    close() {
-      closed = true;
-      if (context && context.state !== 'closed') context.close().catch(() => {});
-    },
-  };
-}
-
 export const messageTranslations = {
   ps: {
-    'Mute message sound': 'د پیغام غږ بند کړئ',
-    'Enable message sound': 'د پیغام غږ فعال کړئ',
     'No conversations match these filters.': 'له دې چاڼ سره سمې خبرې ونه موندل شوې.',
     'Chats': 'خبرې',
     'People': 'کارکوونکي',
@@ -97,8 +55,6 @@ export const messageTranslations = {
     '{count} unread messages': '{count} نالوستل شوي پیغامونه',
   },
   fa: {
-    'Mute message sound': 'خاموش کردن صدای پیام',
-    'Enable message sound': 'فعال کردن صدای پیام',
     'No conversations match these filters.': 'گفتگویی مطابق این فیلترها یافت نشد.',
     'Chats': 'گفتگوها',
     'People': 'کارمندان',

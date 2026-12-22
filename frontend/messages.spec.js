@@ -80,7 +80,9 @@ test('inline replies validate and preserve UUID after uncertain send without not
 });
 
 test('recipient toast includes avatar and role, disappears after ten seconds and leaves history', async ({ page }) => {
-  await page.clock.install(); const state = await setup(page);
+  const now = new Date('2026-12-22T10:00:00Z');
+  await page.clock.install({ time: now }); await page.clock.pauseAt(now);
+  const state = await setup(page);
   await page.goto('/messages');
   await expect(page.locator('header a[href="/messages"]')).toHaveAccessibleName('Open messages · 1 unread');
   await expect(page.locator('.message-toast')).toHaveCount(0);
@@ -401,98 +403,23 @@ test('compact message toast stays at the top center in every language on desktop
   }
 });
 
-async function mockMessageAudio(page, mode = 'working') {
-  await page.addInitScript(mode => {
-    window.messageAudio = { created: 0, resumed: 0, closed: 0, tones: [], batches: 0 };
-    window.addEventListener('hospital-rx-message-arrived', () => window.messageAudio.batches++);
-    class FakeAudioContext {
-      constructor() { this.state = 'suspended'; this.currentTime = 10; this.destination = {}; window.messageAudio.created++; }
-      async resume() { window.messageAudio.resumed++; if (mode === 'blocked') throw new Error('Fictional audio permission denial'); this.state = 'running'; }
-      async close() { this.state = 'closed'; window.messageAudio.closed++; }
-      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
-      createOscillator() {
-        const tone = {}; window.messageAudio.tones.push(tone);
-        return { frequency: { setValueAtTime(value) { tone.frequency = value; } }, connect() {}, disconnect() {}, start(time) { tone.start = time; }, stop(time) { tone.stop = time; } };
-      }
-    }
-    Object.defineProperty(window, 'AudioContext', { configurable: true, value: mode === 'missing' ? undefined : FakeAudioContext });
-    Object.defineProperty(window, 'webkitAudioContext', { configurable: true, value: undefined });
-  }, mode);
-}
 
-test('message sound unlocks after interaction, chimes once per batch, respects mute and closes on logout', async ({ page }) => {
-  await page.clock.install(); await mockMessageAudio(page);
-  const state = await setup(page);
-  await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
-  await page.goto('/messages?view=people');
-  const search = page.getByLabel('Search people', { exact: true }); await expect(search).toBeVisible();
-  expect(await page.evaluate(() => window.messageAudio.created)).toBe(0);
-  await search.click();
-  await expect.poll(() => page.evaluate(() => window.messageAudio.resumed)).toBe(1);
-  const fresh = number => ({ ...item, _id: ('507f1f77bcf86cd7994390' + number), sender: staff, recipient: { _id: admin } });
-  state.incoming.push(fresh(22), fresh(23));
-  await page.clock.fastForward(5000);
-  await expect.poll(() => page.evaluate(() => window.messageAudio.tones.length)).toBe(2);
-  expect(await page.evaluate(() => window.messageAudio.tones.map(tone => tone.frequency))).toEqual([784, 1047]);
-  await page.clock.fastForward(5000);
-  expect(await page.evaluate(() => window.messageAudio.tones.length)).toBe(2);
-  const toast = page.locator('.message-toast');
-  await toast.getByRole('button', { name: 'Mute message sound', exact: true }).click();
-  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-message-sound'))).toBe('false');
-  state.incoming.push(fresh(24)); await page.clock.fastForward(5000);
-  await expect.poll(() => page.evaluate(() => window.messageAudio.batches)).toBe(2);
-  expect(await page.evaluate(() => window.messageAudio.tones.length)).toBe(2);
-  await toast.getByRole('button', { name: 'Enable message sound', exact: true }).click();
-  state.incoming.push(fresh(25)); await page.clock.fastForward(5000);
-  await expect.poll(() => page.evaluate(() => window.messageAudio.tones.length)).toBe(4);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click(); await expect(page).toHaveURL(/\/login$/);
-  await expect.poll(() => page.evaluate(() => window.messageAudio.closed)).toBe(1);
-});
-
-for (const mode of ['missing', 'blocked']) {
-  test('visual message notifications still work when audio is ' + mode, async ({ page }) => {
-    await page.clock.install(); await mockMessageAudio(page, mode);
-    const state = await setup(page);
-    await page.goto('/messages?view=people'); await page.getByLabel('Search people', { exact: true }).click();
-    state.incoming.push({ ...item, _id: laterId, sender: staff, recipient: { _id: admin } });
-    await page.clock.fastForward(5000);
-    await expect(page.locator('.message-toast')).toContainText(staff.name);
-    expect(await page.evaluate(() => window.messageAudio.tones)).toHaveLength(0);
-  });
-}
-
-test('message sound remembers mute after refreshing', async ({ page }) => {
-  await mockMessageAudio(page);
-  const state = await setup(page);
-  state.startup = [{ ...item, sender: staff, recipient: { _id: admin } }];
-  await page.goto('/messages?view=people');
-  const toast = page.locator('.message-toast');
-  await toast.getByRole('button', { name: 'Mute message sound', exact: true }).click();
-  await page.reload();
-  await expect(toast.getByRole('button', { name: 'Enable message sound', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => window.messageAudio.tones)).toHaveLength(0);
-});
-
-test('notification tones schedule successfully with the real browser audio API', async ({ page }) => {
+test('incoming toasts remain silent after user interaction and ignore the former sound setting', async ({ page }) => {
   await page.addInitScript(() => {
-    const BrowserAudioContext = window.AudioContext;
-    window.scheduledMessageTones = 0;
-    window.AudioContext = class extends BrowserAudioContext {
-      constructor() { super(); window.nativeMessageAudio = this; }
-      createOscillator() {
-        const tone = super.createOscillator();
-        const start = tone.start.bind(tone);
-        tone.start = time => { start(time); window.scheduledMessageTones++; };
-        return tone;
-      }
-    };
+    localStorage.setItem('hospital-rx-message-sound', 'true');
+    window.messageAudioStarts = 0;
+    class UnexpectedAudioContext { constructor() { window.messageAudioStarts++; } }
+    window.AudioContext = UnexpectedAudioContext;
+    window.webkitAudioContext = UnexpectedAudioContext;
   });
   await page.clock.install(); const state = await setup(page);
-  await page.goto('/messages?view=people');
-  await page.getByLabel('Search people', { exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.nativeMessageAudio?.state)).toBe('running');
+  await page.goto('/messages?view=people'); await page.getByLabel('Search people', { exact: true }).click();
   state.incoming.push({ ...item, _id: laterId, sender: staff, recipient: { _id: admin } });
   await page.clock.fastForward(5000);
-  await expect.poll(() => page.evaluate(() => window.scheduledMessageTones)).toBe(2);
-  await expect(page.locator('.message-toast')).toContainText(staff.name);
+  const toast = page.locator('.message-toast');
+  await expect(toast).toContainText(staff.name);
+  await expect(toast.getByRole('button')).toHaveCount(1);
+  await expect(toast.getByRole('button', { name: 'Dismiss notification', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.messageAudioStarts)).toBe(0);
+  await page.clock.fastForward(10000); await expect(toast).toHaveCount(0);
 });

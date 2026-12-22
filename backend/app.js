@@ -24,9 +24,10 @@ import { handleJsonErrors } from './middleware/jsonErrorHandler.js';
 
 const app = express();
 
-// کوچنی پروفایل انځور په همدې JSON کې ساتو؛ نورې لارې پخوانی حد لري.
+// کوچني انځورونه په همدې JSON کې ساتو؛ نورې لارې پخوانی حد لري.
 app.use('/api/auth', express.json({ limit: '160kb' }));
 app.use('/api/doctors', express.json({ limit: '160kb' }));
+app.use('/api/settings', express.json({ limit: '160kb' }));
 app.use(express.json());
 app.use(handleJsonErrors);
 app.use('/api/auth', authRoutes);

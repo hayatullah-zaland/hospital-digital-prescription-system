@@ -2,6 +2,50 @@
 
 نېټه: ۲۰۲۶-۱۱-۳۰
 
+## د ۲۰۲۶-۱۲-۲۲ نوم او لوګو
+
+یوازې `hospital_admin` د موجود `PATCH /api/settings/hospital` له لارې د روغتون
+`hospitalName` او نوی `logo` بدلولای شي. د نورو پنځو رولونو غوښتنې په سرور کې
+`403` اخلي؛ بې‌ټوکنه غوښتنه `401` ده. اوسنی `version` او دلیل بیا هم اړین دي.
+
+په frontend کې: Hospital settings پرانیزه، Hospital name ولیکه، Hospital logo
+وټاکه، دلیل ولیکه او Save hospital settings ووهه. ټاکل یوازې مخکتنه ده.
+د اډمین په اوسني براوزر کې Login، Signup او Navbar سمدستي تازه کېږي؛ نور
+براوزرونه یې په Refresh کې لولي. نوم د ژبې په بدلېدو نه ژباړل کېږي. بشپړ
+نوم د اوږدوالي پر مهال د عنصر په title کې هم شته؛ ترتیب تل LTR پاتې کېږي.
+
+د ټاکلو اصلي فایل PNG/JPEG او تر ۵ MB پورې دی. براوزر یې له پرې کولو پرته
+په شفاف ۱۲۸×۱۲۸ PNG کې برابروي؛ د پروفایل د انځورونو پخوانی crop نه بدلېږي.
+Backend یوازې محدود PNG/JPEG data URL مني: تر ۱۱۰۰۰۰ متني تورو او ۸۰ KiB
+decoded bytes، canonical base64 او موجود signature/dimension checks. SVG،
+بهرني URL، ناسم bytes او نامناسب PNG ابعاد نه مني. دا checks د بشپړ سروري
+image decoder بدیل نه دي. د settings JSON حد 160 KiB دی؛ نور API حدونه ثابت دي.
+
+د `logo` نه لېږل پخوانی لوګو ساتي؛ `"logo": ""` یې لرې کوي او د صلیب اصلي
+نښه ښکاره کېږي. نوم نه پاکېږي. پخواني اسناد چې logo نه لري هم لوستل/سمېږي.
+لوګو، نوم، version او history په هماغه یوه atomic update کې دي. زوړ version،
+بې‌بدلونه غوښتنه او ناکامه لیکنه نوی لوګو نه خپروي. Audit د logo لپاره یوازې
+د انځور د شته والي `Image set` نښه، actor، وخت او دلیل ساتي؛ عکسونه په history
+کې نه نقلوي. د بدیل انځور پخواني bytes او د بېرته راګرځولو archive نه ساتي.
+
+```http
+GET http://localhost:5000/api/settings/branding
+```
+
+دا نوی عام، یوازې لوستل کېدونکی مسیر د Login لپاره له ټوکن پرته کار کوي.
+ځواب یې یوازې `branding: { hospitalName, logo }` دی. Contacts، version،
+history، updatedBy او داخلي ID نه ورکوي؛ query parameters نه مني. GET په DB
+کې سند نه جوړوي او `Cache-Control: no-store` لري. د DB خطا عمومي `500` ده؛
+Login په اصلي نوم/نښه کار ته دوام ورکوي. د بشپړو settings لوستل لا هم ننوتل غواړي.
+
+اړونده کتنه: ۳۸ د Settings/Reports/Audit API، ۷ د لارښود او ۴۰ جلا browser
+ازموینې په هدفمند اجراوو کې بریالۍ شوې؛ frontend build هم بریالی دی، د موجود
+لوی bundle خبرتیا لري. نوی عام read د login د ازموینې له auth-write شمېر څخه
+جلا شو او هماغه case بیا بریالی شو. د تصویر ناسمه ټاکنه، د Save ناکامي،
+وروسته Refresh، لوګو لرې کول، زوړ عام read، ټول رولونه، درې ژبې او د پخواني
+پروفایل د عکس چلند وکتل شول. API جلا موقتي MongoDB او browser مصنوعي ځوابونه
+کاروي؛ د روغتون عادي DB ته ډیمو معلومات نه دي لیکل شوي. بشپړ suite نه دی تکرار شوی.
+
 اډمین د روغتون عام نوم او د اړیکو معلومات سموي. هر تنظیماتي سمون له
 دلیل، actor، وخت، version او before/after سره ساتل کېږي. د راپورونو کتنه
 او export هم audit لري. دا د ټولو پخوانیو modules عمومي audit لا نه دی.
@@ -33,7 +77,7 @@ Report events په جلا collection کې دي؛ ګډ audit API دواړه سر�
 GET http://localhost:5000/api/settings/hospital
 ```
 
-Body مه لېږئ. تر لومړي سمون مخکې default hospitalName، تش contact fields،
+Body مه لېږئ. تر لومړي سمون مخکې default hospitalName، تش logo/contact fields،
 `timeZone: Asia/Kabul`، `version:0` او `updatedAt:null` راځي. GET په DB کې
 سند نه جوړوي. History او updatedBy په عام ځواب کې نه ښکاري؛ دا طبي معلومات نه دي.
 
@@ -59,19 +103,21 @@ Content-Type: application/json
 
 بریالی ځواب `200` او تازه `settings` لري؛ version `1` کېږي. راتلونکي
 PATCH ته هماغه تازه numeric version ولېږئ. یوازې اړین fields لېږلای شئ؛
-نور ساتل کېږي. د optional address/phone/email د پاکولو لپاره `""` منل کېږي.
+نور ساتل کېږي. د optional logo/address/phone/email د پاکولو لپاره `""` منل کېږي.
 HospitalName او reason باید تش نه وي. بې‌بدلونه PATCH `400` دی.
 Public fields کې د ادارې عمومي contact ولیکئ؛ د ناروغ طبي معلومات مه لیکئ.
 
 | field | حد |
 | --- | --- |
 | hospitalName | له trim وروسته ۲–۱۰۰ |
+| logo | محدود PNG/JPEG data URL یا تش متن؛ پورته نوی قرارداد وګورئ |
 | address | تر ۳۰۰، optional |
 | phone | تر ۲۵؛ ۷–۱۵ digits، اختیاري + او د ښودلو spaces/()- |
 | email | تر ۱۰۰، valid email یا تش متن |
 | reason | هر سمون کې اړین، ۲–۵۰۰ |
 
-ټول fields plain text دي؛ HTML/control characters نه منل کېږي. پښتو نوم
+متني fields plain text دي؛ HTML/control characters نه منل کېږي. logo د پورته
+محدود data URL قرارداد لري. پښتو نوم
 او دلیل ساتل کېږي. version، actor، history، time او د لیکوال انتخاب د client
 اختیار نه دی؛ client یوازې د اوسني version شمېره د conflict کتنې لپاره لېږي.
 

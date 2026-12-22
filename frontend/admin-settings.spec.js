@@ -28,10 +28,120 @@ test('settings blocks no-change, HTML, phone and contact validation without writ
   await setup(page); let writes = 0;
   await page.route('**/api/settings/hospital', route => { if (route.request().method() !== 'GET') writes++; return route.fulfill({ json: { settings } }); });
   await page.goto('/settings'); await page.getByLabel('Reason', { exact: true }).fill('Fictional review'); await page.getByRole('button', { name: 'Save hospital settings' }).click();
-  await expect(page.getByText('Change at least one hospital contact field.')).toBeVisible();
+  await expect(page.getByText('Change at least one hospital setting.')).toBeVisible();
   await page.getByLabel('Hospital name', { exact: true }).fill('<b>Bad name</b>'); await page.getByLabel('Phone number', { exact: true }).fill('abc');
   await page.getByRole('button', { name: 'Save hospital settings' }).click();
   await expect(page.getByText('Use a phone number with 7 to 15 digits.')).toBeVisible(); expect(writes).toBe(0);
+});
+
+test('admin publishes the full logo and name to navbar and login, persists on reload and can remove it', async ({ page }, info) => {
+  await setup(page);
+  let current = { ...settings, logo: '' };
+  const writes = [];
+  await page.route('**/api/settings/branding', route => {
+    expect(route.request().headers().authorization).toBeUndefined();
+    return route.fulfill({ json: { branding: { hospitalName: current.hospitalName, logo: current.logo } } });
+  });
+  await page.route('**/api/settings/hospital', route => {
+    if (route.request().method() === 'PATCH') {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      current = { ...current, ...body, version: current.version + 1 };
+    }
+    return route.fulfill({ json: { settings: current } });
+  });
+  await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
+  await page.goto('/settings');
+  await expect(page.getByLabel('Hospital name', { exact: true })).toHaveValue(settings.hospitalName);
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 300; canvas.height = 100;
+    const context = canvas.getContext('2d'); context.fillStyle = '#ff0000'; context.fillRect(0, 0, 300, 100);
+    return canvas.toDataURL('image/png');
+  });
+  await page.getByLabel('Hospital logo', { exact: true }).setInputFiles({ name: 'fictional-hospital.png', mimeType: 'image/png', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') });
+  const preview = page.getByAltText('Hospital logo preview', { exact: true });
+  await expect(preview).toBeVisible();
+  const pixels = await preview.evaluate(image => {
+    const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+    return { width: image.naturalWidth, height: image.naturalHeight, topAlpha: context.getImageData(64, 0, 1, 1).data[3], middleAlpha: context.getImageData(1, 64, 1, 1).data[3] };
+  });
+  expect(pixels).toEqual({ width: 128, height: 128, topAlpha: 0, middleAlpha: 255 });
+  expect(writes).toHaveLength(0);
+  await expect(page.locator('header .hospital-brand img')).toHaveCount(0);
+  await page.getByLabel('Hospital name', { exact: true }).fill('Fictional City Hospital');
+  await page.getByLabel('Reason', { exact: true }).fill('Set fictional hospital branding');
+  await page.getByRole('button', { name: 'Save hospital settings', exact: true }).click();
+  await expect(page.getByText('Version 4', { exact: true })).toBeVisible();
+  expect(Object.keys(writes[0]).sort()).toEqual(['hospitalName', 'logo', 'reason', 'version']);
+  expect(writes[0].logo).toMatch(/^data:image\/png;base64,/);
+  expect(writes[0].version).toBe(3);
+  await expect(page.locator('header .hospital-brand img')).toHaveAttribute('src', current.logo);
+  await expect(page.locator('header .hospital-brand')).toContainText('Fictional City Hospital');
+  await page.screenshot({ path: info.outputPath('hospital-branding-desktop.png'), fullPage: true });
+  await page.reload();
+  await expect(page.locator('header .hospital-brand img')).toHaveAttribute('src', current.logo);
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('.hospital-brand img')).toHaveAttribute('src', current.logo);
+  await expect(page.locator('.hospital-brand')).toContainText(current.hospitalName);
+  await page.screenshot({ path: info.outputPath('hospital-branding-login.png') });
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Remove logo', exact: true }).click();
+  await page.getByLabel('Reason', { exact: true }).fill('Remove fictional hospital logo');
+  await page.getByRole('button', { name: 'Save hospital settings', exact: true }).click();
+  await expect(page.getByText('Version 5', { exact: true })).toBeVisible();
+  expect(writes[1]).toEqual({ version: 4, reason: 'Remove fictional hospital logo', logo: '' });
+  await expect(page.locator('header .hospital-brand img')).toHaveCount(0);
+});
+
+test('invalid logo files never publish, and a failed save keeps the previous public identity', async ({ page }) => {
+  await setup(page);
+  let writes = 0;
+  await page.route('**/api/settings/hospital', route => {
+    if (route.request().method() === 'PATCH') { writes++; return route.fulfill({ status: 409, json: {} }); }
+    return route.fulfill({ json: { settings } });
+  });
+  await page.goto('/settings');
+  await page.getByLabel('Hospital logo', { exact: true }).setInputFiles({ name: 'invalid.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg></svg>') });
+  await expect(page.getByRole('alert')).toContainText('Choose a valid PNG or JPEG');
+  expect(writes).toBe(0);
+  await page.getByLabel('Hospital name', { exact: true }).fill('Unsaved hospital');
+  await page.getByLabel('Reason', { exact: true }).fill('Try a fictional update');
+  await expect(page.getByRole('button', { name: 'Save hospital settings', exact: true })).toBeDisabled();
+  await expect(page.locator('header .hospital-brand')).toContainText(settings.hospitalName);
+  expect(writes).toBe(0);
+  await page.getByLabel('Hospital logo', { exact: true }).setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid image bytes') });
+  await expect(page.getByRole('alert')).toContainText('Choose a valid PNG or JPEG');
+  expect(writes).toBe(0);
+  await page.getByRole('button', { name: 'Remove logo', exact: true }).click();
+  await page.getByRole('button', { name: 'Save hospital settings', exact: true }).click();
+  await expect(page.getByLabel('Hospital name', { exact: true })).toHaveValue(settings.hospitalName);
+  await expect(page.locator('header .hospital-brand')).toContainText(settings.hospitalName);
+  expect(writes).toBe(1);
+});
+
+test('a delayed public branding read cannot overwrite newer settings', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/settings/branding', async route => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await route.fulfill({ json: { branding: { hospitalName: 'Outdated hospital name', logo: '' } } }).catch(() => {});
+  });
+  await page.goto('/settings');
+  await expect(page.locator('header .hospital-brand')).toContainText(settings.hospitalName);
+  await page.waitForTimeout(650);
+  await expect(page.locator('header .hospital-brand')).not.toContainText('Outdated hospital name');
+});
+
+test('login loads public branding without authentication and survives an unavailable branding endpoint', async ({ page }) => {
+  await page.route('**/api/settings/branding', route => route.fulfill({ json: { branding: { hospitalName: 'Public Fictional Hospital', logo: '' } } }));
+  await page.goto('/login');
+  await expect(page.locator('.hospital-brand')).toContainText('Public Fictional Hospital');
+  await expect(page.getByLabel('Email address', { exact: true })).toBeVisible();
+  await page.route('**/api/settings/branding', route => route.fulfill({ status: 500, json: {} }));
+  await page.reload();
+  await expect(page.locator('.hospital-brand')).toContainText('Hospital Rx');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
 });
 for (const status of [403, 409, 500]) test('settings failure ' + status + ' reloads version and clears stale draft without retrying writes', async ({ page }) => {
   await setup(page); let writes = 0; let reads = 0;
@@ -46,8 +156,9 @@ for (const status of [403, 409, 500]) test('settings failure ' + status + ' relo
 for (const role of ['patient', 'doctor', 'receptionist', 'hospital_pharmacist', 'external_pharmacist']) test(role + ' can read contacts but cannot edit or access audit', async ({ page }) => {
   await setup(page, role); let reads = 0;
   await page.route('**/api/audit-logs?*', route => { reads++; return route.fulfill({ status: 403, json: {} }); });
-  await page.goto('/settings'); await expect(page.getByText(settings.hospitalName, { exact: true })).toBeVisible();
+  await page.goto('/settings'); await expect(page.locator('section dd').filter({ hasText: settings.hospitalName })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save hospital settings' })).toHaveCount(0);
+  await expect(page.getByLabel('Hospital logo', { exact: true })).toHaveCount(0);
   await page.goto('/audit-logs'); await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible(); expect(reads).toBe(0);
 });
 test('audit filters are applied explicitly with bounded dates and actor user ID; pagination retains applied values', async ({ page }) => {

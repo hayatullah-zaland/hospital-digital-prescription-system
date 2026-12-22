@@ -1,4 +1,4 @@
-import { test, expect } from './browserTest.js';
+import { test, expect, isWorkspaceBackgroundRequest } from './browserTest.js';
 
 // یوازې خیالي ځوابونه کاروو؛ د کاروونکي database ته نه ننوځو.
 const user = { id: 'fictional-id', name: 'Fictional Doctor', email: 'doctor@example.test', role: 'doctor' };
@@ -36,6 +36,7 @@ async function openAccount(page) {
 test('protected routes redirect guests and invalid forms send no API request', async ({ page }) => {
   let requests = 0;
   await page.route('**/api/**', route => {
+    if (isWorkspaceBackgroundRequest(route.request())) return route.fallback();
     requests++;
     return route.abort();
   });

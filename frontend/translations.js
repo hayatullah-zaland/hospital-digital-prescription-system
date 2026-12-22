@@ -5,6 +5,16 @@ import { messageTranslations } from './messages.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Hospital logo': 'د روغتون لوګو',
+    'Hospital logo preview': 'د روغتون د لوګو مخکتنه',
+    'Remove logo': 'لوګو لرې کړئ',
+    'Preparing logo…': 'لوګو چمتو کېږي…',
+    'Edit hospital information': 'د روغتون معلومات سم کړئ',
+    'Only administrators can change the hospital name and logo. Saved changes appear on login and in the navbar.': 'یوازې اډمین د روغتون نوم او لوګو بدلولای شي. خوندي بدلونونه د ننوتلو په پاڼه او پاسنۍ مېنو کې ښکاري.',
+    'PNG or JPEG, up to 5 MB. The full logo is kept without cropping. Save to publish it.': 'PNG یا JPEG، تر ۵ مېګابایټو پورې. بشپړ لوګو له پرې کېدو پرته ساتل کېږي. د خپرېدو لپاره یې خوندي کړئ.',
+    'Change at least one hospital setting.': 'د روغتون لږ تر لږه یو تنظیم بدل کړئ.',
+    'Check the hospital name, logo, contacts and reason.': 'د روغتون نوم، لوګو، اړیکې او دلیل وګورئ.',
+    'Hospital name, logo and public contacts. Only administrators can edit them.': 'د روغتون نوم، لوګو او عامې اړیکې. یوازې اډمین یې بدلولای شي.',
     ...messageTranslations.ps,
     'Session reminder': 'د ناستې یادونه',
     'You have been inactive. You will be signed out within 2 minutes. Continue working to keep your session.': 'تاسو فعالیت نه دی کړی. په دوو دقیقو کې به له حسابه ووځئ. د ناستې د ساتلو لپاره کار ته دوام ورکړئ.',
@@ -1454,6 +1464,16 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Hospital logo': 'نشان شفاخانه',
+    'Hospital logo preview': 'پیش‌نمایش نشان شفاخانه',
+    'Remove logo': 'حذف نشان',
+    'Preparing logo…': 'در حال آماده‌سازی نشان…',
+    'Edit hospital information': 'ویرایش معلومات شفاخانه',
+    'Only administrators can change the hospital name and logo. Saved changes appear on login and in the navbar.': 'تنها مدیر می‌تواند نام و نشان شفاخانه را تغییر دهد. تغییرات ذخیره‌شده در صفحه ورود و نوار بالا نمایش داده می‌شود.',
+    'PNG or JPEG, up to 5 MB. The full logo is kept without cropping. Save to publish it.': 'PNG یا JPEG تا ۵ میگابایت. نشان کامل بدون برش نگهداری می‌شود. برای نمایش عمومی ذخیره کنید.',
+    'Change at least one hospital setting.': 'حداقل یک تنظیم شفاخانه را تغییر دهید.',
+    'Check the hospital name, logo, contacts and reason.': 'نام، نشان، تماس‌ها و دلیل را بررسی کنید.',
+    'Hospital name, logo and public contacts. Only administrators can edit them.': 'نام، نشان و تماس‌های عمومی شفاخانه. تنها مدیر می‌تواند آن‌ها را تغییر دهد.',
     ...messageTranslations.fa,
     'Session reminder': 'یادآوری نشست',
     'You have been inactive. You will be signed out within 2 minutes. Continue working to keep your session.': 'فعالیتی نداشته‌اید. تا دو دقیقهٔ دیگر خارج می‌شوید. برای حفظ نشست به کار ادامه دهید.',

@@ -2,13 +2,14 @@ import mongoose from 'mongoose';
 import { auditEntrySchema } from './AuditLog.js';
 
 export const defaultHospitalSettings = {
-  hospitalName: 'Hospital Digital Prescription System', address: '', phone: '', email: '',
+  hospitalName: 'Hospital Digital Prescription System', logo: '', address: '', phone: '', email: '',
   timeZone: 'Asia/Kabul', version: 0,
 };
 
 const hospitalSettingsSchema = new mongoose.Schema({
   _id: { type: String, enum: ['hospital'], default: 'hospital' },
   hospitalName: { type: String, required: true, trim: true, minlength: 2, maxlength: 100, default: defaultHospitalSettings.hospitalName },
+  logo: { type: String, maxlength: 110000, default: '' },
   address: { type: String, trim: true, maxlength: 300, default: '' },
   phone: { type: String, trim: true, maxlength: 25, default: '' },
   email: { type: String, trim: true, maxlength: 100, default: '' },

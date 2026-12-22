@@ -5,6 +5,7 @@ export function isWorkspaceBackgroundRequest(request) {
   const url = new URL(request.url());
   if (request.method() === 'POST' && url.pathname === '/api/auth/activity') return true;
   if (request.method() !== 'GET') return false;
+  if (url.pathname === '/api/settings/branding' && !url.search) return true;
   if (url.pathname === '/api/chatbot/status' && !url.search) return true;
   if (url.pathname === '/api/messages/updates') return !url.search || /^\?after=[a-f\d]{24}$/i.test(url.search);
   return url.pathname === '/api/messages' && url.search === '?unread=true';
@@ -13,6 +14,7 @@ export function isWorkspaceBackgroundRequest(request) {
 // د نورو برخو ازموینې د navbar اتومات لوستل له اصلي database څخه جلا ساتي.
 export const test = base.extend({
   page: async ({ page }, use) => {
+    await page.route('**/api/settings/branding', route => route.fulfill({ json: { branding: { hospitalName: '', logo: '' } } }));
     await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: false } }));
     await page.route('**/api/auth/activity', route => {
       const token = route.request().headers().authorization?.replace('Bearer ', '') || 'fictional-token';

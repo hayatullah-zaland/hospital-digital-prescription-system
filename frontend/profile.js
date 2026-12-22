@@ -13,14 +13,22 @@ export function profileDefaults(account) {
 }
 
 // انځور کوچنی کوو؛ یوازې د عکس رنګونه ساتو، metadata نه نقلوو.
-export async function prepareProfileImage(file) {
+export async function prepareProfileImage(file, { contain = false } = {}) {
   if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error('Invalid image');
   let bitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const canvas = document.createElement('canvas');
-    canvas.width = 192;
-    canvas.height = 192;
+    canvas.width = contain ? 128 : 192;
+    canvas.height = canvas.width;
+    // لوګو بشپړ او شفاف ساتو؛ د شخص انځور پخوانی مربع crop لري.
+    if (contain) {
+      const scale = Math.min(canvas.width / bitmap.width, canvas.height / bitmap.height);
+      const width = bitmap.width * scale;
+      const height = bitmap.height * scale;
+      canvas.getContext('2d').drawImage(bitmap, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      return canvas.toDataURL('image/png');
+    }
     const edge = Math.min(bitmap.width, bitmap.height);
     canvas.getContext('2d').drawImage(bitmap, (bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge, 0, 0, 192, 192);
     return canvas.toDataURL('image/jpeg', 0.85);

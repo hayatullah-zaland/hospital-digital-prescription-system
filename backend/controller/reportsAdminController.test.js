@@ -31,6 +31,7 @@ const previousSecret = process.env.JWT_SECRET;
 const users = {};
 const tokens = {};
 const password = 'ExamplePassphrase123!';
+const hospitalLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZK0AAAAASUVORK5CYII=';
 let databaseDirectory;
 let mongoProcess;
 let server;
@@ -61,6 +62,7 @@ before(async () => {
   await mongoose.connect(`mongodb://127.0.0.1:${port}/reports_admin_tests`, { serverSelectionTimeoutMS: 15000 });
   await Promise.all([User.init(), AuthSession.init(), Patient.init(), Doctor.init(), Appointment.init(), Prescription.init(), MedicalRecord.init(), AuditLog.init(), HospitalSettings.init(), SafetyCheck.init()]);
   const app = express();
+  app.use('/api/settings', express.json({ limit: '160kb' }));
   app.use(express.json());
   app.use(handleJsonErrors);
   app.use('/api/auth', authRoutes);
@@ -291,6 +293,54 @@ test('all authenticated roles can read public hospital defaults without a GET da
   assert.equal(await AuditLog.countDocuments(), 0);
 });
 
+test('anonymous branding reveals only the public name and logo without creating settings', async () => {
+  assert.deepEqual(await request('GET', '/api/settings/branding'), { branding: { hospitalName: 'Hospital Digital Prescription System', logo: '' } });
+  assert.equal(await HospitalSettings.countDocuments(), 0);
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { ...settingChange(), logo: hospitalLogo, email: 'clinic@example.test' });
+  const result = await request('GET', '/api/settings/branding');
+  assert.deepEqual(result, { branding: { hospitalName: 'Fictional Teaching Hospital', logo: hospitalLogo } });
+  await request('GET', '/api/settings/branding?history=true', null, undefined, 400);
+  await request('GET', '/api/settings/hospital', null, undefined, 401);
+  await request('PATCH', '/api/settings/hospital', null, { ...settingChange(1), logo: '' }, 401);
+  await request('PATCH', '/api/settings/branding', null, { logo: '' }, 401);
+  assert.equal((await HospitalSettings.findById('hospital').select('+history').lean()).history.length, 1);
+});
+
+test('admin logo upload, preservation and removal persist with atomic metadata-only history', async () => {
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { ...settingChange(), logo: hospitalLogo });
+  const afterName = await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 1, reason: 'Correct hospital contact', phone: '1234567' });
+  assert.equal(afterName.settings.logo, hospitalLogo);
+  await request('PATCH', '/api/settings/hospital', 'otherAdmin', { version: 2, reason: 'Remove the old logo', logo: '' });
+  assert.equal((await request('GET', '/api/settings/branding')).branding.logo, '');
+  const stored = await HospitalSettings.findById('hospital').select('+history').lean();
+  assert.equal(stored.version, 3);
+  assert.equal(stored.logo, '');
+  assert.deepEqual(stored.history[0].changes.find(change => change.field === 'logo'), { field: 'logo', before: '', after: 'Image set' });
+  assert.deepEqual(stored.history[2].changes, [{ field: 'logo', before: 'Image set', after: '' }]);
+  assert.equal(JSON.stringify(stored.history).includes('base64'), false);
+  const audit = await request('GET', '/api/audit-logs?action=hospital_settings_updated', 'hospital_admin');
+  assert.equal(audit.logs[0].changes[0].field, 'logo');
+});
+
+test('logo no-op and stale edits do not change branding or history; old documents without logo still work', async () => {
+  await HospitalSettings.collection.insertOne({ _id: 'hospital', hospitalName: 'Legacy fictional hospital', address: '', email: '', phone: '', timeZone: 'Asia/Kabul', version: 0, history: [] });
+  assert.equal((await request('GET', '/api/settings/branding')).branding.logo, '');
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'No actual logo change', logo: '' }, 400);
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'Set the first logo', logo: hospitalLogo });
+  const before = await HospitalSettings.findById('hospital').select('+history').lean();
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'Stale logo removal', logo: '' }, 409);
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 1, reason: 'No actual logo change', logo: hospitalLogo }, 400);
+  assert.deepEqual(await HospitalSettings.findById('hospital').select('+history').lean(), before);
+});
+
+test('logo validation rejects remote URLs, SVG, malformed data and oversized or invalid image dimensions', async () => {
+  const largePng = Buffer.from(hospitalLogo.split(',')[1], 'base64');
+  largePng.writeUInt32BE(513, 16);
+  const invalid = [null, {}, 'https://example.test/logo.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,AAAA', 'x'.repeat(110001), 'data:image/png;base64,' + largePng.toString('base64')];
+  for (const logo of invalid) await request('PATCH', '/api/settings/hospital', 'hospital_admin', { ...settingChange(), logo }, 400);
+  assert.equal(await HospitalSettings.countDocuments(), 0);
+});
+
 test('admin settings changes atomically store normalized public values and before/after audit history', async () => {
   const { settings } = await request('PATCH', '/api/settings/hospital', 'hospital_admin', { ...settingChange(), address: '  Fictional address  ', phone: ' +93 700 123 456 ', email: ' clinic@example.test ' });
   assert.equal(settings.version, 1);
@@ -326,7 +376,7 @@ test('partial settings updates preserve omitted values and permit clearing optio
 
 for (const role of ['receptionist', 'doctor', 'hospital_pharmacist', 'external_pharmacist', 'patient']) {
   test(role + ' cannot change settings or inspect audit logs', async () => {
-    await request('PATCH', '/api/settings/hospital', role, settingChange(), 403);
+    await request('PATCH', '/api/settings/hospital', role, { ...settingChange(), logo: hospitalLogo }, 403);
     await request('GET', '/api/audit-logs', role, undefined, 403);
     assert.equal(await HospitalSettings.countDocuments(), 0);
   });
@@ -421,6 +471,9 @@ test('audit and settings read failures return generic errors without a misleadin
   const audit = await request('GET', '/api/audit-logs', 'hospital_admin', undefined, 500);
   assert.equal(audit.logs, undefined);
   context.mock.method(HospitalSettings, 'findById', () => { throw new Error('private settings query error'); });
+  const branding = await request('GET', '/api/settings/branding', null, undefined, 500);
+  assert.equal(branding.branding, undefined);
+  assert.equal(JSON.stringify(branding).includes('private'), false);
   const settings = await request('GET', '/api/settings/hospital', 'doctor', undefined, 500);
   assert.equal(settings.settings, undefined);
   assert.equal(JSON.stringify([audit, settings]).includes('private'), false);

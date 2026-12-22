@@ -3,10 +3,20 @@ import HospitalSettings, { defaultHospitalSettings } from '../models/HospitalSet
 
 function settingsView(settings) {
   return {
-    hospitalName: settings.hospitalName, address: settings.address, phone: settings.phone,
+    hospitalName: settings.hospitalName, logo: settings.logo || '', address: settings.address, phone: settings.phone,
     email: settings.email, timeZone: settings.timeZone, version: settings.version,
     updatedAt: settings.updatedAt || null,
   };
+}
+
+// د Login لپاره یوازې عام نوم او لوګو ورکوو؛ نور تنظیمات نه خپروو.
+export async function getHospitalBranding(req, res) {
+  try {
+    const settings = await HospitalSettings.findById('hospital').select('hospitalName logo -_id').lean();
+    res.json({ branding: { hospitalName: settings?.hospitalName || defaultHospitalSettings.hospitalName, logo: settings?.logo || '' } });
+  } catch {
+    res.status(500).json({ message: 'Unable to load hospital branding. Please try again' });
+  }
 }
 
 export async function getHospitalSettings(req, res) {
@@ -24,15 +34,18 @@ export async function updateHospitalSettings(req, res) {
     const stored = await HospitalSettings.findById('hospital').lean();
     const current = stored || defaultHospitalSettings;
     if (current.version !== req.body.version) return res.status(409).json({ message: 'Settings changed. Reload the current version' });
-    const next = { hospitalName: current.hospitalName, address: current.address, phone: current.phone, email: current.email };
+    const next = { hospitalName: current.hospitalName, logo: current.logo || '', address: current.address, phone: current.phone, email: current.email };
     if (req.body.hospitalName !== undefined) next.hospitalName = req.body.hospitalName.trim();
     if (req.body.address !== undefined) next.address = req.body.address.trim();
     if (req.body.phone !== undefined) next.phone = req.body.phone.trim();
     if (req.body.email !== undefined) next.email = req.body.email.trim();
+    if (req.body.logo !== undefined) next.logo = req.body.logo;
     const changes = [];
     for (const field of ['hospitalName', 'address', 'phone', 'email']) {
       if (current[field] !== next[field]) changes.push({ field, before: current[field], after: next[field] });
     }
+    // انځور په history کې نه نقلوو؛ یوازې د بدلون نښه ساتو.
+    if ((current.logo || '') !== next.logo) changes.push({ field: 'logo', before: current.logo ? 'Image set' : '', after: next.logo ? 'Image set' : '' });
     if (changes.length === 0) return res.status(400).json({ message: 'Send an actual settings change' });
     const event = {
       _id: new mongoose.Types.ObjectId(), actor: req.user._id, action: 'hospital_settings_updated',
@@ -42,7 +55,7 @@ export async function updateHospitalSettings(req, res) {
     // version شرط او history push یو atomic عملیات دي؛ جلا audit لیکنه نه غواړي.
     const settings = await HospitalSettings.findOneAndUpdate(
       { _id: 'hospital', version: current.version },
-      { $set: { hospitalName: next.hospitalName, address: next.address, phone: next.phone, email: next.email, updatedBy: req.user._id }, $inc: { version: 1 }, $push: { history: event } },
+      { $set: { hospitalName: next.hospitalName, logo: next.logo, address: next.address, phone: next.phone, email: next.email, updatedBy: req.user._id }, $inc: { version: 1 }, $push: { history: event } },
       { new: true, upsert: !stored, runValidators: true, setDefaultsOnInsert: true },
     );
     if (!settings) return res.status(409).json({ message: 'Settings changed. Reload the current version' });

@@ -71,8 +71,21 @@ test('authentication, internal staff roles and minimum recipient directory', asy
   for (const role of ['hospital_admin', 'doctor', 'receptionist', 'hospital_pharmacist']) await request('GET', '', role);
   const { recipients } = await request('GET', '/recipients?search=doctor', 'hospital_admin');
   assert.equal(recipients.length, 1);
-  assert.deepEqual(Object.keys(recipients[0]).sort(), ['_id', 'avatar', 'lastName', 'name', 'role']);
+  assert.deepEqual(Object.keys(recipients[0]).sort(), ['_id', 'lastName', 'name', 'role']);
   assert.equal((await request('GET', '/recipients?search=%5B', 'hospital_admin')).recipients.length, 0);
+});
+
+test('default recipient directory includes every eligible staff account beyond thirty', async () => {
+  const created = [];
+  try {
+    for (let index = 0; index < 35; index++) created.push(await User.create({ name: 'Fictional directory ' + index, email: 'directory' + index + '@example.test', role: 'receptionist', password: 'fictional-password-hash', avatar: 'fictional-avatar' }));
+    const deleted = await User.create({ name: 'Fictional deleted staff', email: 'directory-deleted@example.test', role: 'doctor', password: 'fictional-password-hash', deletedAt: new Date() });
+    created.push(deleted);
+    const { recipients } = await request('GET', '/recipients', 'hospital_admin');
+    for (const person of created.slice(0, 35)) assert.ok(recipients.some(item => item._id === person.id));
+    for (const person of [users.hospital_admin, users.patient, users.external_pharmacist, deleted]) assert.ok(!recipients.some(item => item._id === person.id));
+    for (const person of recipients) assert.deepEqual(Object.keys(person).sort(), ['_id', 'lastName', 'name', 'role']);
+  } finally { await User.deleteMany({ _id: { $in: created.map(person => person._id) } }); }
 });
 test('send, own inbox/sent, participant-only detail and recipient-only read', async () => {
   const { message } = await request('POST', '', 'hospital_admin', payload(), 201);

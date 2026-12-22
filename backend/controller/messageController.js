@@ -10,9 +10,10 @@ export async function getMessageRecipients(req, res) {
     for (const key of Object.keys(req.query)) {
       if (key !== 'search' || typeof req.query[key] !== 'string' || req.query[key].length > 100) return res.status(400).json({ message: 'Invalid message query' });
     }
-    const filter = { _id: { $ne: req.user._id }, isActive: { $ne: false }, role: { $in: messageRoles } };
+    const filter = { _id: { $ne: req.user._id }, isActive: { $ne: false }, deletedAt: null, role: { $in: messageRoles } };
     if (req.query.search?.trim()) filter.$or = [{ name: { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }, { lastName: { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }];
-    const recipients = await User.find(filter).select(profileFields).sort({ name: 1, _id: 1 }).limit(30).lean();
+    // د ټاکلو لېست ته ټول نومونه ورکوو؛ دلته د عکسونو ښکته کولو اړتیا نشته.
+    const recipients = await User.find(filter).select('name lastName role').sort({ name: 1, lastName: 1, _id: 1 }).lean();
     res.json({ recipients });
   } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
 }

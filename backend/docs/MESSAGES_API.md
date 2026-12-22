@@ -31,7 +31,10 @@ Navbar هر ۵ ثانیې `/updates` لولي. پرانیستې خبره هر ۵
 داخلي کارکوونکی وي؛ ځان ته پیغام نه لېږل کېږي. د User ارزونه او message insert
 جلا عملیات دي؛ د هممهاله حساب بندېدو پر وړاندې ګډ transaction نه لري.
 
-مقابل کس یوازې `_id,name,lastName,role,avatar` معلومات ورکوي؛ email، password،
+د نوي پیغام فورمه ټول فعال مجاز کارکوونکي په Recipient لېست کې له پیل څخه ښيي؛
+د نوم لیکلو اړتیا او د ۳۰ کسانو حد لرې شو. یوازې کس وټاکئ، متن ولیکئ او ولېږئ.
+دا لېست یوازې `_id,name,lastName,role` ورکوي؛ د عکسونو لوی معلومات نه ښکته کوي.
+په خبرو او خبرتیاوو کې مقابل کس یوازې `_id,name,lastName,role,avatar` معلومات ورکوي؛ email، password،
 phone، address او history نه ورکوي. عکس د User حساب avatar دی، د Doctor جلا
 مسلکي photo نه دی. GET پیغام نه نښه کوي؛ frontend یوازې د ښکاره پرانیستې خبرې
 له لوستلو وروسته recipient-only PATCH کوي. د read حد وروسته نوي پیغامونه
@@ -49,7 +52,7 @@ receipts نه لري. د لوستلو نښه یوازې readAt ښيي. Polling s
 
 | Method | Route | کار |
 | --- | --- | --- |
-| GET | `/api/messages/recipients?search=Ahmad` | تر ۳۰ فعالو کارکوونکو؛ literal نوم/تخلص لټون |
+| GET | `/api/messages/recipients` | ټول فعال مجاز کارکوونکي؛ خپل او ړنګ شوي حسابونه نه ښيي؛ اختیاري `search` لا منل کېږي |
 | POST | `/api/messages` | نوی پیغام، له تکرار څخه خوندي UUID |
 | GET | `/api/messages/conversations?page=1&search=Ahmad` | خپل دوه‌اړخیز چټونه؛ په پاڼه کې ۲۰، د مقابل نوم/تخلص لټون |
 | GET | `/api/messages/conversations/:personId?before=MESSAGE_ID` | یوازې له همدې کس سره وروستي ۴۰؛ chronological ترتیب؛ `hasMore` |
@@ -92,7 +95,7 @@ Clinical/message محتوا په localStorage کې نه ساتل کېږي.
 
 ۱. backend بیا چالان کړئ. دوه خیالي داخلي staff حسابونه په عادي او private
 browser کې دننه کړئ؛ دواړه پرانیستي وساتئ.
-۲. لومړی کس `Messages → New message` کې د بل نوم ولټوي، عنوان او متن ولیکي.
+۲. لومړی کس `Messages → New message` کې له Recipient لېست څخه کس وټاکي، عنوان او متن ولیکي.
 ۳. Send وروسته یې خبره پرانیستل کېږي او د بریا toast ښکاري.
 ۴. دوهم کس ته شاوخوا پنځه ثانیو کې عکس، نوم او رول لرونکی toast راځي.
 ۵. لس ثانیې صبر وکړئ: toast پټېږي؛ په Messages کې خبره او نالوستل شوی شمېر شته.

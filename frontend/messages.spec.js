@@ -110,6 +110,35 @@ test('new message form opens the person conversation and old message links still
   await page.goto('/messages/' + id); await expect(page).toHaveURL(new RegExp('person=' + doctor));
 });
 
+test('new message lists all recipients without typing a search', async ({ page }) => {
+  await setup(page);
+  const recipients = [];
+  for (let index = 1; index <= 35; index++) recipients.push({ _id: index.toString(16).padStart(24, '0'), name: 'Fictional staff ' + index, role: 'doctor' });
+  await page.route('**/api/messages/recipients*', route => {
+    expect(new URL(route.request().url()).search).toBe('');
+    return route.fulfill({ json: { recipients } });
+  });
+  await page.goto('/messages/new');
+  const select = page.getByLabel('Recipient', { exact: true });
+  await expect(select.locator('option')).toHaveCount(36);
+  await expect(page.getByLabel('Find staff by name', { exact: true })).toHaveCount(0);
+  await select.selectOption(recipients[34]._id);
+  await expect(select).toHaveValue(recipients[34]._id);
+});
+
+test('recipient loading failure can be retried and an empty directory is explained', async ({ page }) => {
+  await setup(page); let attempts = 0;
+  await page.route('**/api/messages/recipients*', route => {
+    attempts++;
+    return route.fulfill(attempts === 1 ? { status: 500, json: {} } : { json: { recipients: [] } });
+  });
+  await page.goto('/messages/new');
+  await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByText('No eligible staff accounts are available.', { exact: true })).toBeVisible();
+  expect(attempts).toBe(2);
+});
+
 test('earlier history is loaded without replacing the recent messages', async ({ page }) => {
   await setup(page);
   await page.route('**/api/messages/conversations/' + doctor + '*', route => {

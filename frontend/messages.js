@@ -18,6 +18,8 @@ export function personName(person) {
 
 export const messageTranslations = {
   ps: {
+    'Loading staff accounts…': 'د کارکوونکو حسابونه راځي…',
+    'No eligible staff accounts are available.': 'د پیغام لپاره بل مجاز کارکوونکی نشته.',
     'Conversation': 'خبرې اترې',
     'Conversations': 'د کارکوونکو خبرې',
     'Message history': 'د پیغامونو مخینه',
@@ -39,6 +41,8 @@ export const messageTranslations = {
     '{count} unread messages': '{count} نالوستل شوي پیغامونه',
   },
   fa: {
+    'Loading staff accounts…': 'حساب‌های کارمندان دریافت می‌شود…',
+    'No eligible staff accounts are available.': 'کارمند مجاز دیگری برای دریافت پیام موجود نیست.',
     'Conversation': 'گفتگو',
     'Conversations': 'گفتگوهای همکاران',
     'Message history': 'پیشینه پیام‌ها',

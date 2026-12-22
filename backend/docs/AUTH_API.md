@@ -2,6 +2,24 @@
 
 تازه کول: ۲۰۲۶-۱۲-۲۲
 
+## حسابونه یوازې اډمین جوړوي
+
+عامه Signup پاڼه، لینک او `POST /api/auth/signup` لرې شوي دي؛ پخوانی API
+اوس `404` ورکوي. موجود حسابونه او Login نه دي حذف شوي. اډمین په Users کې
+Create user account کاروي، یا له خپل Bearer token سره `POST /api/auth/users`
+ته name، email، password او role لېږي. بې‌ټوکنه غوښتنه `401` او غیرadmin
+غوښتنه `403` ده. د جوړېدو ځواب `201` او `user` لري؛ د اډمین token نه بدلوي.
+همدا لاره د patient حساب هم جوړوي؛ د ناروغ طبي ریکارډ جلا ثبتېږي.
+
+که DB په بشپړ ډول نوی وي او اډمین نه لري، لومړی اډمین د باوري DB مسؤول
+له کنټرول شوې لومړنۍ تنظیمونې غواړي. عامه bootstrap لاره نه شته. موجود
+اډمین مه حذفوئ؛ د نورو حسابونو لپاره هماغه اډمین وکاروئ.
+
+اړوند تایید: د auth/backend ټولې ۴۶ ازموینې او د Login، Users، Doctors او
+بڼې ۵۲ جلا browser cases په هدفمند اجراوو کې بریالي شول. د زړو Login
+سرلیکونو تمې د اوسني فورم سره برابرې او هماغه دوه cases بیا وچلېدل.
+Production build هم بریالی دی؛ بشپړ project suite بیا نه دی چلول شوی.
+
 هر بریالی signin اوس خپل `AuthSession` لري. د هماغه login token د `sid`
 په وسیله session ته نښلي. له logout وروسته هماغه session بندېږي او token
 بیا protected لارو ته لاسرسی نه لري. د حساب نور loginونه فعال پاتې کېږي.
@@ -105,14 +123,13 @@ Base URL: `http://localhost:5000`.
 
 | Method | Endpoint | موخه |
 | --- | --- | --- |
-| POST | `/api/auth/signup` | نوی حساب؛ خپل پخوانی role انتخاب ساتي |
 | POST | `/api/auth/signin` | ننوتل، نوی session او token |
 | POST | `/api/auth/logout` | د اوسني token session بندول |
 | GET | `/api/auth/me` | د ننوتلي حساب معلومات |
 | GET | `/api/auth/admin` | د hospital_admin د اجازې چک |
 | POST | `/api/auth/users` | د اډمین له خوا حساب جوړول |
 
-Signup یوازې User جوړوي؛ د token لپاره signin پکار دی. د signin ځواب خپل
+د اډمین د حساب جوړول یوازې User جوړوي؛ د token لپاره signin پکار دی. د signin ځواب خپل
 پخواني `message`، `token` او `user` fields ساتي. ټول auth ځوابونه `no-store`
 دي. د logout لپاره هر رول خپل معتبر token کارولای شي.
 
@@ -206,7 +223,7 @@ Logout یوازې د هماغه token session بندوي. په Body کې د بل
 
 Refresh-token rotation، عمومي login/failure audit او staff provisioning policy لا پاتې دي.
 د لاندې ۲۰۲۶-۱۲-۰۲ برخې sessions لېست/revoke او User active حالت زیات کړي دي.
-Public signup د کاروونکي د پخوانۍ څرګندې پرېکړې مطابق role انتخاب مني؛ production-ready provisioning نه ادعا کېږي.
+عامه ثبت د وروستۍ غوښتنې له مخې لرې شو؛ د نوو حسابونو جوړول یوازې اډمین ته دي.
 
 ## ۸. اتومات ازموینې
 

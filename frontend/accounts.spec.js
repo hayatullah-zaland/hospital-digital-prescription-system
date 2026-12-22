@@ -20,6 +20,35 @@ async function statusForm(page) {
   await page.getByLabel('Confirm this account status change.').check();
 }
 
+test('administrator account creation validates, handles duplicate email and preserves the admin login', async ({ page }) => {
+  await setup(page);
+  let writes = 0;
+  const created = { ...accounts[1], name: 'New Fictional Doctor', email: 'new-doctor@example.test', role: 'doctor' };
+  await page.route('**/api/auth/users', async route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ name: created.name, email: created.email, password: 'ExamplePassphrase123!', role: 'doctor' });
+    writes++;
+    if (writes === 1) return route.fulfill({ status: 409, json: { message: 'This email is already registered' } });
+    return route.fulfill({ status: 201, json: { user: { id: created._id, ...created } } });
+  });
+  await page.route('**/api/auth/users?*', route => route.fulfill({ json: { users: [...accounts, created], pagination: { page: 1, totalPages: 1, total: 3 } } }));
+  await page.goto('/users/new');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByText('Use at least 12 characters.', { exact: true })).toBeVisible();
+  expect(writes).toBe(0);
+  await page.getByLabel('Account role', { exact: true }).selectOption('doctor');
+  await page.getByLabel('Full name').fill(created.name);
+  await page.getByLabel('Email address', { exact: true }).fill(created.email);
+  await page.getByLabel('Password', { exact: true }).fill('ExamplePassphrase123!');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Use another email.');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect(page.getByRole('table')).toContainText(created.email);
+  expect(writes).toBe(2);
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-token');
+});
+
 test('admin list uses bounded paging and local search, and protects administrator status', async ({ page }) => {
   await setup(page); const queries = [];
   await page.route('**/api/auth/users?*', route => { queries.push(Object.fromEntries(new URL(route.request().url()).searchParams)); return route.fulfill({ json: { users: accounts, pagination: { page: 1, totalPages: 2 } } }); });

@@ -12,15 +12,22 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۲ وروستۍ پرېکړه: عامه Signup له کوډ او UI څخه لرې شو.
+SignupPage، route، لینکونه او ځانګړې ژباړې نه شته؛ پخوانی عام POST 404 دی.
+د حساب جوړول یوازې د اډمین POST /api/auth/users او Users/Doctor account
+فورمونو له لارې دي. createUser د هماغې خوندي لارې controller دی. موجود
+حسابونه او patient registration نه دي حذف شوي. دا پرېکړه لاندې پخواني
+Signup یادښتونه بدلوي؛ د نوي DB لومړی اډمین باوري لومړنۍ تنظیمونه غواړي.
+
 د Login د وروستۍ بڼې غوښتنه: یوازې منځ ته برابر لوګو او د ننوتلو لارښوونه
 ښکاري؛ د روغتون نوم، فرعي نوم او Welcome back لرې شول. د سکرین لوستونکي
-لپاره پټ Sign in سرلیک ساتل شوی. Navbar او Signup بشپړ نوم/لوګو لري.
+لپاره پټ Sign in سرلیک ساتل شوی. Navbar بشپړ نوم/لوګو لري.
 
 د ۲۰۲۶-۱۲-۲۲ د روغتون پېژندنه: موجود HospitalSettings ته اختیاري `logo`
 ورزیات شو. یوازې اډمین نوم/لوګو د version او دلیل په ورکولو سموي؛ د نورو
 رولونو PATCH په سرور کې بند دی. نوی عام GET /api/settings/branding یوازې
 نوم او لوګو ورکوي، څو Login هم هماغه DB معلومات وښيي. ګډ React Brand یې
-په Login/Signup او Navbar کې ښيي؛ ټاکل مخکتنه او Save خپرول دي. د لوګو
+په Login او Navbar کې ښيي؛ ټاکل مخکتنه او Save خپرول دي. د لوګو
 بدلون د هماغه atomic settings/history برخه دی؛ audit یوازې د انځور نښه ساتي.
 نوی فولډر او dependency نه دي زیات شوي. قرارداد په ADMIN_SETTINGS_API.md کې دی.
 
@@ -73,8 +80,8 @@ pagination، idempotent send او recipient-only read لري. قرارداد ا�
 
 | برخه | موجود | پاتې کار |
 | --- | --- | --- |
-| Authentication | Signup/signin، bcrypt، JWT/session، logout، own session list/revoke، active User او authVersion invalidation | Refresh token او عمومي login/failure audit؛ privilege provisioning معلومه تشه ده |
-| Users | admin account creation/list، version-safe active status له password تایید او atomic audit سره؛ pharmacy membership | عمومي role-change/password-recovery workflow لا نشته؛ public signup پخوانی قرارداد ساتي |
+| Authentication | Signin، bcrypt، JWT/session، logout، own session list/revoke، active User او authVersion invalidation | Refresh token او عمومي login/failure audit |
+| Users | یوازې admin account creation/list، version-safe active status له password تایید او atomic audit سره؛ pharmacy membership | د لومړي اډمین کنټرول شوې تنظیمونه او عمومي password-recovery workflow |
 | Patients | ثبت، لېست، لټون، کتنه، PATCH او admin-verified patient login link/revoke | CareAssignment لا د کاروونکي په غوښتنه ځنډېدلی دی |
 | Prescriptions | legacy، catalog Draft/PATCH، ثابت simulated SafetyCheck، academic sign/verify، transmission، pre-dispense cancellation او linked correction drafts له audit سره | معتبر clinical provider/signing او له dispensing وروسته clinical returns/correction لا نه شته |
 | Doctor Management | linked profile، لېست/search/pagination، partial update، weekly availability، فعال حالت او appointment slots | د User حساب عمومي امنیت او audit لا جلا پاتې کار دی |
@@ -96,11 +103,8 @@ pagination، idempotent send او recipient-only read لري. قرارداد ا�
 لري. بشپړ multi-hospital tenancy اوس په ساحه کې نشته. Timestamps په UTC
 ساتو؛ د روغتون د ښودلو وخت `Asia/Kabul` دی. د ډیمو معلومات خیالي دي.
 
-Signup د کاروونکي د مخکېني تصمیم له مخې هر معتبر role مني، حتی
-`hospital_admin`. په دې سند کې یې کوډ نه بدلوو. دا د وروستي امنیتي هدف
-پوره کېدل نه دي: د staff د صلاحیت ورکولو کنټرول او د ازموینې role selection
-باید د امنیتي پړاو لپاره روښانه جلا شي. تشه ثبت ده؛ د کاروونکي د څرګندې
-لارښوونې خلاف به signup په پټه نه بدلېږي.
+د وروستۍ غوښتنې له مخې عامه ثبت بند دی. موجود اډمین د شپږو رولونو
+حسابونه د خوندي Users لارې جوړوي. د Login رول انتخاب صلاحیت نه زیاتوي.
 
 د ۲۰۲۶-۱۱-۰۵ د کاروونکي د پرېکړې له مخې CareAssignment فعلاً ځنډېدلی دی.
 Medical Records یوازې د هماغه ډاکټر له پیل شوي یا بشپړ ملاقات سره نښلي؛
@@ -429,7 +433,6 @@ Base: `/api`. لاندې `{id}` د حقیقي ID ځای دی. Role د پورته
 
 | Method | Endpoint | اوسنی لاسرسی |
 | --- | --- | --- |
-| POST | `/auth/signup` | عام؛ ټاکل شوی معتبر role مني |
 | POST | `/auth/signin` | عام |
 | POST | `/auth/logout` | هر ننوتلی حساب؛ یوازې د اوسني token session |
 | GET | `/auth/me` | ننوتلی حساب |
@@ -609,7 +612,7 @@ Export د response له لارې ورکول کېږي؛ نوی filesystem فول�
 | ۷ — تعلیمي API جوړ | registry، memberships، signed transmission، receipt/accept/reject | recipient scope، signature، unique destination، idempotency او transactional audit |
 | ۸ — تعلیمي API جوړ | batches، receipt/adjustment، movements او partial/full dispensing | nonnegative stock، expiry، signed quantities، retry او rollback پر replica set ازمویل شوي |
 | ۹ — بنسټیز APIs جوړ | Portal، scoped dashboards، prescription notifications، announcements، JSON/CSV reports او audit/settings | verified links/memberships، privacy، transaction notification، audited exports؛ نور channels او عمومي failure audit پاتې دي |
-| ۱۰ — milestone ارزونه | بشپړ suite، Postman اسناد او BACKEND_STATUS.md | ۱۶ modules بنسټیز APIs؛ clinical/provider، public signup policy او نور معلوم حدود د production بشپړتیا نه ګڼل کېږي |
+| ۱۰ — milestone ارزونه | بشپړ suite، Postman اسناد او BACKEND_STATUS.md | ۱۶ modules بنسټیز APIs؛ clinical/provider او نور معلوم حدود د production بشپړتیا نه ګڼل کېږي |
 
 د `Doctor Management` لومړۍ برخه په موجود `models/Doctor.js`،
 `controller/doctorController.js` او `routes/doctorRoutes.js` کې جوړه ده.
@@ -620,8 +623,8 @@ fields په `DOCTOR_API.md` کې مستند دي. غیرفعال profile نوې 
 `APPOINTMENT_API.md` یې قرارداد تشریح کوي. CareAssignment او verified patient
 booking لا نه شته. د خپل login session/logout بنسټ اوس شته؛ refresh،
 د User عمومي امنیت او audit پاتې دي؛
-بشپړ security pass په پای کې هم کېږي. د عام signup role انتخاب معلومه
-تشه ده؛ تر حل کېدو مخکې production-ready RBAC نه ادعا کېږي.
+بشپړ security pass په پای کې هم کېږي. عامه حساب ثبت اوس حذف دی؛
+پاتې security او clinical محدودیتونه لا production-ready بشپړتیا نه ثابتوي.
 
 د Medical Records لومړۍ برخه په `MEDICAL_RECORD_API.md` کې مستنده ده.
 CareAssignment د کاروونکي په غوښتنه فعلاً ځنډېدلی دی. د خپل ملاقات اړیکه

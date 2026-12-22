@@ -21,11 +21,13 @@ read their own prescriptions; administrators can read all prescriptions.
 
 ## Register and sign in as a doctor
 
-Start the backend with `npm run dev`. In Postman, send this request with
-**Body > raw > JSON**:
+Start the backend with `npm run dev`. An existing administrator creates the
+doctor account in Users or sends this request in Postman using their Bearer
+token and **Body > raw > JSON**. Public registration is not available:
 
 ```http
-POST http://localhost:5000/api/auth/signup
+POST http://localhost:5000/api/auth/users
+Authorization: Bearer EXISTING_ADMIN_TOKEN
 Content-Type: application/json
 ```
 

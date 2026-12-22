@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { roleNames } from '../roles.js';
 
-// د عام ثبت او د اډمین د حساب جوړولو شرطونه ګډ ساتو.
+// اډمین د Users او Doctors له لارې د ننوتلو حسابونه جوړوي.
 const schema = z.object({
   name: z.string().trim().min(2, 'Enter at least 2 characters.').max(100, 'Use at most 100 characters.'),
   email: z.string().trim().email('Enter a valid email address.'),
@@ -25,7 +25,7 @@ export default function AccountForm({ onSave, allowRole = false }) {
       await onSave(values);
     } catch (error) {
       let message = 'Unable to connect. Check your connection and try again.';
-      if (error.response?.status === 409) message = 'This email is already registered. Sign in or use another email.';
+      if (error.response?.status === 409) message = 'This email is already registered. Use another email.';
       else if (error.response?.status === 400) message = 'Please check your account details and try again.';
       else if (error.response?.status === 403) message = 'Your account cannot create staff accounts.';
       else if (error.response?.status === 429) message = 'Too many attempts. Please try again later.';

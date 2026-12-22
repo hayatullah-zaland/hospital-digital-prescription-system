@@ -211,40 +211,20 @@ test('network errors stay on login and password visibility works on mobile', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('signup validates input, handles duplicate email and creates an account', async ({ page }, testInfo) => {
+test('login has no public registration link and the removed page redirects to login', async ({ page }) => {
   let requests = 0;
-  await page.route('**/api/auth/signup', async route => {
+  await page.route('**/api/auth/signup', route => {
     requests++;
-    expect(route.request().method()).toBe('POST');
-    expect(route.request().postDataJSON()).toEqual({ name: user.name, email: user.email, password });
-    if (requests === 1) {
-      await route.fulfill({ status: 409, json: { message: 'This email is already registered' } });
-    } else {
-      await route.fulfill({ status: 201, json: { message: 'Signup successful', user: { ...user, role: 'patient' } } });
-    }
+    return route.fulfill({ status: 404, json: {} });
   });
   await page.goto('/login');
-  await page.getByRole('link', { name: 'Create an account' }).click();
-  await expect(page).toHaveURL(/\/signup$/);
-  await expect(page.getByLabel('Account role')).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath('signup-desktop.png'), fullPage: true });
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.screenshot({ path: testInfo.outputPath('signup-mobile.png'), fullPage: true });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByText('Use at least 12 characters.')).toBeVisible();
-  expect(requests).toBe(0);
-  await page.getByLabel('Full name').fill(user.name);
-  await page.getByLabel('Email address', { exact: true }).fill(user.email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('This email is already registered');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Your account was created successfully');
-  expect(requests).toBe(2);
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await expect(page.locator('a[href="/signup"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create account', exact: true })).toHaveCount(0);
+  await page.goto('/signup');
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByLabel('Account role')).toHaveValue('patient');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Full name')).toHaveCount(0);
+  expect(requests).toBe(0);
 });
 
 test('login role mismatch stays on the form and can be corrected', async ({ page }) => {

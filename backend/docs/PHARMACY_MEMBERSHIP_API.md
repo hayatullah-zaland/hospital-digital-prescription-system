@@ -134,7 +134,7 @@ version او Mongo IDs پکار دي؛ client actor، role یا status نه ټا
 
 دا مرحله د خیالي directory صلاحیت جوړوي. د signed نسخې اصلي transmission،
 recipient receipt/acceptance، dispensing او inventory لا نه دي جوړ شوي.
-د clinical/provider او public-signup role موجود امنیتي gaps په اصلي پلان کې دي.
+د clinical/provider پاتې محدودیتونه په اصلي پلان کې دي؛ عامه حساب ثبت اوس حذف دی.
 
 ## ازموینې
 

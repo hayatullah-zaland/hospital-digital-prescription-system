@@ -16,14 +16,16 @@ appointments or prescriptions; the backend applies that scope to list and detail
 3. `routes/patientRoutes.js` connects each endpoint to its controller and allowed roles.
 4. `server.js` mounts the routes at `/api/patients`.
 
-## Start with no users
+## Create login accounts through an existing administrator
 
-If you deleted all users, create the first administrator before testing patient
-registration. Start the backend with `npm run dev`, then send this request in
-Postman with **Body > raw > JSON** and no authorization:
+Public registration has been removed. Keep and sign in with your existing
+administrator. A new database needs controlled first-admin provisioning by its
+trusted operator; there is no public bootstrap endpoint. An administrator can
+create an additional account in Users or Postman using **Body > raw > JSON**:
 
 ```http
-POST http://localhost:5000/api/auth/signup
+POST http://localhost:5000/api/auth/users
+Authorization: Bearer EXISTING_ADMIN_TOKEN
 Content-Type: application/json
 ```
 
@@ -37,13 +39,13 @@ Content-Type: application/json
 ```
 
 Replace the example credentials with your own. Expect **201 Created**, with
-`user.role` equal to `hospital_admin`. Sign in with that email and password to
-get the administrator's token. No setup script or `ADMIN_*` settings are needed.
+`user.role` equal to `hospital_admin`. Creating an account does not replace the
+current administrator token. Sign in separately when testing the new account.
 
-Signup accepts `hospital_admin`, `receptionist`, `doctor`, `hospital_pharmacist`,
-`external_pharmacist`, or `patient`. Omitting `role` defaults to `patient`;
-an invalid role returns **400**. Anyone who can access signup can select an
-administrator role with this configuration.
+The protected admin endpoint accepts `hospital_admin`, `receptionist`, `doctor`,
+`hospital_pharmacist`, `external_pharmacist`, or `patient`. Omitting `role`
+defaults to `patient`; an invalid role returns **400**. Missing authentication
+returns **401** and non-administrator accounts get **403**.
 
 ## Start and sign in
 
@@ -64,12 +66,11 @@ Content-Type: application/json
 }
 ```
 
-These are example credentials; use your own staff account, or the administrator
-you just registered. Copy the returned `token`. For all patient requests, select
+These are example credentials; use your own staff account or administrator.
+Copy the returned `token`. For all patient requests, select
 **Authorization > Bearer Token** and paste that token. Patient accounts cannot
-access these staff endpoints. Staff accounts can be registered by selecting a
-role at signup. An existing administrator can also create staff accounts through
-`POST /api/auth/users`.
+access these staff endpoints. Only an existing administrator can create staff
+or patient login accounts through `POST /api/auth/users`.
 
 ## Register a patient
 

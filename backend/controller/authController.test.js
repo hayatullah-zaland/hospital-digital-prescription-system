@@ -295,15 +295,64 @@ test('wrong passwords and unknown accounts create no sessions and disclose the s
   assert.equal(await AuthSession.countDocuments(), 0);
 });
 
-test('signup without a role creates a patient who cannot choose admin at signin', async () => {
-  const result = await request('POST', '/api/auth/signup', null, {
+test('removed public registration cannot create any role, even with an administrator token', async () => {
+  const admin = await signin('hospital_admin');
+  const beforeUsers = await User.countDocuments();
+  const beforeSessions = await AuthSession.countDocuments();
+  for (const role of User.schema.path('role').enumValues) {
+    for (const token of [null, admin.token]) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const response = await fetch(baseUrl + '/api/auth/signup', { method: 'POST', headers, body: JSON.stringify({ name: 'Blocked public account', email: 'blocked-' + role + '@example.test', password, role }) });
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
+  }
+  assert.equal(await User.countDocuments(), beforeUsers);
+  assert.equal(await AuthSession.countDocuments(), beforeSessions);
+});
+
+test('only administrators can create accounts; invalid and duplicate accounts do not create users or sessions', async () => {
+  const body = { name: 'Fictional Staff Account', email: 'new-staff@example.test', password, role: 'doctor' };
+  const beforeUsers = await User.countDocuments();
+  await request('POST', '/api/auth/users', null, body, 401);
+  for (const role of User.schema.path('role').enumValues) {
+    if (role === 'hospital_admin') continue;
+    const login = await signin(role);
+    await request('POST', '/api/auth/users', login.token, body, 403);
+  }
+  const admin = await signin('hospital_admin');
+  const beforeSessions = await AuthSession.countDocuments();
+  for (const invalid of [{}, { ...body, role: 'admin' }, { ...body, email: 'invalid' }, { ...body, password: 'short' }]) {
+    await request('POST', '/api/auth/users', admin.token, invalid, 400);
+  }
+  assert.equal(await User.countDocuments(), beforeUsers);
+  for (const role of User.schema.path('role').enumValues) {
+    const details = { ...body, role, email: 'admin-created-' + role + '@example.test' };
+    const result = await request('POST', '/api/auth/users', admin.token, details, 201);
+    assert.equal(result.user.role, role);
+    assert.equal(result.token, undefined);
+    assert.equal(result.user.password, undefined);
+    const stored = await User.findById(result.user.id).select('+password');
+    assert.notEqual(stored.password, password);
+    assert.equal(await bcrypt.compare(password, stored.password), true);
+    await request('POST', '/api/auth/users', admin.token, details, 409);
+  }
+  assert.equal(await User.countDocuments(), beforeUsers + User.schema.path('role').enumValues.length);
+  assert.equal(await AuthSession.countDocuments(), beforeSessions);
+  await request('GET', '/api/auth/admin', admin.token, undefined, 200);
+});
+
+test('admin-created default patient cannot choose admin at signin', async () => {
+  const admin = await signin('hospital_admin');
+  const result = await request('POST', '/api/auth/users', admin.token, {
     name: 'Fictional New Patient', email: 'new-patient@example.test', password,
   }, 201);
   assert.equal(result.user.role, 'patient');
   await request('POST', '/api/auth/signin', null, {
     email: result.user.email, password, role: 'hospital_admin',
   }, 401);
-  assert.equal(await AuthSession.countDocuments(), 0);
+  assert.equal(await AuthSession.countDocuments(), 1);
   const login = await request('POST', '/api/auth/signin', null, {
     email: result.user.email, password, role: 'patient',
   }, 200);

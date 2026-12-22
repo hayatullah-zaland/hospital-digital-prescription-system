@@ -1,5 +1,8 @@
 # د Backend اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۲ وروستی بدلون: عامه حساب ثبت حذف شو؛ حسابونه یوازې اډمین په
+POST /api/auth/users کې جوړوي. لاندې نېټه د پخواني milestone تاریخ دی.
+
 نېټه: **۲۰۲۶-۱۲-۰۲**
 
 ټول **۱۶ required modules اوس بنسټیز Backend APIs لري**. دا د خیالي معلوماتو لپاره د تعلیمي
@@ -10,7 +13,7 @@ Frontend نه دی جوړ شوی. نوي project فولډرونه او dependenc
 
 | برخه | موجود کار | Postman لارښود |
 | --- | --- | --- |
-| ۱. Authentication / Users | Signup/signin، JWT/session/logout، خپل sessions list/revoke، admin users list/active status او authVersion | [Auth](AUTH_API.md) |
+| ۱. Authentication / Users | Signin، یوازې admin account creation، JWT/session/logout، خپل sessions list/revoke، admin users list/active status او authVersion | [Auth](AUTH_API.md) |
 | ۲. Hospital Dashboard | Admin/staff/doctor counts، verified patient او own pharmacy counts | [Dashboard](DASHBOARD_API.md) |
 | ۳. Patients | ثبت/search/pagination/detail/PATCH، doctor demographic scope او admin account link | [Patients](../PATIENT_API.md)، [Portal](PATIENT_PORTAL_API.md) |
 | ۴. Doctors | linked profile، availability، active state او slots | [Doctors](DOCTOR_API.md) |
@@ -68,7 +71,7 @@ shared auth، Portal، stock او integrations له بدلونونو وروست�
 ## معلوم پاتې کارونه
 
 - **Clinical اعتبار:** معتبر medication provider، clinical evidence/coverage، قانوني یا شخصي digital signature او clinical returns لا نشته؛ ټول drug safety/signing simulated او د حقیقي درملنې لپاره نامناسب دي.
-- **Public signup:** د کاروونکي پخوانۍ څرګنده پرېکړه ساتل شوې؛ عام signup هر معتبر role، حتی admin مني. د staff privilege provisioning له حل مخکې production-ready RBAC نه ادعا کېږي.
+- **د حساب جوړول:** عام ثبت لرې شوی؛ یوازې موجود اډمین حسابونه جوړوي. نوی DB کنټرول شوې لومړنۍ admin تنظیمونه غواړي. نور امنیتي او clinical محدودیتونه لا پر خپل ځای دي.
 - **Audit / deployment:** عمومي login/failure او د ټولو legacy mutations یو موټی security audit، archival، distributed rate limiting، deployment hardening، backup/restore او حقیقي load ارزونه لا بشپړه نه ده.
 - **پخوانۍ ځنډېدلې پرېکړه:** CareAssignment نه دی جوړ شوی. Cross-doctor clinical sharing، patient self-booking، prescription transfer او له dispensing وروسته correction/return اوس مجاز APIs نه لري.
 - **نورې توسعې:** refresh/password recovery، email/SMS/push، appointment events، charts/trends، procurement/package conversion او اضافي policy settings لا نه دي جوړ شوي.

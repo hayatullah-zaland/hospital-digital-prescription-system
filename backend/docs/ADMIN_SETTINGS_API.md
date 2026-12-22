@@ -10,7 +10,7 @@
 
 په frontend کې: Hospital settings پرانیزه، Hospital name ولیکه، Hospital logo
 وټاکه، دلیل ولیکه او Save hospital settings ووهه. ټاکل یوازې مخکتنه ده.
-د اډمین په اوسني براوزر کې لوګو او نوم په Signup او Navbar کې سمدستي تازه کېږي؛
+د اډمین په اوسني براوزر کې لوګو او نوم په Navbar کې سمدستي تازه کېږي؛
 Login یوازې منځ ته برابر لوګو او «Sign in with your hospital account to continue.»
 لارښوونه ښيي. د روغتون نوم، د سیستم فرعي نوم او Welcome back پکې نشته.
 نور براوزرونه معلومات په Refresh کې لولي. نوم د ژبې په بدلېدو نه ژباړل کېږي. بشپړ

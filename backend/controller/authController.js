@@ -14,7 +14,8 @@ function sessionDetails(session) {
   };
 }
 
-export const signup = async (req, res) => {
+// نوی حساب یوازې د اډمین له خوندي users لارې جوړېږي.
+export const createUser = async (req, res) => {
   try {
     const { name, email, password, role = 'patient' } = req.body || {};
 
@@ -38,7 +39,7 @@ export const signup = async (req, res) => {
     const user = await User.create({ name, email, password: hashedPassword, role });
 
     res.status(201).json({
-      message: 'Signup successful',
+      message: 'User account created successfully',
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
     });
   } catch (error) {
@@ -48,7 +49,7 @@ export const signup = async (req, res) => {
     if (error.name === 'ValidationError') {
       return res.status(400).json({ message: 'Please check your name, email and password' });
     }
-    res.status(500).json({ message: 'Signup failed. Please try again' });
+    res.status(500).json({ message: 'Unable to create user account. Please try again' });
   }
 };
 

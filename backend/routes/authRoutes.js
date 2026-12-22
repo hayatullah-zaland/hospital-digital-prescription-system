@@ -1,5 +1,5 @@
 import express from 'express';
-import { signup, signin, logout, getMe, getAdmin, recordActivity } from '../controller/authController.js';
+import { createUser, signin, logout, getMe, getAdmin, recordActivity } from '../controller/authController.js';
 import { protect, allowRoles } from '../middleware/authMiddleware.js';
 import { listUsers, changeUserStatus, listMySessions, revokeMySession } from '../controller/accountController.js';
 import { workflowPage, workflowId, workflowBody } from '../middleware/workflowValidation.js';
@@ -13,11 +13,10 @@ router.use((req, res, next) => {
   next();
 });
 
-router.post('/signup', signup);
 router.post('/signin', signin);
 router.post('/logout', protect, logout);
 router.post('/activity', protect, recordActivity);
-router.post('/users', protect, allowRoles('hospital_admin'), signup);
+router.post('/users', protect, allowRoles('hospital_admin'), createUser);
 router.get('/users', protect, allowRoles('hospital_admin'), workflowPage, listUsers);
 router.get('/users/:id/profile', protect, allowRoles('hospital_admin'), workflowId, getProfile);
 router.patch('/users/:id/profile', protect, allowRoles('hospital_admin'), workflowId, profileAttemptLimiter, validateProfileAction('profile'), updateProfile);

@@ -1,5 +1,13 @@
 # د Frontend پیل
 
+## عامه حساب ثبت حذف شو — ۲۰۲۶-۱۲-۲۲
+
+یوازې Login پاتې دی. عامه پاڼه، route، لینک او د ثبت ځانګړې ژباړې لرې شوې.
+حسابونه موجود اډمین په Users > Create user account کې جوړوي؛ د ډاکټر حساب
+هم د خوندي Doctor account فورم له لارې دی. دواړه POST /api/auth/users کاروي.
+پخوانی عام API حذف دی. لاندې زړې نېټه‌لرونکې برخې د جوړولو تاریخي یادښتونه
+دي؛ د عام ثبت پخواني توضیحات د اوسني استعمال لارښوونه نه ده.
+
 ## د ۳۰ دقیقو بې‌فعالیتۍ ناسته — ۲۰۲۶-۱۲-۲۲
 
 د Login وروسته SessionActivity د حقیقي keyboard، click، pointer، wheel او touch
@@ -1503,12 +1511,11 @@ Vite د `/api` غوښتنې `http://127.0.0.1:5000` ته لېږي؛ backend کې
 - Logout: `POST /api/auth/logout` اوسنی server session بندوي.
 - `401` ختم یا باطل session پاکوي او Login ته مو بیايي.
 - د حساب د لوستلو او Logout د شبکې خطا بیا هڅه کېدای شي.
-- Signup: `POST /api/auth/signup` یوازې نوم، email او password لېږي؛ backend
-  نوی حساب د patient په رول ثبتوي. بریالی ثبت Login ته لینک ښيي او په خپله Login نه کوي.
+- عامه حساب ثبت حذف دی. اډمین د Users فورم یا `POST /api/auth/users` له لارې
+  د ټاکلي رول حساب جوړوي؛ د خپل token او Login ځای نه بدلوي.
 - د ۲۰۲۶-۱۲-۰۷ غوښتنې له مخې د role انتخاب یوازې په Login کې دی؛ شپږ رولونه لري.
-  نوی ثبت شوی کارن Patient ټاکي. د staff لپاره باید موجود staff حساب وکارول شي؛
-  admin یې د موجود `POST /api/auth/users` له لارې په اړوند رول جوړولای شي.
-  د Postman پخوانی signup قرارداد لا role مني؛ دا بدلون د عام API د staff ثبت تشه نه بندوي.
+  د حساب له موجود رول سره برابر انتخاب وکاروئ. د patient او staff دواړو
+  حسابونه اډمین جوړوي؛ پخوانی عام API نور نشته.
 
 د ۲۰۲۶-۱۲-۱۲ وروستۍ غوښتنې له مخې token په `hospital-rx-token` localStorage
 key کې ساتل کېږي. له Refresh یا browser بیا پرانیستلو وروسته `/auth/me`
@@ -1723,7 +1730,6 @@ desktop، پښتو Dark او دري mobile screenshots بڼه وکتل شوه. �
 - `translations.js`: د اوسني UI پښتو او دري ژباړې؛ English اصلي متن دی.
 - `components/AppearanceControls.jsx`: د ژبې انتخاب او Light/Dark ګډې تڼۍ.
 - `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
-- `pages/SignupPage.jsx`: د حساب ثبت، validation، د تکراري email خطا او بریالی پیغام.
 - `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
 - `pages/DashboardPage.jsx`: د role summary، د نېټې filter او د خطا اداره.
 - `pages/PatientsPage.jsx`: لټون، pagination او د ناروغانو لېست.

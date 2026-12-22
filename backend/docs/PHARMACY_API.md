@@ -128,8 +128,8 @@ History د API له لارې نه سمېږي یا حذفېږي؛ د اوږدمه
 
 ناسم input `400`، session `401`، role `403`، ناموندل شوی scoped ID `404`،
 duplicate code/state/version `409` او DB failure عمومي `500` ورکوي. ټول
-ځوابونه `Cache-Control: no-store` لري. Signup د پخوانۍ پرېکړې له مخې role
-مني؛ د production privilege provisioning تشه په اصلي پلان کې ثبت ده.
+ځوابونه `Cache-Control: no-store` لري. حسابونه یوازې اډمین جوړوي؛ عامه ثبت
+د وروستۍ غوښتنې له مخې لرې شوی دی. نور security/clinical محدودیتونه په پلان کې دي.
 
 ## ازموینې
 

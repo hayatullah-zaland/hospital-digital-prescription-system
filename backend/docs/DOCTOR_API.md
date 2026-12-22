@@ -71,10 +71,12 @@ Postman → route → protect → allowRoles → validation → controller → m
 
 ## ۱. د ډاکټر د حساب ID پیدا کول
 
-که doctor حساب نه لرئ، په **Body > raw > JSON** کې یې ثبت کړئ:
+که doctor حساب نه لرئ، لومړی په موجود اډمین ننوځئ. د هغه Bearer token او
+**Body > raw > JSON** له لارې یې جوړ کړئ؛ عامه حساب ثبت نه شته:
 
 ```http
-POST http://localhost:5000/api/auth/signup
+POST http://localhost:5000/api/auth/users
+Authorization: Bearer EXISTING_ADMIN_TOKEN
 ```
 
 ```json
@@ -90,7 +92,7 @@ POST http://localhost:5000/api/auth/signup
 token `GET /api/auth/me` ولېږئ او `user.id` واخلئ.
 
 دا **doctorUserId** دی. وروسته د profile خپل `_id` د URL لپاره مه کاروئ.
-د signup او signin role policy د پخواني کاروونکي له تصمیم سره سم ساتل شوې.
+حساب یوازې اډمین جوړوي؛ signin رول له موجود حساب سره پرتله کوي.
 
 ## ۲. د اډمین له خوا profile جوړول
 

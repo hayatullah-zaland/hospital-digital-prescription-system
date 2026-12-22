@@ -93,7 +93,7 @@ test('language and theme persist across refresh and translate validation without
   await expect(page.locator('html')).toHaveAttribute('lang', 'ps');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('heading', { name: 'بېرته ښه راغلاست' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ننوتل', exact: true })).toBeVisible();
   await expect(page.getByLabel('برېښنالیک', { exact: true })).toHaveValue('person@example.test');
   await page.getByRole('button', { name: 'ننوتل', exact: true }).click();
   await expect(page.getByText('خپل پاسورډ ولیکئ.')).toBeVisible();
@@ -104,7 +104,7 @@ test('language and theme persist across refresh and translate validation without
   await expect(page).toHaveTitle('سیستم نسخه‌های دیجیتلی شفاخانه');
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey)).toEqual({ theme: 'dark', language: 'fa' });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'خوش آمدید' })).toBeVisible();
+  await expect(page.locator('#email')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'تغییر به حالت روشن' }).click();
@@ -113,18 +113,18 @@ test('language and theme persist across refresh and translate validation without
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(245, 247, 251)');
 });
 
-test('all three languages fit compact login and signup forms on small screens', async ({ page }, testInfo) => {
+test('all three languages fit the login form on small screens without public registration', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 812 });
-  await page.goto('/signup');
+  await page.goto('/login');
   for (const language of ['en', 'ps', 'fa']) {
     await page.locator('#ui-language').selectOption(language);
     await expectNoOverflow(page);
-    await expect(page.locator('#name')).toBeVisible();
-    expect(await page.locator('section').evaluate(element => element.getBoundingClientRect().width)).toBeLessThanOrEqual(448);
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.locator('a[href="/signup"]')).toHaveCount(0);
   }
-  await page.screenshot({ path: testInfo.outputPath('signup-dari-light-mobile.png'), fullPage: true });
-  await page.getByRole('button', { name: 'حساب بسازید', exact: true }).click();
-  await expect(page.getByText('حداقل ۱۲ نویسه استفاده کنید.')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('login-dari-light-mobile.png'), fullPage: true });
+  await page.locator('button[type="submit"]').click();
+  await expect(page.locator('#email-error')).toBeVisible();
 });
 
 test('language preserves navbar, sidebar, card and table positions with the Pashto web font', async ({ page }, testInfo) => {
@@ -206,10 +206,10 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
   await page.locator('button[aria-controls="app-sidebar"]').click();
   await page.getByRole('button', { name: 'خروج', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'خوش آمدید' })).toBeVisible();
+  await expect(page.locator('#email')).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([storageKey]);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'خوش آمدید' })).toBeVisible();
+  await expect(page.locator('#email')).toBeVisible();
 });
 
 test('minimized sidebar keeps icon links, accessible names and active navigation in all languages', async ({ page }, testInfo) => {
@@ -278,6 +278,6 @@ test('blocked browser storage still permits theme and language changes', async (
   await page.goto('/login');
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   await page.locator('#ui-language').selectOption('ps');
-  await expect(page.getByRole('heading', { name: 'بېرته ښه راغلاست' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ننوتل', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

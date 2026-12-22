@@ -1,5 +1,9 @@
 # Hospital Digital Prescription Management System — Backend
 
+د ۲۰۲۶-۱۲-۲۲ بدلون: عامه حساب ثبت لرې شو. موجود اډمین په Users یا
+`POST /api/auth/users` کې حسابونه جوړوي. عامه bootstrap لاره نه شته؛
+د تش DB لومړی اډمین د باوري مسؤول کنټرول شوې تنظیمونه غواړي.
+
 The complete project requirements are preserved in
 [docs/PROJECT_REQUIREMENTS.txt](docs/PROJECT_REQUIREMENTS.txt).
 Future development follows this specification and [AGENTS.md](AGENTS.md).
@@ -51,7 +55,7 @@ server.js → routes → middleware → controller → models
 - `models/User.js`: حساب، رول او bcrypt password hash.
 - `models/AuthSession.js`: د هر login session، expiry او revokedAt.
 - `middleware/authMiddleware.js`: JWT، فعال session او د کارن اجازه چک کوي.
-- `controller/authController.js`: signup، signin، logout او خپل حساب.
+- `controller/authController.js`: د اډمین createUser، signin، logout او خپل حساب.
 - `models/Patient.js` او `controller/patientController.js`: د ناروغ ثبت، لټون، کتنه او سمون.
 - `models/Prescription.js` او `controller/prescriptionController.js`: ساده نسخې جوړول او کتل.
 - `controller/prescriptionDraftController.js` او `middleware/prescriptionDraftValidation.js`:
@@ -83,7 +87,7 @@ server.js → routes → middleware → controller → models
 د User عمومي فعال حالت، audit logging، clinical safety checks، signing او
 pharmacy processing لا د پورته پلان برخه دي.
 
-د backend دننه `npm run dev` وچلوئ. د لومړي مدیر لپاره `POST /api/auth/signup` ته `role: hospital_admin` ولېږئ.
+د backend دننه `npm run dev` وچلوئ او په موجود اډمین ننوځئ. د نوو حسابونو لپاره د هغه token سره `POST /api/auth/users` وکاروئ. [د حساب لارښود](docs/AUTH_API.md).
 
 د auth/session، Doctor، ملاقاتونو، Medical Records او allergies دایمي اتومات ازموینې په `npm test` چلېږي. `mongod`
 باید په PATH کې وي، یا یې بشپړ path په `MONGOD_BINARY` کې وټاکئ. Test خپل
@@ -124,7 +128,6 @@ revision conflict، legacy compatibility او simulated SafetyCheck شته؛ sig
 
 | Method | API | اجازه |
 | --- | --- | --- |
-| POST | /api/auth/signup | عام ثبت، رول ټاکل کېدای شي |
 | POST | /api/auth/signin | ننوتل؛ اختیاري role باید د حساب له رول سره برابر وي |
 | POST | /api/auth/logout | د اوسني token session بندول |
 | GET | /api/auth/me | JWT غواړي |
@@ -153,14 +156,13 @@ Authorization: Bearer YOUR_TOKEN
 له پخوانۍ نسخې tokenونه session ID نه لري؛ د خپل موجود حساب په وسیله بیا
 signin وکړئ. د پخوانیو کاروونکو یا نورو DB معلوماتو پاکولو ته اړتیا نشته.
 
-مدیر د /api/auth/users له لارې name، email، password او role لېږي. رولونه hospital_admin، receptionist، doctor، hospital_pharmacist، external_pharmacist او patient دي. عام ثبت role مني؛ که role ونه لېږل شي، patient ټاکل کېږي.
+یوازې مدیر د /api/auth/users له لارې name، email، password او role لېږي. رولونه hospital_admin، receptionist، doctor، hospital_pharmacist، external_pharmacist او patient دي. که role ونه لېږل شي، patient ټاکل کېږي.
 
-د ۲۰۲۶-۱۲-۰۷ د frontend بدلون: Signup فورم role نه لېږي او Patient حساب جوړوي.
+د حسابونو عامه فورم د وروستۍ غوښتنې له مخې حذف شو.
 Login فورم email، password او role لېږي؛ ناسم یا نابرابر رول session نه جوړوي.
 نامعتبر role ته 400 او د حساب له رول سره نابرابر انتخاب ته د credentials عمومي 401 ورکول کېږي.
 رول په Login کې نه بدلېږي. زاړه Postman clients چې role نه لېږي لا کار کوي.
-د staff حساب د admin د `POST /api/auth/users` له لارې جوړېدای شي؛ د عام signup
-پخوانی role قرارداد هماغسې دی او د privilege provisioning معلومه تشه لا پاتې ده.
+د staff او patient حسابونه یوازې د admin د `POST /api/auth/users` له لارې جوړېږي.
 
 JWT_SECRET شخصي وساتئ. موجودې protected غوښتنې token په Authorization header کې غواړي. د راتلونکي browser د CORS، cookies او session تګلاره په Backend پلان کې ده. د authentication کوډ لپاره لومړی `routes/authRoutes.js`، بیا `middleware/authMiddleware.js` او `controller/authController.js` ولولئ.
 

@@ -1,6 +1,6 @@
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -83,7 +83,6 @@ export default function LoginPage() {
               <ArrowRight size={18} aria-hidden="true" className="rtl:rotate-180" />
             </button>
           </form>
-          <p className="mt-5 text-center text-sm text-soft">{t("New here?")} <Link to="/signup" className="font-semibold text-accent underline underline-offset-4">{t("Create an account")}</Link></p>
     </AuthCard>
   );
 }

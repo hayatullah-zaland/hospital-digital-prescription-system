@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Send } from 'lucide-react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { roleNames } from '../roles.js';
-import { messageError, messageSent, personName } from '../messages.js';
+import { messageError, messagesUpdated, personName } from '../messages.js';
 import api from '../http.js';
 
 const text = (max, min = 2) => z.string().trim().min(min, 'Please complete all message fields.').max(max, 'Message text is too long.').regex(/^[^<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u, 'Use plain text without HTML.');
@@ -64,7 +64,7 @@ export default function MessageFormPage() {
     try {
       // د شبکې له تېروتنې وروسته هماغه UUID بیا لېږو.
       const response = await api.post('/messages', payload);
-      messageSent(); navigate('/messages?person=' + response.data.message.recipient._id, { replace: true });
+      messagesUpdated(); navigate('/messages?person=' + response.data.message.recipient._id, { replace: true });
     } catch (error) {
       setError(messageError(error));
       if (error.response?.status >= 400 && error.response.status < 500) setPending(null);

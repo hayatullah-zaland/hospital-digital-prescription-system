@@ -10,7 +10,7 @@ const staff = { _id: doctor, name: 'Fictional Doctor', lastName: 'Example', role
 const other = { _id: receptionist, name: 'Fictional Reception', role: 'receptionist' };
 const item = { _id: id, sender: doctor, recipient: admin, subject: 'Staff meeting', body: 'Please attend the fictional meeting.', readAt: null, createdAt: '2026-12-18T06:00:00Z' };
 async function setup(page, role = 'hospital_admin') {
-  const state = { read: false, incoming: [], messages: [item], writes: [], contacts: [staff, other] };
+  const state = { read: false, incoming: [], messages: [item], startup: [], unreadCount: 1, writes: [], contacts: [staff, other] };
   await page.addInitScript(() => localStorage.setItem('hospital-rx-token', 'fictional-message-token'));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { id: admin, role, name: 'Fictional Admin' } } }));
   await page.route('**/api/settings/hospital', route => route.fulfill({ json: { settings: {} } }));
@@ -18,8 +18,8 @@ async function setup(page, role = 'hospital_admin') {
     const request = route.request(), url = new URL(request.url());
     if (request.method() !== 'GET') state.writes.push({ path: url.pathname, body: request.postDataJSON() });
     if (url.pathname.endsWith('/updates')) {
-      const incoming = url.searchParams.has('after') ? state.incoming.splice(0, 10) : [];
-      return route.fulfill({ json: { unreadCount: state.read ? 0 : 1, cursor: incoming.at(-1)?._id || url.searchParams.get('after') || id, messages: incoming } });
+      const incoming = url.searchParams.has('after') ? state.incoming.splice(0, 10) : state.read ? [] : state.startup;
+      return route.fulfill({ json: { unreadCount: state.read ? 0 : state.unreadCount, cursor: incoming.at(-1)?._id || url.searchParams.get('after') || id, messages: incoming } });
     }
     if (url.pathname.endsWith('/recipients')) return route.fulfill({ json: { recipients: [staff, other] } });
     if (url.pathname.endsWith('/contacts')) {
@@ -58,7 +58,7 @@ test('each person opens only their own history and marks received messages read'
   await page.getByRole('button', { name: 'Search', exact: true }).click(); await searched;
 });
 
-test('inline replies validate, preserve UUID after uncertain send and show success toast', async ({ page }) => {
+test('inline replies validate and preserve UUID after uncertain send without notifying the sender', async ({ page }) => {
   await setup(page); const bodies = [];
   await page.route('**/api/messages', route => {
     bodies.push(route.request().postDataJSON());
@@ -73,8 +73,8 @@ test('inline replies validate, preserve UUID after uncertain send and show succe
   await send.click(); await expect(page.getByRole('button', { name: 'Retry same message' })).toBeVisible();
   await expect(page.getByLabel('Message text', { exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Retry same message' }).click();
-  await expect(page.getByText('Message sent successfully.', { exact: true })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Sent message', exact: true })).toContainText('Fictional reply');
+  await expect(page.locator('.message-toast')).toHaveCount(0);
   expect(bodies).toHaveLength(2); expect(bodies[0]).toEqual(bodies[1]);
   expect(bodies[0].recipientId).toBe(doctor); expect(bodies[0].requestId).toMatch(/^[a-f\d-]{36}$/);
 });
@@ -116,6 +116,7 @@ test('new message form opens the person conversation and old message links still
   await page.getByLabel('Message text', { exact: true }).fill('Fictional new message');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('person=' + doctor));
+  await expect(page.locator('.message-toast')).toHaveCount(0);
   await page.goto('/messages/' + id); await expect(page).toHaveURL(new RegExp('person=' + doctor));
 });
 
@@ -273,7 +274,8 @@ test('drafts stay separate between people and Enter sends while Shift+Enter adds
   await input.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true });
   expect(bodies).toHaveLength(0);
   await input.fill('👍'); await input.press('Enter');
-  await expect(page.getByText('Message sent successfully.', { exact: true })).toBeVisible();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.message-toast')).toHaveCount(0);
   expect(bodies).toHaveLength(1); expect(bodies[0].body).toBe('👍');
   await expect(input).toHaveValue('');
   await page.getByRole('link').filter({ hasText: other.name }).click(); await expect(input).toHaveValue('Draft for reception');
@@ -297,7 +299,8 @@ test('uncertain send keeps the same request after switching conversations', asyn
   await page.getByRole('link').filter({ hasText: staff.name }).click();
   await expect(input).toHaveValue('Fictional retry'); await expect(input).toBeDisabled();
   await page.getByRole('button', { name: 'Retry same message' }).click();
-  await expect(page.getByText('Message sent successfully.', { exact: true })).toBeVisible();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.message-toast')).toHaveCount(0);
   expect(bodies).toHaveLength(2); expect(bodies[0]).toEqual(bodies[1]);
 });
 
@@ -338,4 +341,42 @@ test('people view stays usable on mobile in all three languages and both themes'
   await page.screenshot({ path: info.outputPath('message-people-mobile.png'), fullPage: true });
   await page.getByRole('link').filter({ hasText: staff.name }).click();
   await expect(page.getByLabel('Message text', { exact: true })).toBeVisible();
+});
+
+test('recipient sees unread message on reopening and read messages no longer produce a toast', async ({ page }) => {
+  await page.clock.install(); const state = await setup(page);
+  state.startup = [{ ...item, sender: staff, recipient: { _id: admin } }];
+  await page.goto('/messages?view=people');
+  const toast = page.locator('.message-toast');
+  await expect(toast).toContainText('Fictional Doctor Example');
+  await expect(toast).toContainText(item.body);
+  await expect(toast).toContainText('Doctor');
+  await expect(toast.locator('img')).toHaveAttribute('src', avatar);
+  await expect(toast.getByRole('link', { name: 'Open conversation' })).toHaveAttribute('href', '/messages?person=' + doctor);
+  expect(state.writes).toHaveLength(0);
+  await page.clock.fastForward(10000); await expect(toast).toHaveCount(0);
+  await page.clock.fastForward(10000); await expect(toast).toHaveCount(0);
+  await page.reload(); await expect(toast).toContainText(item.body);
+  await toast.getByRole('link', { name: 'Open conversation' }).click();
+  await expect(page.getByRole('region', { name: 'Conversation', exact: true })).toContainText(item.body);
+  await expect.poll(() => state.read).toBe(true);
+  await page.reload();
+  await expect(page.locator('header a[href="/messages"]')).toHaveAccessibleName('Open messages · 0 unread');
+  await expect(toast).toHaveCount(0);
+});
+
+test('returning recipient gets one summary for multiple unread messages without marking any read', async ({ page }, info) => {
+  const state = await setup(page);
+  state.startup = [{ ...item, sender: staff, recipient: { _id: admin } }]; state.unreadCount = 3;
+  await page.goto('/messages?view=people');
+  const toast = page.locator('.message-toast');
+  await expect(toast).toHaveCount(1); await expect(toast).toContainText('3 unread messages');
+  await expect(toast).toContainText('Fictional Doctor Example');
+  await expect(toast.getByRole('link', { name: 'Open messages', exact: true })).toHaveAttribute('href', '/messages');
+  await expect(page.getByLabel('Search people', { exact: true })).toBeVisible();
+  await expect(toast).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: info.outputPath('recipient-opening-toast.png'), fullPage: true });
+  await toast.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(toast).toHaveCount(0);
+  expect(state.writes).toHaveLength(0);
 });

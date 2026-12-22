@@ -157,9 +157,10 @@ export async function getMessageUpdates(req, res) {
       messages = await Message.find(filter).sort({ _id: 1 }).limit(10).populate(people).lean();
       if (messages.length) cursor = String(messages[messages.length - 1]._id);
     } else {
-      // پخواني پیغامونه د ننوتلو پر وخت د نوو خبرتیاوو په ډول نه ښیو.
+      // د بېرته ننوتلو پر مهال د نالوستل شوو پیغامونو وروستی پیغام ښیو.
       const latest = await Message.findOne(filter).sort({ _id: -1 }).select('_id').lean();
       cursor = latest ? String(latest._id) : '000000000000000000000000';
+      messages = await Message.find({ recipient: req.user._id, readAt: null, _id: { $lte: cursor } }).sort({ _id: -1 }).limit(1).populate(people).lean();
     }
     const unreadCount = await Message.countDocuments({ recipient: req.user._id, readAt: null });
     res.json({ messages, cursor, unreadCount });

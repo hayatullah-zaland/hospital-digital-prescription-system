@@ -7,7 +7,7 @@ import { ArrowDown, ArrowLeft, Check, CheckCheck, Send } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { appointmentTime, kabulDate } from '../appointments.js';
-import { messageError, messageSent, messagesUpdated, personName } from '../messages.js';
+import { messageError, messagesUpdated, personName } from '../messages.js';
 import { roleNames } from '../roles.js';
 import UserAvatar from './UserAvatar.jsx';
 import api from '../http.js';
@@ -101,7 +101,7 @@ export default function MessageConversation({ personId, drafts }) {
       if (!alive.current) return;
       const item = response.data.message;
       merge([{ ...item, sender: item.sender?._id || item.sender, recipient: item.recipient?._id || item.recipient }]);
-      drafts.delete(personId); reset({ body: '' }); setPending(null); messageSent(); bottom();
+      drafts.delete(personId); reset({ body: '' }); setPending(null); messagesUpdated(); bottom();
     } catch (error) {
       if (alive.current) { setError(messageError(error)); if (error.response?.status >= 400 && error.response.status < 500) { setPending(null); drafts.set(personId, { body: payload.body }); } }
     } finally { sending.current = false; if (alive.current) setBusy(false); }

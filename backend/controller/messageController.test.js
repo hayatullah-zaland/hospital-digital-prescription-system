@@ -193,9 +193,11 @@ test('conversations group both directions and expose only safe staff profiles', 
   await request('GET', '/conversations', 'patient', undefined, 403);
 });
 
-test('incoming polling establishes a baseline, pages without losing bursts and never marks read', async () => {
+test('incoming polling previews unread messages on opening and pages new bursts without marking read', async () => {
   const baseline = await request('GET', '/updates', 'doctor');
-  assert.equal(baseline.messages.length, 0);
+  assert.equal(baseline.messages.length, 1);
+  assert.equal(baseline.messages[0].recipient._id, users.doctor.id);
+  assert.equal(baseline.messages[0].readAt, null);
   assert.match(baseline.cursor, /^[a-f\d]{24}$/);
   for (let index = 0; index < 12; index++) await request('POST', '', 'hospital_admin', { ...payload(), body: 'New fictional message ' + index }, 201);
   const batch = await request('GET', '/updates?after=' + baseline.cursor, 'doctor');
@@ -207,6 +209,30 @@ test('incoming polling establishes a baseline, pages without losing bursts and n
   assert.equal((await request('GET', '/updates?after=' + next.cursor, 'doctor')).messages.length, 0);
   assert.equal((await request('GET', '/updates?after=' + baseline.cursor, 'receptionist')).messages.length, 0);
   assert.equal((await request('GET', '/updates', 'doctor')).unreadCount, baseline.unreadCount + 12);
+});
+
+test('opening notifications include only recipient unread messages and stop after reading', async () => {
+  await Message.deleteMany({});
+  const first = (await request('POST', '', 'hospital_admin', payload(), 201)).message;
+  const latest = (await request('POST', '', 'receptionist', payload(), 201)).message;
+  const read = (await request('POST', '', 'hospital_admin', payload(), 201)).message;
+  await request('PATCH', '/' + read._id + '/read', 'doctor', {});
+  await request('POST', '', 'doctor', { ...payload(), recipientId: users.hospital_admin.id, body: 'Fictional outgoing message' }, 201);
+  const opening = await request('GET', '/updates', 'doctor');
+  assert.equal(opening.unreadCount, 2);
+  assert.equal(opening.messages.length, 1);
+  assert.equal(opening.messages[0]._id, latest._id);
+  assert.equal(opening.messages[0].sender._id, users.receptionist.id);
+  assert.equal(opening.messages[0].requestId, undefined);
+  assert.equal(opening.messages[0].sender.email, undefined);
+  assert.equal((await request('GET', '/updates?after=' + opening.cursor, 'doctor')).messages.length, 0);
+  assert.equal((await request('GET', '/updates', 'doctor')).messages[0]._id, latest._id);
+  assert.equal((await request('GET', '/updates', 'receptionist')).messages.length, 0);
+  await request('PATCH', '/' + first._id + '/read', 'doctor', {});
+  await request('PATCH', '/' + latest._id + '/read', 'doctor', {});
+  const cleared = await request('GET', '/updates', 'doctor');
+  assert.equal(cleared.unreadCount, 0);
+  assert.deepEqual(cleared.messages, []);
 });
 
 test('history cursor and recipient read boundary stay inside the selected conversation', async () => {

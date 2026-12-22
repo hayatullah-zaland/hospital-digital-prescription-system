@@ -8,10 +8,6 @@ export function messageError(error) {
 export function messagesUpdated() {
   window.dispatchEvent(new Event('hospital-rx-messages-updated'));
 }
-export function messageSent() {
-  messagesUpdated();
-  window.dispatchEvent(new Event('hospital-rx-message-sent'));
-}
 export function personName(person) {
   return [person?.name, person?.lastName].filter(Boolean).join(' ');
 }
@@ -56,7 +52,6 @@ export const messageTranslations = {
     'Received message': 'ترلاسه شوی پیغام',
     'Open conversation': 'خبرې پرانیزئ',
     'Dismiss notification': 'خبرتیا پټه کړئ',
-    'Message sent successfully.': 'پیغام په بریالیتوب ولېږل شو.',
     '{count} unread messages': '{count} نالوستل شوي پیغامونه',
   },
   fa: {
@@ -98,7 +93,6 @@ export const messageTranslations = {
     'Received message': 'پیام دریافت‌شده',
     'Open conversation': 'باز کردن گفتگو',
     'Dismiss notification': 'بستن اعلان',
-    'Message sent successfully.': 'پیام با موفقیت فرستاده شد.',
     '{count} unread messages': '{count} پیام خوانده‌نشده',
   },
 };

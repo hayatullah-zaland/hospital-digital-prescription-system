@@ -78,14 +78,50 @@ test('authentication, internal staff roles and minimum recipient directory', asy
 test('default recipient directory includes every eligible staff account beyond thirty', async () => {
   const created = [];
   try {
-    for (let index = 0; index < 35; index++) created.push(await User.create({ name: 'Fictional directory ' + index, email: 'directory' + index + '@example.test', role: 'receptionist', password: 'fictional-password-hash', avatar: 'fictional-avatar' }));
+    for (let index = 0; index < 35; index++) created.push(await User.create({ name: 'Fictional directory ' + index, lastName: 'Example', email: 'directory' + index + '@example.test', role: 'receptionist', password: 'fictional-password-hash', avatar: 'fictional-avatar' }));
     const deleted = await User.create({ name: 'Fictional deleted staff', email: 'directory-deleted@example.test', role: 'doctor', password: 'fictional-password-hash', deletedAt: new Date() });
     created.push(deleted);
     const { recipients } = await request('GET', '/recipients', 'hospital_admin');
     for (const person of created.slice(0, 35)) assert.ok(recipients.some(item => item._id === person.id));
     for (const person of [users.hospital_admin, users.patient, users.external_pharmacist, deleted]) assert.ok(!recipients.some(item => item._id === person.id));
     for (const person of recipients) assert.deepEqual(Object.keys(person).sort(), ['_id', 'lastName', 'name', 'role']);
+    const first = await request('GET', '/contacts?role=receptionist', 'hospital_admin');
+    const second = await request('GET', '/contacts?role=receptionist&page=2', 'hospital_admin');
+    assert.equal(first.contacts.length, 20);
+    assert.equal(first.pagination.total, 36);
+    assert.equal(second.contacts.length, 16);
+    assert.equal(new Set([...first.contacts, ...second.contacts].map(person => person._id)).size, 36);
+    const found = await request('GET', '/contacts?search=' + encodeURIComponent('directory 34 Example'), 'hospital_admin');
+    assert.equal(found.contacts.length, 1);
+    assert.equal(found.contacts[0].avatar, 'fictional-avatar');
+    assert.deepEqual(Object.keys(found.contacts[0]).sort(), ['_id', 'avatar', 'lastName', 'name', 'role']);
+    assert.equal((await request('GET', '/contacts?search=%2E%2A', 'hospital_admin')).pagination.total, 0);
+    assert.equal((await request('GET', '/contacts?search=deleted', 'hospital_admin')).pagination.total, 0);
+    for (const role of ['patient', 'external_pharmacist']) await request('GET', '/contacts', role, undefined, 403);
+    for (const query of ['?page=0', '?role=patient', '?role=unknown', '?search[x]=a', '?avatar=true']) await request('GET', '/contacts' + query, 'hospital_admin', undefined, 400);
   } finally { await User.deleteMany({ _id: { $in: created.map(person => person._id) } }); }
+});
+
+test('unread conversation filtering is recipient-scoped and a full name can be searched', async () => {
+  await Message.deleteMany({});
+  await request('POST', '', 'hospital_admin', payload(), 201);
+  const incoming = (await request('POST', '', 'doctor', { ...payload(), recipientId: users.hospital_admin.id }, 201)).message;
+  const read = (await request('POST', '', 'receptionist', { ...payload(), recipientId: users.hospital_admin.id }, 201)).message;
+  await request('PATCH', '/' + read._id + '/read', 'hospital_admin', {});
+  const result = await request('GET', '/conversations?unread=true', 'hospital_admin');
+  assert.equal(result.conversations.length, 1);
+  assert.equal(result.conversations[0]._id, users.doctor.id);
+  const fullName = encodeURIComponent('Fictional doctor');
+  assert.equal((await request('GET', '/conversations?search=' + fullName, 'hospital_admin')).pagination.total, 1);
+  await request('PATCH', '/' + incoming._id + '/read', 'hospital_admin', {});
+  assert.equal((await request('GET', '/conversations?unread=true', 'hospital_admin')).pagination.total, 0);
+  for (const query of ['?unread=maybe', '?unread[x]=true']) await request('GET', '/conversations' + query, 'hospital_admin', undefined, 400);
+});
+
+test('chat supports a single character or emoji while rejecting blank messages', async () => {
+  for (const body of ['A', '👍', 'ه']) assert.equal((await request('POST', '', 'hospital_admin', { ...payload(), body }, 201)).message.body, body);
+  for (const body of ['', '  \n ']) await request('POST', '', 'hospital_admin', { ...payload(), body }, 400);
+  await Message.deleteMany({});
 });
 test('send, own inbox/sent, participant-only detail and recipient-only read', async () => {
   const { message } = await request('POST', '', 'hospital_admin', payload(), 201);

@@ -10,6 +10,23 @@ Messages اوس د هر مقابل کاروونکي جلا خبرې ښيي. د �
 ښي لوري، ترلاسه شوي چپ لوري ته دي؛ ژبه د عناصرو ځای نه بدلوي.
 په موبایل کې لېست او خبره جلا ښکاري؛ د بېرته تګ تڼۍ لېست پرانیزي.
 
+د New message تڼۍ اوس People پرانیزي: فعال مجاز همکاران له عکس، نوم او رول
+سره له پیل څخه ښکاري. د کس په کلیک چټ سملاسي پرانیستل کېږي؛ پخوانی پیغام او
+عنوان شرط نه دي. د نوم/تخلص لټون اختیاري او ژوندی دی، رول چاڼ او pagination
+هم شته. هر ځل تر ۲۰ عکسونو ښکته کولو سره ټول لېست په پاڼو کې کتل کېږي.
+Chats کې Unread only د سرور له مخې یوازې خپلې نالوستل شوې خبرې چاڼوي.
+
+Enter پیغام لېږي؛ Shift+Enter نوې کرښه لیکي. د IME د لیکلو Enter پیغام نه
+لېږي. یو توری او emoji هم منل کېږي؛ تش متن نه منل کېږي. د کابل له نېټې سره
+سم Today/Yesterday او نورې ورځې جلا کېږي. د متن اوږدوالی ښکاري او د پخوانیو
+پیغامونو د لوستلو پر مهال Jump to latest تڼۍ وروستي پیغام ته تګ اسانه کوي.
+
+د کسانو او Chats/People ترمنځ په تګ کې نالېږل شوی متن یوازې د همدې Messages
+پاڼې په حافظه کې پاتې کېږي. د نامعلوم لېږلو payload/UUID هم ساتل کېږي، څو
+بېرته چټ ته په راتلو هماغه غوښتنه retry شي. بریالی لېږل draft پاکوي؛ refresh،
+logout یا بلې اصلي پاڼې ته تګ دا حافظه پاکوي. Draft په database/localStorage
+کې نه ساتل کېږي او د بل حساب له draft سره نه ګډېږي.
+
 له بریالي لېږلو وروسته لېږونکی د بریا toast ویني. ترلاسه کوونکی د نوي پیغام
 toast د لېږونکي له عکس، نوم، رول، لنډ متن او د خبرو د پرانیستلو لینک سره ویني.
 هر toast لس ثانیې وروسته پټېږي یا په X بندېږي. پیغام په database کې پاتې کېږي.
@@ -31,7 +48,7 @@ Navbar هر ۵ ثانیې `/updates` لولي. پرانیستې خبره هر ۵
 داخلي کارکوونکی وي؛ ځان ته پیغام نه لېږل کېږي. د User ارزونه او message insert
 جلا عملیات دي؛ د هممهاله حساب بندېدو پر وړاندې ګډ transaction نه لري.
 
-د نوي پیغام فورمه ټول فعال مجاز کارکوونکي په Recipient لېست کې له پیل څخه ښيي؛
+پخوانۍ `/messages/new` فورمه هم شته: ټول فعال مجاز کارکوونکي په Recipient لېست کې له پیل څخه ښيي؛
 د نوم لیکلو اړتیا او د ۳۰ کسانو حد لرې شو. یوازې کس وټاکئ، متن ولیکئ او ولېږئ.
 دا لېست یوازې `_id,name,lastName,role` ورکوي؛ د عکسونو لوی معلومات نه ښکته کوي.
 په خبرو او خبرتیاوو کې مقابل کس یوازې `_id,name,lastName,role,avatar` معلومات ورکوي؛ email، password،
@@ -53,8 +70,9 @@ receipts نه لري. د لوستلو نښه یوازې readAt ښيي. Polling s
 | Method | Route | کار |
 | --- | --- | --- |
 | GET | `/api/messages/recipients` | ټول فعال مجاز کارکوونکي؛ خپل او ړنګ شوي حسابونه نه ښيي؛ اختیاري `search` لا منل کېږي |
+| GET | `/api/messages/contacts?page=1&search=Ahmad&role=doctor` | مجاز فعال همکاران له avatar سره؛ په پاڼه کې ۲۰، ټول نوم/تخلص literal لټون؛ اختیاري داخلي staff role چاڼ |
 | POST | `/api/messages` | نوی پیغام، له تکرار څخه خوندي UUID |
-| GET | `/api/messages/conversations?page=1&search=Ahmad` | خپل دوه‌اړخیز چټونه؛ په پاڼه کې ۲۰، د مقابل نوم/تخلص لټون |
+| GET | `/api/messages/conversations?page=1&search=Ahmad&unread=false` | خپل دوه‌اړخیز چټونه؛ په پاڼه کې ۲۰، د مقابل نوم/تخلص لټون؛ `unread=true` یوازې خپلې نالوستل شوې خبرې |
 | GET | `/api/messages/conversations/:personId?before=MESSAGE_ID` | یوازې له همدې کس سره وروستي ۴۰؛ chronological ترتیب؛ `hasMore` |
 | PATCH | `/api/messages/conversations/:personId/read` | `{ "through": "RECEIVED_MESSAGE_ID" }`؛ یوازې خپل ترلاسه شوي پیغامونه تر همدې حد پورې |
 | GET | `/api/messages/updates?after=CURSOR` | خپل نوي ترلاسه شوي، زاړه نه نوي ته تر ۱۰؛ `cursor,unreadCount,messages` |
@@ -81,7 +99,7 @@ receipts نه لري. د لوستلو نښه یوازې readAt ښيي. Polling s
 }
 ```
 
-Subject: ۲–۱۰۰، body: ۲–۲۰۰۰ توري؛ plain text، څو کرښې منل کېږي؛ HTML او
+Subject: ۲–۱۰۰، body: ۱–۲۰۰۰ توري؛ plain text، څو کرښې منل کېږي؛ HTML او
 نامناسب control characters نه منل کېږي. مستقیم ځواب ثابت `Staff conversation`
 subject کاروي؛ لومړنی عنوان او پخواني عنوانونه په bubble کې ښکاري.
 Backend `validator` او فورمې React Hook Form/Zod کاروي؛ نامعلوم fields رد کېږي.
@@ -95,7 +113,8 @@ Clinical/message محتوا په localStorage کې نه ساتل کېږي.
 
 ۱. backend بیا چالان کړئ. دوه خیالي داخلي staff حسابونه په عادي او private
 browser کې دننه کړئ؛ دواړه پرانیستي وساتئ.
-۲. لومړی کس `Messages → New message` کې له Recipient لېست څخه کس وټاکي، عنوان او متن ولیکي.
+۲. لومړی کس `Messages → New message → People` کې کس وټاکي؛ لټون اختیاري دی.
+په چټ کې متن ولیکئ او Send یا Enter ووهئ؛ Shift+Enter نوې کرښه ده.
 ۳. Send وروسته یې خبره پرانیستل کېږي او د بریا toast ښکاري.
 ۴. دوهم کس ته شاوخوا پنځه ثانیو کې عکس، نوم او رول لرونکی toast راځي.
 ۵. لس ثانیې صبر وکړئ: toast پټېږي؛ په Messages کې خبره او نالوستل شوی شمېر شته.
@@ -108,5 +127,5 @@ light/dark وازمویئ. ژبه ترتیب نه بدلوي.
 پیغامونه ورکوي. Patient/external pharmacist ته 403 او menu پټ دی.
 
 اتومات ازموینې جلا موقتي MongoDB او خیالي/mock معلومات کاروي؛ اصلي DB ته
-معلومات نه اچوي. د دې بدلون backend، Messages UI، navbar bell/clock او
+معلومات نه اچوي. د دې بدلون Messages backend/UI او
 production build پایلې په Git commit کې ثبتېږي.

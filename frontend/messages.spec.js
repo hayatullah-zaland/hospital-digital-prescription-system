@@ -10,7 +10,7 @@ const staff = { _id: doctor, name: 'Fictional Doctor', lastName: 'Example', role
 const other = { _id: receptionist, name: 'Fictional Reception', role: 'receptionist' };
 const item = { _id: id, sender: doctor, recipient: admin, subject: 'Staff meeting', body: 'Please attend the fictional meeting.', readAt: null, createdAt: '2026-12-18T06:00:00Z' };
 async function setup(page, role = 'hospital_admin') {
-  const state = { read: false, incoming: [], messages: [item], writes: [] };
+  const state = { read: false, incoming: [], messages: [item], writes: [], contacts: [staff, other] };
   await page.addInitScript(() => localStorage.setItem('hospital-rx-token', 'fictional-message-token'));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { id: admin, role, name: 'Fictional Admin' } } }));
   await page.route('**/api/settings/hospital', route => route.fulfill({ json: { settings: {} } }));
@@ -22,6 +22,15 @@ async function setup(page, role = 'hospital_admin') {
       return route.fulfill({ json: { unreadCount: state.read ? 0 : 1, cursor: incoming.at(-1)?._id || url.searchParams.get('after') || id, messages: incoming } });
     }
     if (url.pathname.endsWith('/recipients')) return route.fulfill({ json: { recipients: [staff, other] } });
+    if (url.pathname.endsWith('/contacts')) {
+      let contacts = state.contacts;
+      const query = url.searchParams.get('search')?.toLowerCase();
+      const role = url.searchParams.get('role');
+      if (query) contacts = contacts.filter(person => (person.name + ' ' + (person.lastName || '')).toLowerCase().includes(query));
+      if (role) contacts = contacts.filter(person => person.role === role);
+      const currentPage = Number(url.searchParams.get('page') || 1);
+      return route.fulfill({ json: { contacts: contacts.slice((currentPage - 1) * 20, currentPage * 20), pagination: { page: currentPage, total: contacts.length, totalPages: Math.ceil(contacts.length / 20) } } });
+    }
     if (url.pathname === '/api/messages/' + id) return route.fulfill({ json: { message: { ...item, sender: staff, recipient: { _id: admin } } } });
     if (url.pathname.endsWith('/read')) { state.read = true; return route.fulfill({ json: {} }); }
     if (url.pathname === '/api/messages/conversations') return route.fulfill({ json: { conversations: [{ _id: doctor, person: staff, latest: item, unreadCount: state.read ? 0 : 1 }, { _id: receptionist, person: other, latest: { ...item, body: 'Reception-only message' }, unreadCount: 0 }], pagination: { page: 1, total: 2, totalPages: 1 } } });
@@ -193,4 +202,140 @@ test('unauthorized roles have no messaging access; polling stops on logout', asy
   fail = true; await page.clock.fastForward(5000); await expect(indicator).toHaveAccessibleName('Open messages');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click(); await expect(page).toHaveURL(/\/login$/);
   const stopped = calls; await page.clock.fastForward(15000); expect(calls).toBe(stopped);
+});
+
+test('people directory shows everyone by default and searches names and roles before one-click chat', async ({ page }) => {
+  const state = await setup(page); state.messages = [];
+  await page.goto('/messages');
+  await page.getByRole('link', { name: 'New message', exact: true }).click();
+  const people = page.getByRole('complementary', { name: 'Conversations', exact: true });
+  await expect(people.getByRole('link').filter({ hasText: staff.name })).toBeVisible();
+  await expect(people.getByRole('link').filter({ hasText: other.name })).toBeVisible();
+  await expect(people.getByRole('link').filter({ hasText: staff.name }).locator('img')).toHaveAttribute('src', avatar);
+  await page.getByLabel('Search people', { exact: true }).fill('Doctor Example');
+  await expect(people.getByRole('link').filter({ hasText: other.name })).toHaveCount(0);
+  await expect(people.getByRole('link').filter({ hasText: staff.name })).toBeVisible();
+  await page.getByLabel('Filter staff by role').selectOption('receptionist');
+  await expect(page.getByText('No staff match these filters.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await expect(people.getByRole('link').filter({ hasText: staff.name })).toBeVisible();
+  await people.getByRole('link').filter({ hasText: staff.name }).click();
+  await expect(page).toHaveURL(new RegExp('person=' + doctor));
+  await expect(page.getByText('Start the conversation with a message.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Message text', { exact: true })).toBeEnabled();
+  expect(state.writes.filter(write => write.path === '/api/messages')).toHaveLength(0);
+});
+
+test('people pagination reaches later staff and filters reset to the first page', async ({ page }) => {
+  const state = await setup(page);
+  state.contacts = [];
+  for (let index = 1; index <= 25; index++) state.contacts.push({ _id: index.toString(16).padStart(24, '0'), name: 'Fictional colleague ' + index, role: index === 25 ? 'doctor' : 'receptionist' });
+  await page.goto('/messages?view=people');
+  await expect(page.getByRole('link').filter({ hasText: 'Fictional colleague 25' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByRole('link').filter({ hasText: 'Fictional colleague 25' })).toBeVisible();
+  const filtered = page.waitForRequest(request => request.url().includes('/contacts?') && request.url().includes('role=doctor') && request.url().includes('page=1'));
+  await page.getByLabel('Filter staff by role').selectOption('doctor'); await filtered;
+  await expect(page.getByText('1 staff accounts', { exact: true })).toBeVisible();
+});
+
+test('unread chat filter is applied on the server', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/messages/conversations?*', route => {
+    const unread = new URL(route.request().url()).searchParams.get('unread') === 'true';
+    return route.fulfill({ json: { conversations: unread ? [] : [{ _id: doctor, person: staff, latest: item, unreadCount: 0 }], pagination: { page: 1, total: unread ? 0 : 1, totalPages: unread ? 0 : 1 } } });
+  });
+  await page.goto('/messages');
+  await expect(page.getByRole('link').filter({ hasText: staff.name })).toBeVisible();
+  await page.getByLabel('Unread only', { exact: true }).check();
+  await expect(page.getByRole('link').filter({ hasText: staff.name })).toHaveCount(0);
+  await expect(page.getByText('No conversations match these filters.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await expect(page.getByLabel('Unread only', { exact: true })).not.toBeChecked();
+  await expect(page.getByRole('link').filter({ hasText: staff.name })).toBeVisible();
+});
+
+test('drafts stay separate between people and Enter sends while Shift+Enter adds a line', async ({ page }) => {
+  await setup(page); const bodies = [];
+  await page.route('**/api/messages', route => {
+    const body = route.request().postDataJSON(); bodies.push(body);
+    return route.fulfill({ status: 201, json: { message: { ...item, _id: laterId, sender: { _id: admin }, recipient: staff, body: body.body, subject: body.subject } } });
+  });
+  await page.goto('/messages?person=' + doctor);
+  const input = page.getByLabel('Message text', { exact: true });
+  await expect(input).toBeEnabled(); await input.fill('Draft for doctor');
+  await page.getByRole('link').filter({ hasText: other.name }).click();
+  await expect(input).toBeEnabled(); await expect(input).toHaveValue(''); await input.fill('Draft for reception');
+  await page.getByRole('link').filter({ hasText: staff.name }).click();
+  await expect(input).toBeEnabled(); await expect(input).toHaveValue('Draft for doctor');
+  await input.press('End'); await input.press('Shift+Enter');
+  await expect(input).toHaveValue('Draft for doctor\n'); expect(bodies).toHaveLength(0);
+  await input.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true });
+  expect(bodies).toHaveLength(0);
+  await input.fill('👍'); await input.press('Enter');
+  await expect(page.getByText('Message sent successfully.', { exact: true })).toBeVisible();
+  expect(bodies).toHaveLength(1); expect(bodies[0].body).toBe('👍');
+  await expect(input).toHaveValue('');
+  await page.getByRole('link').filter({ hasText: other.name }).click(); await expect(input).toHaveValue('Draft for reception');
+  await page.getByRole('link').filter({ hasText: staff.name }).click(); await expect(input).toHaveValue('');
+  await input.fill('Discard this draft on refresh'); await page.reload(); await expect(input).toHaveValue('');
+});
+
+test('uncertain send keeps the same request after switching conversations', async ({ page }) => {
+  await setup(page); const bodies = [];
+  await page.route('**/api/messages', route => {
+    bodies.push(route.request().postDataJSON());
+    if (bodies.length === 1) return route.fulfill({ status: 500, json: {} });
+    return route.fulfill({ json: { message: { ...item, _id: laterId, sender: { _id: admin }, recipient: staff, subject: 'Staff conversation', body: bodies[0].body } } });
+  });
+  await page.goto('/messages?person=' + doctor);
+  const input = page.getByLabel('Message text', { exact: true });
+  await expect(input).toBeEnabled(); await input.fill('Fictional retry');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Retry same message' })).toBeVisible();
+  await page.getByRole('link').filter({ hasText: other.name }).click();
+  await page.getByRole('link').filter({ hasText: staff.name }).click();
+  await expect(input).toHaveValue('Fictional retry'); await expect(input).toBeDisabled();
+  await page.getByRole('button', { name: 'Retry same message' }).click();
+  await expect(page.getByText('Message sent successfully.', { exact: true })).toBeVisible();
+  expect(bodies).toHaveLength(2); expect(bodies[0]).toEqual(bodies[1]);
+});
+
+test('date separators use Kabul days and jump to latest keeps old reading in place', async ({ page }) => {
+  const state = await setup(page);
+  const now = new Date('2026-12-22T10:00:00Z');
+  await page.clock.install({ time: now });
+  state.messages = [];
+  for (let index = 0; index < 40; index++) state.messages.push({ ...item, _id: (100 + index).toString(16).padStart(24, '0'), body: 'Fictional history line ' + index, createdAt: index < 20 ? '2026-12-20T20:00:00Z' : now.toISOString() });
+  await page.goto('/messages?person=' + doctor);
+  const history = page.getByLabel('Message history', { exact: true });
+  await expect(history.getByText('Today', { exact: true })).toHaveCount(1);
+  await expect(history.getByText('Yesterday', { exact: true })).toHaveCount(1);
+  await history.evaluate(element => { element.scrollTop = 0; element.dispatchEvent(new Event('scroll')); });
+  const jump = page.getByRole('button', { name: 'Jump to latest', exact: true });
+  await expect(jump).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect.poll(() => history.evaluate(element => element.scrollTop)).toBe(0);
+  await jump.click(); await page.clock.runFor(50);
+  await expect.poll(() => history.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight)).toBeLessThan(5);
+});
+
+test('people view stays usable on mobile in all three languages and both themes', async ({ page }, info) => {
+  await setup(page); await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/messages?view=people');
+  await expect(page.getByRole('link').filter({ hasText: staff.name })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.getByRole('heading', { name: 'Messages', exact: true })).toHaveCSS('color', 'rgb(241, 245, 249)');
+  await page.screenshot({ path: info.outputPath('message-people-dark.png'), fullPage: true });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.getByRole('button', { name: 'Toggle navigation' }).click();
+  for (const language of ['ps', 'fa', 'en']) {
+    await page.locator('#ui-language').selectOption(language);
+    await expect(page.getByRole('button', { name: translations[language]?.People || 'People', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.screenshot({ path: info.outputPath('message-people-mobile.png'), fullPage: true });
+  await page.getByRole('link').filter({ hasText: staff.name }).click();
+  await expect(page.getByLabel('Message text', { exact: true })).toBeVisible();
 });

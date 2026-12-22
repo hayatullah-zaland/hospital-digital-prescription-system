@@ -9,8 +9,8 @@ import { roleNames } from '../roles.js';
 import { messageError, messageSent, personName } from '../messages.js';
 import api from '../http.js';
 
-const text = max => z.string().trim().min(2, 'Please complete all message fields.').max(max, 'Message text is too long.').regex(/^[^<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u, 'Use plain text without HTML.');
-const schema = z.object({ recipientId: z.string().regex(/^[a-f\d]{24}$/i, 'Choose a staff recipient.'), subject: text(100), body: text(2000) });
+const text = (max, min = 2) => z.string().trim().min(min, 'Please complete all message fields.').max(max, 'Message text is too long.').regex(/^[^<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u, 'Use plain text without HTML.');
+const schema = z.object({ recipientId: z.string().regex(/^[a-f\d]{24}$/i, 'Choose a staff recipient.'), subject: text(100), body: text(2000, 1) });
 
 export default function MessageFormPage() {
   const { t } = usePreferences();

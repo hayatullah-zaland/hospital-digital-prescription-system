@@ -22,6 +22,19 @@ function escapeSearch(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+export async function getMessageContacts(req, res) {
+  try {
+    const page = Number(req.query.page || 1);
+    const filter = { _id: { $ne: req.user._id }, isActive: { $ne: false }, deletedAt: null, role: { $in: messageRoles } };
+    if (req.query.role) filter.role = req.query.role;
+    // د نوم او تخلص ګډ لټون هم منو؛ متن د regex کوډ نه ګرځي.
+    if (req.query.search?.trim()) filter.$expr = { $regexMatch: { input: { $concat: ['$name', ' ', { $ifNull: ['$lastName', ''] }] }, regex: escapeSearch(req.query.search.trim()), options: 'i' } };
+    const contacts = await User.find(filter).select(profileFields).sort({ name: 1, lastName: 1, _id: 1 }).skip((page - 1) * 20).limit(20).lean();
+    const total = await User.countDocuments(filter);
+    res.json({ contacts, pagination: { page, total, totalPages: Math.ceil(total / 20) } });
+  } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
+}
+
 export async function sendMessage(req, res) {
   try {
     const { recipientId, requestId } = req.body;
@@ -99,7 +112,8 @@ export async function getConversations(req, res) {
       { $lookup: { from: 'users', localField: '_id', foreignField: '_id', pipeline: [{ $project: { name: 1, lastName: 1, role: 1 } }], as: 'person' } },
       { $unwind: { path: '$person', preserveNullAndEmptyArrays: true } }
     ];
-    if (req.query.search?.trim()) pipeline.push({ $match: { $or: [{ 'person.name': { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }, { 'person.lastName': { $regex: escapeSearch(req.query.search.trim()), $options: 'i' } }] } });
+    if (req.query.search?.trim()) pipeline.push({ $match: { $expr: { $regexMatch: { input: { $concat: [{ $ifNull: ['$person.name', ''] }, ' ', { $ifNull: ['$person.lastName', ''] }] }, regex: escapeSearch(req.query.search.trim()), options: 'i' } } } });
+    if (req.query.unread === 'true') pipeline.push({ $match: { unreadCount: { $gt: 0 } } });
     pipeline.push({ $sort: { 'latest._id': -1 } }, { $facet: { items: [{ $skip: (page - 1) * 20 }, { $limit: 20 }], count: [{ $count: 'total' }] } });
     const [result] = await Message.aggregate(pipeline);
     const profiles = await User.find({ _id: { $in: result.items.map(item => item._id) } }).select(profileFields).lean();

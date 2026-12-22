@@ -1,13 +1,14 @@
 import express from 'express';
 import { protect, allowRoles } from '../middleware/authMiddleware.js';
 import { messageRoles } from '../models/Message.js';
-import { validateMessage, validateMessageId, validateMessageQuery, validateConversation } from '../middleware/messageValidation.js';
-import { getMessageRecipients, sendMessage, getMessages, getMessage, readMessage, getConversations, getConversation, readConversation, getMessageUpdates } from '../controller/messageController.js';
+import { validateMessage, validateMessageId, validateMessageQuery, validateConversation, validateContactQuery } from '../middleware/messageValidation.js';
+import { getMessageRecipients, sendMessage, getMessages, getMessage, readMessage, getConversations, getConversation, readConversation, getMessageUpdates, getMessageContacts } from '../controller/messageController.js';
 
 const router = express.Router();
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.use(protect, allowRoles(...messageRoles));
 router.get('/recipients', getMessageRecipients);
+router.get('/contacts', validateContactQuery, getMessageContacts);
 router.get('/updates', validateConversation, getMessageUpdates);
 router.get('/conversations', validateConversation, getConversations);
 router.get('/conversations/:personId', validateConversation, getConversation);

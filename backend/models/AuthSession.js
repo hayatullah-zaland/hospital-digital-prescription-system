@@ -1,8 +1,11 @@
 import mongoose from 'mongoose';
 
+export const sessionIdleMs = 30 * 60 * 1000;
+
 // هر login خپل session لري؛ خام token دلته نه ساتو.
 const authSessionSchema = new mongoose.Schema({
   authVersion: { type: Number, default: 0 },
+  lastActivityAt: { type: Date },
   user: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

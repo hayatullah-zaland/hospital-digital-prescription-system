@@ -121,6 +121,8 @@ body {
 .chat-launcher {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 128px;
   gap: 9px;
   min-height: 42px;
   padding: 5px 15px 5px 7px;

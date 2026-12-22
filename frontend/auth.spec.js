@@ -98,7 +98,7 @@ test('refresh restores the account with its token and expired sessions remove it
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openAccount(page);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(user.name);
-  expect(await page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage) }))).toEqual({ local: ['hospital-rx-preferences', 'hospital-rx-token'], session: [] });
+  expect(await page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage) }))).toEqual({ local: ['hospital-rx-preferences', 'hospital-rx-session', 'hospital-rx-token'], session: [] });
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-token');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(password);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('hospital-rx-preferences')))).toEqual({ theme: 'light', language: 'en' });

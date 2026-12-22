@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import validator from 'validator';
 import User from '../models/User.js';
-import AuthSession from '../models/AuthSession.js';
+import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
 
 export const protect = async (req, res, next) => {
   // Expected header: Authorization: Bearer your-token
@@ -25,6 +25,11 @@ export const protect = async (req, res, next) => {
       user: decoded.id,
       revokedAt: null,
       expiresAt: { $gt: new Date() },
+      // عادي API غوښتنې او اتومات خبرتیاوې د ناستې وخت نه اوږدوي.
+      $or: [
+        { lastActivityAt: { $gt: new Date(Date.now() - sessionIdleMs) } },
+        { lastActivityAt: { $exists: false }, createdAt: { $gt: new Date(Date.now() - sessionIdleMs) } },
+      ],
     });
     if (!session) {
       return res.status(401).json({ message: 'Your session has ended. Please signin again' });

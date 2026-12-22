@@ -2,8 +2,17 @@ import bcrypt from 'bcrypt';
 import validator from 'validator';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import AuthSession from '../models/AuthSession.js';
+import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
 import { loginUser } from './profileController.js';
+
+function sessionDetails(session) {
+  const lastActivityAt = session.lastActivityAt || session.createdAt;
+  return {
+    id: session.id,
+    lastActivityAt,
+    expiresAt: new Date(Math.min(session.expiresAt.getTime(), lastActivityAt.getTime() + sessionIdleMs)),
+  };
+}
 
 export const signup = async (req, res) => {
   try {
@@ -70,7 +79,8 @@ export const signin = async (req, res) => {
     const session = new AuthSession({
       user: user._id,
       authVersion: user.authVersion,
-      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      lastActivityAt: new Date(),
+      expiresAt: new Date(Date.now() + sessionIdleMs),
     });
     const token = jwt.sign({ id: user.id, sid: session.id }, process.env.JWT_SECRET, {
       algorithm: 'HS256',
@@ -83,10 +93,43 @@ export const signin = async (req, res) => {
     res.json({
       message: 'Signin successful',
       token,
+      session: sessionDetails(session),
       user: loginUser(user),
     });
   } catch (error) {
     res.status(500).json({ message: 'Signin failed. Please try again' });
+  }
+};
+
+// یوازې څرګند فعالیت ناسته اوږدوي؛ ختمه یا لغوه شوې ناسته نه راژوندۍ کېږي.
+export const recordActivity = async (req, res) => {
+  const body = req.body;
+  if (Object.keys(req.query).length || !body || Array.isArray(body) || Object.keys(body).length !== 1
+      || !Number.isInteger(body.idleForMs) || body.idleForMs < 0 || body.idleForMs > 60000) {
+    return res.status(400).json({ message: 'Send idleForMs as a whole number from 0 to 60000.' });
+  }
+  try {
+    const now = new Date();
+    const lastActivityAt = new Date(now.getTime() - body.idleForMs);
+    const token = jwt.sign({ id: req.user.id, sid: req.authSession.id }, process.env.JWT_SECRET, {
+      algorithm: 'HS256', expiresIn: '1h',
+    });
+    const session = await AuthSession.findOneAndUpdate({
+      _id: req.authSession._id, user: req.user._id, revokedAt: null,
+      authVersion: req.user.authVersion,
+      expiresAt: { $gt: now },
+      $or: [
+        { lastActivityAt: { $gt: new Date(now.getTime() - sessionIdleMs) } },
+        { lastActivityAt: { $exists: false }, createdAt: { $gt: new Date(now.getTime() - sessionIdleMs) } },
+      ],
+    }, {
+      // ناوخته رسېدلی پخوانی request د نوي فعالیت وخت نه شاته کوي.
+      $max: { lastActivityAt, expiresAt: new Date(lastActivityAt.getTime() + sessionIdleMs) },
+    }, { new: true });
+    if (!session) return res.status(401).json({ message: 'Your session has ended. Please signin again' });
+    res.json({ token, session: sessionDetails(session) });
+  } catch {
+    res.status(500).json({ message: 'Unable to renew your session. Please try again' });
   }
 };
 
@@ -116,7 +159,7 @@ export const getMe = async (req, res) => {
     const user = await User.findById(req.user._id).select('+avatar');
     if (!user || user.deletedAt || user.isActive === false || user.authVersion !== req.user.authVersion) return res.status(401).json({ message: 'Please signin again' });
     res.set('Cache-Control', 'no-store');
-    res.json({ user: loginUser(user) });
+    res.json({ user: loginUser(user), session: sessionDetails(req.authSession) });
   } catch { res.status(500).json({ message: 'Unable to load your account' }); }
 };
 

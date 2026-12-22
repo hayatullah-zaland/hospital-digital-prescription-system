@@ -1,4 +1,4 @@
-import { test, expect } from './browserTest.js';
+import { test, expect, isWorkspaceBackgroundRequest } from './browserTest.js';
 import fs from 'node:fs/promises';
 import { translations } from './translations.js';
 import { validReportDate, validReportPeriod } from './reports.js';
@@ -22,6 +22,7 @@ async function setup(page, role = 'hospital_admin', language = 'en') {
   }, { language });
   // راپورونه هم mock دي؛ حقیقي DB او audit ته نه لیکو.
   await page.route('**/api/**', route => {
+    if (isWorkspaceBackgroundRequest(route.request())) return route.fallback();
     const url = new URL(route.request().url());
     if (url.pathname === '/api/notifications' && url.searchParams.get('limit') === '1') return route.fallback();
     unexpected.push(route.request().url());
@@ -131,14 +132,14 @@ test('CSV downloads server bytes with applied filters and is disabled for edited
   await page.goto('/reports'); await generate(page);
   await page.getByLabel('To date (Kabul)').fill('2026-12-16');
   await expect(page.getByRole('button', { name: 'Download CSV', exact: true })).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText('Filters changed.');
+  await expect(page.locator('main').getByRole('status')).toContainText('Filters changed.');
   await page.getByLabel('To date (Kabul)').fill(period.to);
   await expect(page.getByRole('button', { name: 'Download CSV', exact: true })).toBeEnabled();
   const downloadPromise = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download CSV', exact: true }).click(); const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('appointments-2026-12-01-2026-12-15.csv');
   expect(await fs.readFile(await download.path(), 'utf8')).toBe(csv);
   expect(queries).toEqual([{ from: period.from, to: period.to, format: 'json' }, { from: period.from, to: period.to, format: 'csv' }]);
-  await expect(page.getByRole('status')).toContainText('fresh server report'); expect(unexpected).toEqual([]);
+  await expect(page.locator('main').getByRole('status')).toContainText('fresh server report'); expect(unexpected).toEqual([]);
 });
 
 for (const role of ['hospital_admin', 'hospital_pharmacist', 'external_pharmacist']) test(role + ' inventory uses only pharmacy scope with no historical dates or medicine lookups', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from './browserTest.js';
+import { test, expect, isWorkspaceBackgroundRequest } from './browserTest.js';
 import { translations } from './translations.js';
 
 const patientId = '507f1f77bcf86cd799439011';
@@ -15,6 +15,7 @@ async function setup(page, role = 'patient', language = 'en') {
     localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language, theme: language === 'en' ? 'light' : 'dark' }));
   }, { language });
   await page.route('**/api/**', route => {
+    if (isWorkspaceBackgroundRequest(route.request())) return route.fallback();
     const url = new URL(route.request().url());
     if (url.pathname === '/api/notifications' && url.searchParams.get('limit') === '1') return route.fallback();
     unexpected.push(route.request().url());

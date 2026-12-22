@@ -53,7 +53,10 @@ test('doctor follows patient and visit links, filters and paginates patient-scop
   await page.getByRole('link', { name: 'Patient allergies', exact: true }).click();
   await expect(page.getByRole('cell', { name: report.substance, exact: true })).toBeVisible();
   await page.getByLabel('Report kind', { exact: true }).selectOption('sensitivity');
+  await expect(page).toHaveURL(/kind=sensitivity/);
+  await expect.poll(() => queries.at(-1)?.kind).toBe('sensitivity');
   await page.getByLabel('Verification status', { exact: true }).selectOption('refuted');
+  await expect.poll(() => queries.at(-1)).toEqual({ page: '1', limit: '10', kind: 'sensitivity', verificationStatus: 'refuted' });
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('11 reports · Page 2 of 2')).toBeVisible();

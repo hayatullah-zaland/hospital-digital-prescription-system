@@ -221,7 +221,7 @@ after(async () => {
   else process.env.JWT_SECRET = previousSecret;
 });
 
-test('signin keeps the response contract and creates a matching one-hour session without storing a token', async () => {
+test('signin issues a one-hour JWT with a thirty-minute idle session without storing a token', async () => {
   const result = await signin();
   assert.equal(result.message, 'Signin successful');
   assert.equal(typeof result.token, 'string');
@@ -232,7 +232,9 @@ test('signin keeps the response contract and creates a matching one-hour session
   const session = await AuthSession.findById(decoded.sid).lean();
   assert.equal(session.user.toString(), users.patient.id);
   assert.equal(session.revokedAt, null);
-  assert.ok(Math.abs(session.expiresAt.getTime() - decoded.exp * 1000) < 2000);
+  assert.ok(Math.abs(session.expiresAt.getTime() - session.lastActivityAt.getTime() - 30 * 60 * 1000) < 2000);
+  assert.equal(result.session.id, String(session._id));
+  assert.equal(result.session.expiresAt, session.expiresAt.toISOString());
   assert.equal(session.token, undefined);
   assert.equal(session.password, undefined);
   assert.equal(await AuthSession.countDocuments(), 1);
@@ -240,6 +242,50 @@ test('signin keeps the response contract and creates a matching one-hour session
   assert.equal(me.user.id, users.patient.id);
   assert.equal(me.user.password, undefined);
   assert.equal(me.user.session, undefined);
+});
+
+test('explicit activity renews an active session and JWT while ordinary reads do not', async () => {
+  const result = await signin();
+  const claims = jwt.decode(result.token);
+  const previous = new Date(Date.now() - 29 * 60 * 1000);
+  const deadline = new Date(Date.now() + 60000);
+  await AuthSession.updateOne({ _id: claims.sid }, { lastActivityAt: previous, expiresAt: deadline });
+  await request('GET', '/api/auth/me', result.token, undefined, 200);
+  assert.equal((await AuthSession.findById(claims.sid)).lastActivityAt.getTime(), previous.getTime());
+  const oldToken = jwt.sign({ id: users.patient.id, sid: claims.sid, iat: Math.floor(Date.now() / 1000) - 120 }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  const renewed = await request('POST', '/api/auth/activity', oldToken, { idleForMs: 15000 }, 200);
+  const decoded = jwt.verify(renewed.token, process.env.JWT_SECRET);
+  assert.equal(decoded.sid, claims.sid);
+  assert.ok(decoded.exp > jwt.decode(oldToken).exp);
+  const saved = await AuthSession.findById(claims.sid);
+  assert.ok(Math.abs(saved.lastActivityAt.getTime() - (Date.now() - 15000)) < 2000);
+  assert.equal(saved.expiresAt.getTime(), saved.lastActivityAt.getTime() + 30 * 60 * 1000);
+  assert.equal(await AuthSession.countDocuments(), 1);
+  const latest = saved.lastActivityAt.getTime();
+  await request('POST', '/api/auth/activity', renewed.token, { idleForMs: 60000 }, 200);
+  assert.equal((await AuthSession.findById(claims.sid)).lastActivityAt.getTime(), latest);
+});
+
+test('idle sessions cannot be renewed even with an unexpired JWT or a legacy future expiry', async () => {
+  const { token } = await signin();
+  const { sid } = jwt.decode(token);
+  await AuthSession.updateOne({ _id: sid }, { lastActivityAt: new Date(Date.now() - 31 * 60 * 1000), expiresAt: new Date(Date.now() + 3600000) });
+  await request('GET', '/api/auth/me', token, undefined, 401);
+  await request('POST', '/api/auth/activity', token, { idleForMs: 0 }, 401);
+  await AuthSession.collection.updateOne({ _id: new mongoose.Types.ObjectId(sid) }, { $unset: { lastActivityAt: '' }, $set: { createdAt: new Date(Date.now() - 31 * 60 * 1000) } });
+  await request('GET', '/api/auth/me', token, undefined, 401);
+  await request('POST', '/api/auth/activity', token, { idleForMs: 0 }, 401);
+});
+
+test('activity validates its bounded body and cannot revive a revoked session', async () => {
+  const { token } = await signin();
+  for (const body of [undefined, {}, [], { idleForMs: -1 }, { idleForMs: 60001 }, { idleForMs: 1.5 }, { idleForMs: '0' }, { idleForMs: 0, sid: 'other-session' }]) {
+    await request('POST', '/api/auth/activity', token, body, 400);
+  }
+  await request('POST', '/api/auth/activity?x=1', token, { idleForMs: 0 }, 400);
+  await request('POST', '/api/auth/activity', undefined, { idleForMs: 0 }, 401);
+  await request('POST', '/api/auth/logout', token, {}, 200);
+  await request('POST', '/api/auth/activity', token, { idleForMs: 0 }, 401);
 });
 
 test('wrong passwords and unknown accounts create no sessions and disclose the same error', async () => {

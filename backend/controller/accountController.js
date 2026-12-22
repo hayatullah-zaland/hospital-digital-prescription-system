@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt';
 import validator from 'validator';
 import User from '../models/User.js';
-import AuthSession from '../models/AuthSession.js';
+import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
 import { workflowError } from './pharmacyWorkflow.js';
 
 export async function listUsers(req, res) {
@@ -39,11 +39,19 @@ export async function listMySessions(req, res) {
   try {
     const { page, limit, skip } = req.workflowPage;
     const filter = { user: req.user._id, authVersion: req.user.authVersion, revokedAt: null, expiresAt: { $gt: new Date() } };
+    const cutoff = new Date(Date.now() - sessionIdleMs);
+    filter.$and = [{ $or: [
+      { lastActivityAt: { $gt: cutoff } },
+      { lastActivityAt: { $exists: false }, createdAt: { $gt: cutoff } },
+    ] }];
     if (req.user.authVersion === 0) {
       delete filter.authVersion;
       filter.$or = [{ authVersion: 0 }, { authVersion: { $exists: false } }];
     }
-    const sessions = await AuthSession.find(filter).select('_id createdAt expiresAt').sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
+    const sessions = await AuthSession.find(filter).select('_id createdAt lastActivityAt expiresAt').sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
+    for (const session of sessions) {
+      session.expiresAt = new Date(Math.min(session.expiresAt.getTime(), (session.lastActivityAt || session.createdAt).getTime() + sessionIdleMs));
+    }
     const total = await AuthSession.countDocuments(filter);
     res.json({ sessions, currentSessionId: req.authSession._id, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
   } catch (error) { workflowError(res, error); }

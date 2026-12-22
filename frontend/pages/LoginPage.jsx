@@ -21,7 +21,7 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const { t } = usePreferences();
-  const { user, login, sessionNotice } = useAuth();
+  const { user, login, sessionNotice, idleNotice } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(loginSchema),
@@ -52,6 +52,7 @@ export default function LoginPage() {
   return (
     <AuthCard title="Welcome back" description="Sign in with your hospital account to continue.">
           {sessionNotice && <p role="status" className="mt-5 rounded-xl bg-success-soft p-4 text-sm text-success">{t('Account updated. Sign in again with your current email and password.')}</p>}
+          {idleNotice && <p role="status" className="mt-5 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm leading-7 text-accent">{t('You were signed out after 30 minutes of inactivity. Sign in to continue.')}</p>}
           <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" aria-busy={isSubmitting}>
             <div>
               <label htmlFor="email" className="form-label">{t("Email address")}</label>

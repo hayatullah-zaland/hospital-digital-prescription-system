@@ -1,8 +1,22 @@
 import { test as base, expect } from '@playwright/test';
 
+// د پراخو API څارونکو ازموینو لپاره د ګډ navbar او session معلومې غوښتنې.
+export function isWorkspaceBackgroundRequest(request) {
+  const url = new URL(request.url());
+  if (request.method() === 'POST' && url.pathname === '/api/auth/activity') return true;
+  if (request.method() !== 'GET') return false;
+  if (url.pathname === '/api/chatbot/status' && !url.search) return true;
+  return url.pathname === '/api/messages' && url.search === '?unread=true';
+}
+
 // د نورو برخو ازموینې د navbar اتومات لوستل له اصلي database څخه جلا ساتي.
 export const test = base.extend({
   page: async ({ page }, use) => {
+    await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: false } }));
+    await page.route('**/api/auth/activity', route => {
+      const token = route.request().headers().authorization?.replace('Bearer ', '') || 'fictional-token';
+      return route.fulfill({ json: { token, session: { id: token, lastActivityAt: new Date(Date.now() - (route.request().postDataJSON()?.idleForMs || 0)).toISOString() } } });
+    });
     await page.route('**/api/messages?unread=true', route => route.fulfill({ json: { unreadCount: 0 } }));
     await page.route('**/api/notifications?*', route => {
       const params = new URL(route.request().url()).searchParams;

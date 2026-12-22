@@ -1,4 +1,4 @@
-import { test, expect } from './browserTest.js';
+import { test, expect, isWorkspaceBackgroundRequest } from './browserTest.js';
 import { translations } from './translations.js';
 
 const id = '507f1f77bcf86cd799439011';
@@ -14,7 +14,11 @@ async function setup(page, role = 'patient', language = 'en') {
     localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language, theme: language === 'en' ? 'light' : 'dark' }));
   }, { language });
   // ټول API ځوابونه خیالي دي؛ عادي database ته نه لیکو.
-  await page.route('**/api/**', route => { unexpected.push(route.request().url()); return route.fulfill({ status: 500, json: {} }); });
+  await page.route('**/api/**', route => {
+    if (isWorkspaceBackgroundRequest(route.request())) return route.fallback();
+    unexpected.push(route.request().url());
+    return route.fulfill({ status: 500, json: {} });
+  });
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { id: accountId, role, name: 'Fictional user' } } }));
   await page.route('**/api/notifications?*', route => route.fulfill({ json: list() }));
   await page.route('**/api/notifications/' + id, route => route.fulfill({ json: { notification: item } }));
@@ -75,7 +79,7 @@ test('explicit mark-read updates server time and refreshed inbox/dashboard count
   await page.getByRole('button', { name: 'Reload notification' }).click();
   await expect(page.getByText('15 Dec 2026, 11:00')).toBeVisible(); expect(writes).toBe(1);
   await page.getByRole('link', { name: 'Back to inbox', exact: true }).click();
-  await expect(page.getByText('0', { exact: true })).toBeVisible();
+  await expect(page.locator('dl > div').filter({ has: page.getByText('Unread across your inbox', { exact: true }) }).locator('dd').first()).toHaveText('0');
   await page.locator('#app-sidebar').getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.locator('dl > div').filter({ has: page.locator('dt').getByText('Unread notifications', { exact: true }) }).locator('dd').first()).toHaveText('0');
   expect(unexpected).toEqual([]);
@@ -115,7 +119,7 @@ test('admin validates plain text, selects paginated User accounts and sends only
   await expect(page.getByText('Use a plain-text title with 2 to 100 characters.')).toBeVisible(); expect(body).toBeUndefined();
   await page.getByLabel('Announcement title').fill('  Fictional notice  ');
   await page.screenshot({ path: testInfo.outputPath('announcement-form-desktop.png'), fullPage: true });
-  await send(page); await expect(page.getByRole('status')).toHaveText('Announcement sent successfully.');
+  await send(page); await expect(page.locator('main').getByRole('status')).toHaveText('Announcement sent successfully.');
   expect(body).toEqual({ recipientId: accountId, title: 'Fictional notice', message: item.message, requestId: expect.stringMatching(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/) });
   expect(queries).toEqual([{ page: '1', limit: '50' }, { page: '2', limit: '50' }]);
   await expect(page.locator('main a[href="/notifications/' + id + '"]')).toHaveCount(0); expect(unexpected).toEqual([]);
@@ -126,11 +130,11 @@ test('unknown send outcome retains exact UUID/body through account reload and re
   await page.route('**/api/notifications', route => { bodies.push(route.request().postDataJSON()); return route.fulfill({ status: bodies.length === 1 ? 500 : 200, json: bodies.length === 1 ? {} : { notification: item, replayed: true } }); });
   await page.goto('/notifications/new'); await fill(page); await send(page);
   await expect(page.getByRole('alert')).toBeVisible(); await expect(page.getByLabel('Announcement title')).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText(bodies[0].requestId);
+  await expect(page.locator('main').getByRole('status')).toContainText(bodies[0].requestId);
   await page.getByRole('button', { name: 'Reload recipient accounts' }).click();
   await expect(page.getByRole('button', { name: 'Retry same announcement' })).toBeEnabled();
   await send(page, 'Retry same announcement');
-  await expect(page.getByRole('status')).toHaveText('Announcement already sent. No duplicate was created.');
+  await expect(page.locator('main').getByRole('status')).toHaveText('Announcement already sent. No duplicate was created.');
   expect(bodies).toHaveLength(2); expect(bodies[1]).toEqual(bodies[0]);
   const storage = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
   expect(storage).not.toContain(bodies[0].requestId); expect(storage).not.toContain(item.message);

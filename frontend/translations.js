@@ -4,6 +4,11 @@ import { chatbotTranslations } from './chatbotTranslations.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Session reminder': 'د ناستې یادونه',
+    'You have been inactive. You will be signed out within 2 minutes. Continue working to keep your session.': 'تاسو فعالیت نه دی کړی. په دوو دقیقو کې به له حسابه ووځئ. د ناستې د ساتلو لپاره کار ته دوام ورکړئ.',
+    'Unable to keep your session active. Check your connection before continuing.': 'ناسته تازه نه شوه. د کار تر دوام مخکې له سرور سره اړیکه وګورئ.',
+    'Continue working': 'کار ته دوام ورکړئ',
+    'You were signed out after 30 minutes of inactivity. Sign in to continue.': 'د ۳۰ دقیقو بې‌فعالیتۍ له امله له حسابه ووتئ. د کار لپاره بیا ننوځئ.',
     'Doctor photo': 'د ډاکټر انځور',
     'Click Save profile to keep the doctor photo after refresh.': 'د انځور د خوندي کېدو لپاره «پروفایل خوندي کړئ» تڼۍ کېکاږئ.',
     'Update your photo and specialization here.': 'دلته خپل انځور او تخصص بدلولای شئ.',
@@ -1447,6 +1452,11 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Session reminder': 'یادآوری نشست',
+    'You have been inactive. You will be signed out within 2 minutes. Continue working to keep your session.': 'فعالیتی نداشته‌اید. تا دو دقیقهٔ دیگر خارج می‌شوید. برای حفظ نشست به کار ادامه دهید.',
+    'Unable to keep your session active. Check your connection before continuing.': 'نشست تازه نشد. پیش از ادامهٔ کار اتصال به سرور را بررسی کنید.',
+    'Continue working': 'ادامهٔ کار',
+    'You were signed out after 30 minutes of inactivity. Sign in to continue.': 'پس از ۳۰ دقیقه بی‌فعالیتی خارج شدید. برای ادامه دوباره وارد شوید.',
     'Doctor photo': 'عکس داکتر',
     'Click Save profile to keep the doctor photo after refresh.': 'برای نگهداری عکس، دکمهٔ «ذخیرهٔ پروفایل» را بزنید.',
     'Update your photo and specialization here.': 'عکس و تخصص خود را اینجا ویرایش کنید.',

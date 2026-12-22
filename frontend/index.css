@@ -7,6 +7,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
+  size-adjust: 120%;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 
@@ -16,6 +17,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
+  size-adjust: 120%;
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 
@@ -90,6 +92,7 @@
 
 body {
   margin: 0;
+  font-size: 1rem;
   font-family: 'Segoe UI', Tahoma, system-ui, sans-serif;
   background: var(--canvas);
   color: var(--ink);
@@ -282,9 +285,11 @@ input[type="email"], input[type="password"], input[type="tel"], input[type="date
   text-align: left;
 }
 
-/* پښتو ته Bahij Zar ورکوو؛ د پاڼې ترتیب له ژبې سره نه بدلېږي. */
+/* پښتو او دري ګډ فونټ لري؛ د ټولو ژبو rem اندازې او ترتیب یو شان دي. */
 html[lang="ps"] body,
-[lang="ps"] {
+html[lang="fa"] body,
+[lang="ps"],
+[lang="fa"] {
   font-family: 'Bahij Zar', 'Segoe UI', Tahoma, system-ui, sans-serif;
 }
 

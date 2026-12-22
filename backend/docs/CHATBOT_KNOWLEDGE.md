@@ -1,5 +1,7 @@
 # Hospital Digital Prescription Management System (Hospital Rx)
 
+Typography: Pashto and Dari share the bundled Bahij Zar regular/bold web font. English and Latin-script text use the existing Segoe UI fallback. All three languages share the same CSS font-size and line-height scale, with one shared adjustment for the Bahij glyphs. Switching languages does not change root text sizing, zoom or LTR placement. Fonts are served locally by this application.
+
 This university MERN monograph project structures prescriptions, documents allergies, maintains patient history, demonstrates interaction checks, and transmits signed academic prescriptions to authorized pharmacies. It uses MongoDB, Express, React/Vite/JavaScript/Tailwind and Node. Existing backend directories are models, controller, routes, middleware and docs. Frontend sources use only components, contexts and pages, plus root files. No DaisyUI. Indigo/Emerald theme, persistent light/dark, English/Pashto/Dari and Bahij Zar. Layout stays LTR, including sidebar and navbar. Language never reorders elements.
 
 ## Roles, identity and access

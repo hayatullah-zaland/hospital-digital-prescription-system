@@ -116,8 +116,19 @@ test('language and theme persist across refresh and translate validation without
 test('all three languages fit the login form on small screens without public registration', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 812 });
   await page.goto('/login');
+  let englishSizes;
   for (const language of ['en', 'ps', 'fa']) {
     await page.locator('#ui-language').selectOption(language);
+    await page.evaluate(() => document.fonts.ready);
+    const sizes = await page.evaluate(() => ['body', '#email', 'label[for="email"]', 'button[type="submit"]'].map(selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return { size: style.fontSize, lineHeight: style.lineHeight };
+    }));
+    if (language === 'en') englishSizes = sizes;
+    else {
+      expect(sizes).toEqual(englishSizes);
+      await expect(page.locator('label[for="email"]')).toHaveCSS('font-family', /Bahij Zar/);
+    }
     await expectNoOverflow(page);
     await expect(page.locator('#email')).toBeVisible();
     await expect(page.locator('a[href="/signup"]')).toHaveCount(0);
@@ -127,7 +138,7 @@ test('all three languages fit the login form on small screens without public reg
   await expect(page.locator('#email-error')).toBeVisible();
 });
 
-test('language preserves navbar, sidebar, card and table positions with the Pashto web font', async ({ page }, testInfo) => {
+test('languages share text sizes and preserve layout with the same Pashto and Dari web font', async ({ page }, testInfo) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
   const originalSidebar = await page.locator('#app-sidebar').boundingBox();
@@ -137,12 +148,22 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
   const originalHeading = await page.locator('#dashboard-title').boundingBox();
   const originalCard = await page.locator('dl > div').first().boundingBox();
   const originalNavigation = await page.locator('#app-sidebar nav a').first().boundingBox();
+  let englishSizes;
   for (const language of ['en', 'ps', 'fa']) {
     await page.locator('#ui-language').selectOption(language);
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(page.locator('#app-sidebar')).toHaveCSS('direction', 'ltr');
     await expect(page.locator('#main-content')).toHaveCSS('direction', 'ltr');
     await page.evaluate(() => document.fonts.ready);
+    const sizes = await page.evaluate(() => ['body', '#dashboard-title', '#ui-language', '#app-sidebar nav a', 'dl dt', 'dl dd'].map(selector => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return { size: style.fontSize, lineHeight: style.lineHeight };
+    }));
+    if (language === 'en') englishSizes = sizes;
+    else {
+      expect(sizes).toEqual(englishSizes);
+      await expect(page.locator('body')).toHaveCSS('font-family', /Bahij Zar/);
+    }
     const sidebar = await page.locator('#app-sidebar').boundingBox();
     const main = await page.locator('#main-content').boundingBox();
     expect(sidebar.x).toBe(originalSidebar.x);
@@ -175,6 +196,12 @@ test('language preserves navbar, sidebar, card and table positions with the Pash
   const node = await client.send('DOM.querySelector', { nodeId: document.root.nodeId, selector: '#dashboard-title' });
   const rendered = await client.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
   expect(rendered.fonts.some(font => font.familyName === 'Bahij Zar' && font.isCustomFont && font.glyphCount > 0)).toBe(true);
+  await page.locator('#ui-language').selectOption('fa');
+  await page.evaluate(() => document.fonts.ready);
+  const dariFonts = await client.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
+  expect(dariFonts.fonts.some(font => font.familyName === 'Bahij Zar' && font.isCustomFont && font.glyphCount > 0)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('navbar-dari-shared-font.png'), fullPage: true });
+  await page.locator('#ui-language').selectOption('ps');
   await client.detach();
   await expect(page.getByRole('heading', { name: 'عمومي کتنه', exact: true })).toBeVisible();
   await expect(page.getByText('نالوستي خبرتیاوې', { exact: true })).toBeVisible();

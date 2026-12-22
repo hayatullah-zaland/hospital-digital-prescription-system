@@ -43,6 +43,11 @@ interface layout LTR in all three languages; translate text without changing
 element placement. Use the bundled Bahij Zar Regular/Bold fonts for Pashto.
 Preserve mobile collapse behavior and do not introduce automatic RTL layouts.
 
+On 2026-12-22 the user requested one font for Pashto and Dari and matching text
+sizes across all three languages. Use the bundled Bahij Zar Regular/Bold for
+both Pashto and Dari. Keep a shared CSS size scale; use the common font-face
+adjustment for readability instead of language-specific root sizes or zoom.
+
 Do not create further folders. Use the existing project directories for new files,
 including `backend/models`, `backend/controller`, `backend/routes`,
 `backend/middleware`, and `backend/docs`.

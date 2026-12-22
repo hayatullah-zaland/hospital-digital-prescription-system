@@ -279,7 +279,7 @@ for (const [language, question, expected] of [
   expect(bounds.x).toBe(12); expect(bounds.width).toBe(296);
   expect(await page.locator('html').getAttribute('dir')).toBe('ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  if (language === 'ps') await expect(dialog).toHaveCSS('font-family', /Bahij Zar/);
+  await expect(dialog).toHaveCSS('font-family', /Bahij Zar/);
   await page.screenshot({ path: info.outputPath('chatbot-' + language + '-mobile.png') });
   await page.getByRole('button', { name: t('Close chatbot') }).click();
   await expect(dialog).toBeHidden();

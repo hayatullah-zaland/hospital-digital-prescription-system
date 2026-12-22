@@ -8,7 +8,13 @@ Typeface: Bahij Zar, Bahij Virtual Academy.
 Original font metadata and notices are retained in the files. This project
 does not claim ownership of the typeface or add a new license to these assets.
 
-The existing university demonstration uses these local files for Pashto UI.
+The existing university demonstration uses these local files for Pashto and Dari UI.
 CSS limits this font to Arabic-script glyphs so Latin account data retains
 the interface's normal fallback font. Both font weights are served by the
 application; the browser does not contact a third-party font service.
+
+Both faces use the same CSS size-adjust: 120% for legible Arabic-script glyphs.
+All three interface languages share the same font-size and line-height scale:
+1rem body text, with the existing responsive 87.5% desktop root size and the
+browser's default mobile root size. No language-specific root size or zoom is used.
+The WOFF2 files themselves have not been modified.

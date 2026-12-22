@@ -110,7 +110,7 @@ test('refresh restores the account with its token and expired sessions remove it
   await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: { message: 'Session expired' } }));
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
 });
 
@@ -130,7 +130,7 @@ test('restoration waits for the server and uses its current role instead of stor
   });
   await page.goto('/patients');
   await expect(page.getByText('Checking your session…')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Welcome back' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0);
   release();
   await expect(page.getByRole('link', { name: 'My account', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Register patient', exact: true })).toHaveCount(0);
@@ -159,7 +159,7 @@ test('failed restore can return to login and blocked storage still allows memory
   await page.route('**/api/auth/me', route => route.fulfill({ status: 503, json: {} }));
   await page.reload();
   await page.getByRole('button', { name: 'Return to sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new Error('Storage blocked'); };

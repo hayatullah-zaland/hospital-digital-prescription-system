@@ -73,7 +73,7 @@ export default function PatientForm({ patient, onSave, onCancel, focusName = fal
       <fieldset disabled={isSubmitting} className="patient-form-sections min-w-0">
         <legend className="sr-only">{t("Patient registration details")}</legend>
         <FormSection title="Personal information" number="01">
-          <div className="sm:col-span-2">
+          <div>
             <label htmlFor="patient-name" className="form-label">{t("Full name")}</label>
             <input id="patient-name" autoComplete="off" autoFocus={focusName} className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
             {errors.name && <p id="name-error" role="alert" className="field-error">{t(errors.name.message)}</p>}

@@ -62,7 +62,7 @@ export default function HospitalSettingsForm({ settings, onSaved, onBusy }) {
   return <form noValidate onSubmit={handleSubmit(save)} className="workspace-form mt-6 rounded-2xl border border-line bg-surface p-6">
     <FormHeader icon={Building2} title={'Edit hospital information'} />
     <p className="mt-2 text-sm text-muted">{t('Only administrators can change the hospital name and logo. Saved changes appear on login and in the navbar.')}</p>
-    <fieldset disabled={isSubmitting || imageBusy} className="mt-5 grid gap-4 sm:grid-cols-2">
+    <fieldset disabled={isSubmitting || imageBusy} className="form-fields-grid mt-5">
       <div className="flex flex-wrap items-center gap-5 rounded-xl border border-accent-line bg-accent-soft p-4 sm:col-span-2">
         <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-2 text-primary">
           {logo ? <img src={logo} alt={t('Hospital logo preview')} className="h-full w-full object-contain" /> : <Cross size={32} aria-hidden="true" />}

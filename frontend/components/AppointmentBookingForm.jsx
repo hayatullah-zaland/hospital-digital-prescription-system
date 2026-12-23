@@ -41,7 +41,15 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
     async function loadSlots() {
       try {
         const response = await api.get('/doctors/' + doctorUserId + '/slots', { params: { date }, signal: controller.signal });
-        setSlotResult({ key: doctorUserId + '|' + date, slots: response.data.slots });
+        // سرور endAt لېږي؛ د پای وخت هم د کابل په وخت ښکاره کوو.
+        const slots = [];
+        for (const slot of response.data.slots) {
+          const endTime = new Date(slot.endAt).toLocaleTimeString('en-GB', {
+            timeZone: 'Asia/Kabul', hour: '2-digit', minute: '2-digit', hour12: false,
+          });
+          slots.push({ startTime: slot.startTime, endTime });
+        }
+        setSlotResult({ key: doctorUserId + '|' + date, slots });
       } catch (error) {
         if (error.code === 'ERR_CANCELED' || error.response?.status === 401) return;
         let message = 'Unable to load available times. Please try again.';
@@ -97,7 +105,7 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
           {slots?.length === 0 && <p role="status" className="mt-4 rounded-xl bg-canvas p-4 text-sm text-soft">{t('No available times. Choose another date or doctor.')}</p>}
           <div role="radiogroup" aria-label={t('Available times')} aria-describedby={errors.startTime ? 'booking-time-error' : undefined} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {slots?.map(slot => <label key={slot.startTime} className={'flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm font-semibold ' + (startTime === slot.startTime ? 'border-accent-line bg-accent-soft text-accent' : 'border-line bg-canvas text-soft')}>
-              <input type="radio" value={slot.startTime} {...register('startTime')} className="accent-primary" /><bdi>{slot.startTime} – {slot.endTime}</bdi>
+              <input type="radio" name="startTime" value={slot.startTime} checked={startTime === slot.startTime} onChange={() => setValue('startTime', slot.startTime, { shouldValidate: true, shouldDirty: true })} className="accent-primary" /><bdi>{slot.startTime} – {slot.endTime}</bdi>
             </label>)}
           </div>
           {errors.startTime && <p id="booking-time-error" role="alert" className="field-error">{t(errors.startTime.message)}</p>}

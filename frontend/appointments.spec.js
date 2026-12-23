@@ -12,7 +12,11 @@ const original = {
   startAt: date + 'T04:30:00.000Z', endAt: date + 'T05:00:00.000Z',
   history: [{ action: 'created', status: 'scheduled', startAt: date + 'T04:30:00.000Z', endAt: date + 'T05:00:00.000Z', actor: doctorId, at: '2026-12-11T04:00:00.000Z', reason: '' }],
 };
-const slots = [{ startTime: '09:00', endTime: '09:30' }, { startTime: '09:30', endTime: '10:00' }];
+// د اصلي API په څېر د پای وخت endAt دی؛ endTime نه رالېږل کېږي.
+const slots = [
+  { startTime: '09:00', startAt: date + 'T04:30:00.000Z', endAt: date + 'T05:00:00.000Z' },
+  { startTime: '09:30', startAt: date + 'T05:00:00.000Z', endAt: date + 'T05:30:00.000Z' },
+];
 
 function pagination(items, page = 1, total = items.length) {
   return { page, limit: 10, total, totalPages: Math.ceil(total / 10) };
@@ -141,6 +145,29 @@ test('person search supports paging and retry while retaining a selected record'
   await page.getByRole('button', { name: 'Search patients', exact: true }).click();
   await expect(picker.getByText('Page 1 of 2')).toBeVisible();
   expect(queries.at(-1)).toEqual({ search: 'Fictional+', page: '1', limit: '10' });
+});
+
+test('API-shaped slots can be selected by clicking either the time card or radio', async ({ page }) => {
+  await choices(page);
+  await login(page, 'receptionist');
+  await navigate(page, '/appointments/new');
+  await selectBooking(page);
+  const first = page.getByRole('radio', { name: '09:00 – 09:30' });
+  const second = page.getByRole('radio', { name: '09:30 – 10:00' });
+  await page.getByText('09:00 – 09:30', { exact: true }).click();
+  await expect(first).toBeChecked();
+  await expect(first.locator('..')).toHaveClass(/border-accent-line/);
+  await second.click();
+  await expect(second).toBeChecked();
+  await expect(first).not.toBeChecked();
+  await page.getByRole('searchbox', { name: 'Search patients', exact: true }).fill('Fictional');
+  await expect(second).toBeChecked();
+  await first.focus();
+  await page.keyboard.press('Space');
+  await expect(first).toBeChecked();
+  await page.getByRole('button', { name: 'Refresh times' }).click();
+  await expect(first).not.toBeChecked();
+  await expect(second).not.toBeChecked();
 });
 
 test('changing dates ignores an old slot response and handles empty and failed slot lists', async ({ page }) => {

@@ -5,7 +5,7 @@ const actor = '507f1f77bcf86cd799439001';
 const settings = { hospitalName: 'Fictional teaching hospital', address: 'Fictional address', phone: '+93 700 123 456', email: 'clinic@example.test', timeZone: 'Asia/Kabul', version: 3, updatedAt: '2026-12-16T05:00:00Z' };
 const event = { _id: '607f1f77bcf86cd799439001', actor, action: 'hospital_settings_updated', targetType: 'hospital_settings', targetId: 'hospital', at: '2026-12-16T05:00:00Z', previousVersion: 2, version: 3, reason: 'Fictional public contact review', changes: [{ field: 'hospitalName', before: 'Old fictional name', after: settings.hospitalName }] };
 async function setup(page, role = 'hospital_admin', language = 'en') {
-  await page.addInitScript(({ language }) => { localStorage.setItem('hospital-rx-token', 'fictional-token'); localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language, theme: language === 'en' ? 'light' : 'dark' })); }, { language });
+  await page.addInitScript(({ language }) => { localStorage.setItem('hospital-rx-token', 'fictional-token'); if (!localStorage.getItem('hospital-rx-preferences')) localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language, theme: language === 'en' ? 'light' : 'dark' })); }, { language });
   await page.route('**/api/**', route => route.fulfill({ status: 500, json: {} }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { id: actor, name: 'Fictional user', role } } }));
   await page.route('**/api/settings/hospital', route => route.fulfill({ json: { settings } }));
@@ -170,7 +170,7 @@ for (const role of ['patient', 'doctor', 'receptionist', 'hospital_pharmacist', 
 test('audit filters are applied explicitly with bounded dates and actor user ID; pagination retains applied values', async ({ page }) => {
   await setup(page); const queries = [];
   await page.route('**/api/audit-logs?*', route => { queries.push(Object.fromEntries(new URL(route.request().url()).searchParams)); return route.fulfill({ json: { logs: [event], pagination: { page: 1, totalPages: 2 } } }); });
-  await page.goto('/audit-logs'); await expect(page.getByRole('heading', { name: 'Hospital contacts updated' })).toBeVisible();
+  await page.goto('/audit-logs'); await expect(page.getByRole('heading', { name: 'Hospital settings updated' })).toBeVisible();
   await page.getByLabel('From date (Kabul)').fill('2026-12-01'); await page.getByLabel('To date (Kabul)').fill('2026-12-16');
   await page.getByLabel('Actor user account ID').fill(actor); await page.getByLabel('Event action').selectOption('hospital_settings_updated'); expect(queries).toHaveLength(1);
   await page.getByRole('button', { name: 'Apply filters' }).click(); await expect.poll(() => queries.length).toBe(2);
@@ -200,4 +200,55 @@ for (const language of ['en', 'ps', 'fa']) test(language + ' settings and audit 
   await page.goto('/audit-logs'); await expect(page.getByText('Old fictional name')).toBeVisible();
   await page.screenshot({ path: info.outputPath('audit-' + language + '.png'), fullPage: true });
   expect(await page.locator('html').getAttribute('dir')).toBe('ltr'); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+
+test('inventory alert limits validate, save only changed numeric settings and survive reload', async ({ page }) => {
+  await setup(page);
+  const writes = [];
+  let current = { ...settings, lowStockThreshold: 10, expiryWarningDays: 30 };
+  await page.route('**/api/settings/hospital', route => {
+    if (route.request().method() === 'PATCH') {
+      const body = route.request().postDataJSON(); writes.push(body);
+      const { version, reason, ...changes } = body;
+      current = { ...current, ...changes, version: current.version + 1 };
+    }
+    return route.fulfill({ json: { settings: current } });
+  });
+  await page.goto('/settings');
+  await page.getByLabel('Low-stock threshold (units)', { exact: true }).fill('0');
+  await page.getByLabel('Expiry warning (days)', { exact: true }).fill('366');
+  await page.getByLabel('Reason', { exact: true }).fill('Fictional inventory alert policy');
+  await page.getByRole('button', { name: 'Save hospital settings', exact: true }).click();
+  await expect(page.getByText('Enter a whole number from 1 to 1000000.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Enter a whole number from 1 to 365.', { exact: true })).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await page.getByLabel('Low-stock threshold (units)', { exact: true }).fill('25');
+  await page.getByLabel('Expiry warning (days)', { exact: true }).fill('14');
+  await page.getByRole('button', { name: 'Save hospital settings', exact: true }).click();
+  await expect(page.getByText('Version 4', { exact: true })).toBeVisible();
+  expect(writes).toEqual([{ version: 3, reason: 'Fictional inventory alert policy', lowStockThreshold: 25, expiryWarningDays: 14 }]);
+  await page.reload();
+  await expect(page.getByLabel('Low-stock threshold (units)', { exact: true })).toHaveValue('25');
+  await expect(page.getByLabel('Expiry warning (days)', { exact: true })).toHaveValue('14');
+});
+
+test('personal settings apply immediately, persist per browser and keep a hospital draft untouched', async ({ page }) => {
+  await setup(page); let writes = 0;
+  await page.route('**/api/settings/hospital', route => {
+    if (route.request().method() !== 'GET') writes++;
+    return route.fulfill({ json: { settings } });
+  });
+  await page.goto('/settings');
+  await page.getByLabel('Hospital name', { exact: true }).fill('Unsaved fictional hospital');
+  await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByLabel('Display language', { exact: true }).selectOption('ps');
+  await expect(page.locator('#ui-language')).toHaveValue('ps');
+  await expect(page.getByLabel(translations.ps['Hospital name'], { exact: true })).toHaveValue('Unsaved fictional hospital');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await page.reload();
+  await expect(page.locator('#settings-language')).toHaveValue('ps');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(writes).toBe(0);
 });

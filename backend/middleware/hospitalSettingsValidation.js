@@ -9,7 +9,7 @@ export function validateSettingsQuery(req, res, next) {
 export function validateHospitalSettings(req, res, next) {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return res.status(400).json({ message: 'Send a JSON object' });
-  const allowed = ['hospitalName', 'logo', 'address', 'phone', 'email', 'version', 'reason'];
+  const allowed = ['hospitalName', 'logo', 'address', 'phone', 'email', 'lowStockThreshold', 'expiryWarningDays', 'version', 'reason'];
   let hasSettings = false;
   for (const field of Object.keys(body)) {
     if (!allowed.includes(field)) return res.status(400).json({ message: 'Unknown settings field' });
@@ -17,6 +17,10 @@ export function validateHospitalSettings(req, res, next) {
   }
   if (!hasSettings || !Number.isSafeInteger(body.version) || body.version < 0 || body.version >= Number.MAX_SAFE_INTEGER) return res.status(400).json({ message: 'Send a settings field and the current numeric version' });
   if (body.logo !== undefined && !validAvatar(body.logo)) return res.status(400).json({ message: 'Choose a valid small PNG or JPEG hospital logo.' });
+  for (const field of ['lowStockThreshold', 'expiryWarningDays']) {
+    const max = field === 'lowStockThreshold' ? 1000000 : 365;
+    if (body[field] !== undefined && (!Number.isSafeInteger(body[field]) || !validator.isInt(String(body[field]), { min: 1, max }))) return res.status(400).json({ message: 'Invalid inventory alert settings' });
+  }
   const limits = { hospitalName: 100, address: 300, phone: 25, email: 100, reason: 500 };
   for (const field of ['hospitalName', 'address', 'phone', 'email', 'reason']) {
     if (body[field] === undefined && field !== 'reason') continue;

@@ -270,3 +270,18 @@ for (const language of ['ps', 'fa']) {
     await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: testInfo.outputPath('inventory-' + language + '-mobile.png'), fullPage: true });
   });
 }
+
+
+test('inventory displays server-calculated stock and expiry alerts using the saved limits', async ({ page }) => {
+  await setup(page, 'hospital_pharmacist');
+  await page.route('**' + base + '?*', route => route.fulfill({ json: { ...list([{ ...batch, alerts: { lowStock: true, expiringSoon: true } }]), alertSettings: { lowStockThreshold: 25, expiryWarningDays: 14 } } }));
+  await open(page);
+  const row = page.locator('tbody tr').filter({ hasText: batch.batchNumber });
+  await expect(row.getByText('Low stock', { exact: true })).toBeVisible();
+  await expect(row.getByText('Expiring soon', { exact: true })).toBeVisible();
+  await expect(page.getByText('Low stock: 25 units or fewer per usable batch. Expiry warning: the next 14 days.', { exact: true })).toBeVisible();
+  await page.route('**' + base + '?*', route => route.fulfill({ json: { ...list([{ ...batch, alerts: { lowStock: false, expiringSoon: false } }]), alertSettings: { lowStockThreshold: 5, expiryWarningDays: 1 } } }));
+  await page.getByRole('button', { name: 'Reload inventory', exact: true }).click();
+  await expect(row.getByText('Low stock', { exact: true })).toHaveCount(0);
+  await expect(row.getByText('Expiring soon', { exact: true })).toHaveCount(0);
+});

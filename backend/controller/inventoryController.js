@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Medicine from '../models/Medicine.js';
 import InventoryBatch from '../models/InventoryBatch.js';
 import InventoryMovement from '../models/InventoryMovement.js';
+import HospitalSettings, { defaultHospitalSettings } from '../models/HospitalSettings.js';
 import { catalogSource } from '../models/Ingredient.js';
 import { hashSafetyValue } from './prescriptionSafetyData.js';
 import { workflowFailure, workflowError, workflowTransaction, requireWorkflowPharmacy, workflowAudit } from './pharmacyWorkflow.js';
@@ -67,7 +68,23 @@ export async function getInventory(req, res) {
     if (req.params.action === 'movements') { Model = InventoryMovement; sort = { createdAt: -1, _id: -1 }; }
     const records = await Model.find(filter).sort(sort).skip(skip).limit(limit).lean();
     const total = await Model.countDocuments(filter);
-    res.json({ records, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }, catalog: catalogSource });
+    const checkedAt = new Date();
+    let alertSettings;
+    if (Model === InventoryBatch) {
+      const settings = await HospitalSettings.findById('hospital').select('lowStockThreshold expiryWarningDays').lean();
+      alertSettings = {
+        lowStockThreshold: settings?.lowStockThreshold ?? defaultHospitalSettings.lowStockThreshold,
+        expiryWarningDays: settings?.expiryWarningDays ?? defaultHospitalSettings.expiryWarningDays,
+      };
+      const warningEnd = checkedAt.getTime() + alertSettings.expiryWarningDays * 86400000;
+      // یوازې موجود او نه ختم شوی سټاک نښه کوو؛ د درملو سپارلو قواعد نه بدلوو.
+      for (const batch of records) {
+        const expiresAt = new Date(batch.expiresAt).getTime();
+        const usable = batch.quantity > 0 && expiresAt > checkedAt.getTime();
+        batch.alerts = { lowStock: usable && batch.quantity <= alertSettings.lowStockThreshold, expiringSoon: usable && expiresAt <= warningEnd };
+      }
+    }
+    res.json({ records, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }, catalog: catalogSource, alertSettings, checkedAt });
   } catch (error) { workflowError(res, error); }
 }
 

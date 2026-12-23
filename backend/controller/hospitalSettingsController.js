@@ -6,6 +6,8 @@ function settingsView(settings) {
     hospitalName: settings.hospitalName, logo: settings.logo || '', address: settings.address, phone: settings.phone,
     email: settings.email, timeZone: settings.timeZone, version: settings.version,
     updatedAt: settings.updatedAt || null,
+    lowStockThreshold: settings.lowStockThreshold ?? defaultHospitalSettings.lowStockThreshold,
+    expiryWarningDays: settings.expiryWarningDays ?? defaultHospitalSettings.expiryWarningDays,
   };
 }
 
@@ -34,15 +36,21 @@ export async function updateHospitalSettings(req, res) {
     const stored = await HospitalSettings.findById('hospital').lean();
     const current = stored || defaultHospitalSettings;
     if (current.version !== req.body.version) return res.status(409).json({ message: 'Settings changed. Reload the current version' });
-    const next = { hospitalName: current.hospitalName, logo: current.logo || '', address: current.address, phone: current.phone, email: current.email };
+    const next = { hospitalName: current.hospitalName, logo: current.logo || '', address: current.address, phone: current.phone, email: current.email,
+      lowStockThreshold: current.lowStockThreshold ?? defaultHospitalSettings.lowStockThreshold,
+      expiryWarningDays: current.expiryWarningDays ?? defaultHospitalSettings.expiryWarningDays,
+    };
     if (req.body.hospitalName !== undefined) next.hospitalName = req.body.hospitalName.trim();
     if (req.body.address !== undefined) next.address = req.body.address.trim();
     if (req.body.phone !== undefined) next.phone = req.body.phone.trim();
     if (req.body.email !== undefined) next.email = req.body.email.trim();
     if (req.body.logo !== undefined) next.logo = req.body.logo;
+    if (req.body.lowStockThreshold !== undefined) next.lowStockThreshold = req.body.lowStockThreshold;
+    if (req.body.expiryWarningDays !== undefined) next.expiryWarningDays = req.body.expiryWarningDays;
     const changes = [];
-    for (const field of ['hospitalName', 'address', 'phone', 'email']) {
-      if (current[field] !== next[field]) changes.push({ field, before: current[field], after: next[field] });
+    for (const field of ['hospitalName', 'address', 'phone', 'email', 'lowStockThreshold', 'expiryWarningDays']) {
+      const before = current[field] ?? defaultHospitalSettings[field];
+      if (before !== next[field]) changes.push({ field, before: String(before), after: String(next[field]) });
     }
     // انځور په history کې نه نقلوو؛ یوازې د بدلون نښه ساتو.
     if ((current.logo || '') !== next.logo) changes.push({ field: 'logo', before: current.logo ? 'Image set' : '', after: next.logo ? 'Image set' : '' });
@@ -55,7 +63,7 @@ export async function updateHospitalSettings(req, res) {
     // version شرط او history push یو atomic عملیات دي؛ جلا audit لیکنه نه غواړي.
     const settings = await HospitalSettings.findOneAndUpdate(
       { _id: 'hospital', version: current.version },
-      { $set: { hospitalName: next.hospitalName, logo: next.logo, address: next.address, phone: next.phone, email: next.email, updatedBy: req.user._id }, $inc: { version: 1 }, $push: { history: event } },
+      { $set: { hospitalName: next.hospitalName, logo: next.logo, address: next.address, phone: next.phone, email: next.email, lowStockThreshold: next.lowStockThreshold, expiryWarningDays: next.expiryWarningDays, updatedBy: req.user._id }, $inc: { version: 1 }, $push: { history: event } },
       { new: true, upsert: !stored, runValidators: true, setDefaultsOnInsert: true },
     );
     if (!settings) return res.status(409).json({ message: 'Settings changed. Reload the current version' });

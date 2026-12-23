@@ -498,3 +498,41 @@ test('audit records and hospital settings have no arbitrary write or delete APIs
     assert.equal(response.status, 404);
   }
 });
+
+
+test('inventory alert settings persist numeric changes with versioning and audit while omitted fields survive', async () => {
+  const defaults = (await request('GET', '/api/settings/hospital', 'hospital_admin')).settings;
+  assert.equal(defaults.lowStockThreshold, 10);
+  assert.equal(defaults.expiryWarningDays, 30);
+  for (const role of ['patient', 'doctor', 'receptionist', 'hospital_pharmacist', 'external_pharmacist']) await request('PATCH', '/api/settings/hospital', role, { version: 0, reason: 'Demo alert settings', lowStockThreshold: 20 }, 403);
+  const updated = (await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'Demo inventory alerts', lowStockThreshold: 20, expiryWarningDays: 7 })).settings;
+  assert.equal(updated.lowStockThreshold, 20);
+  assert.equal(updated.expiryWarningDays, 7);
+  assert.equal(updated.version, 1);
+  const stored = await HospitalSettings.findById('hospital').select('+history').lean();
+  assert.deepEqual(stored.history[0].changes.map(item => ({ field: item.field, before: item.before, after: item.after })), [
+    { field: 'lowStockThreshold', before: '10', after: '20' }, { field: 'expiryWarningDays', before: '30', after: '7' },
+  ]);
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'Stale alert edit', lowStockThreshold: 15 }, 409);
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 1, reason: 'No real change', lowStockThreshold: 20 }, 400);
+  assert.deepEqual(await HospitalSettings.findById('hospital').select('+history').lean(), stored);
+  const partial = (await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 1, reason: 'Update public contact', phone: '1234567' })).settings;
+  assert.equal(partial.lowStockThreshold, 20); assert.equal(partial.expiryWarningDays, 7);
+  const branding = await request('GET', '/api/settings/branding');
+  assert.deepEqual(Object.keys(branding.branding).sort(), ['hospitalName', 'logo']);
+});
+
+test('alert settings reject invalid numbers and support legacy documents without silently writing on GET', async () => {
+  for (const [field, max] of [['lowStockThreshold', 1000000], ['expiryWarningDays', 365]]) {
+    for (const value of [0, -1, 1.5, '10', null, true, [], max + 1]) await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'Invalid limits', [field]: value }, 400);
+  }
+  assert.equal(await HospitalSettings.countDocuments(), 0);
+  await HospitalSettings.collection.insertOne({ _id: 'hospital', hospitalName: 'Legacy clinic', logo: '', address: '', phone: '', email: '', timeZone: 'Asia/Kabul', version: 0, history: [] });
+  const read = (await request('GET', '/api/settings/hospital', 'hospital_admin')).settings;
+  assert.equal(read.lowStockThreshold, 10); assert.equal(read.expiryWarningDays, 30);
+  assert.equal((await HospitalSettings.collection.findOne({ _id: 'hospital' })).lowStockThreshold, undefined);
+  await request('PATCH', '/api/settings/hospital', 'hospital_admin', { version: 0, reason: 'Set legacy limits', expiryWarningDays: 14 });
+  const stored = await HospitalSettings.findById('hospital').select('+history').lean();
+  assert.equal(stored.lowStockThreshold, 10); assert.equal(stored.expiryWarningDays, 14);
+  assert.equal(stored.history[0].changes[0].before, '30');
+});

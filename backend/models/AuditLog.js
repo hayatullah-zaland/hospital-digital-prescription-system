@@ -8,7 +8,7 @@ export const auditActions = ['report_viewed', 'report_exported', 'hospital_setti
   'user_profile_updated', 'user_password_changed', 'user_password_reset', 'user_deleted'];
 
 const changeSchema = new mongoose.Schema({
-  field: { type: String, enum: ['hospitalName', 'logo', 'name', 'address', 'phone', 'email', 'approvalStatus', 'isActive', 'membershipStatus'], required: true },
+  field: { type: String, enum: ['hospitalName', 'logo', 'lowStockThreshold', 'expiryWarningDays', 'name', 'address', 'phone', 'email', 'approvalStatus', 'isActive', 'membershipStatus'], required: true },
   before: { type: String, default: '' },
   after: { type: String, default: '' },
 }, { _id: false });

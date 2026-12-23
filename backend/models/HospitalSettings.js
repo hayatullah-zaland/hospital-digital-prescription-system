@@ -4,6 +4,7 @@ import { auditEntrySchema } from './AuditLog.js';
 export const defaultHospitalSettings = {
   hospitalName: 'Hospital Digital Prescription System', logo: '', address: '', phone: '', email: '',
   timeZone: 'Asia/Kabul', version: 0,
+  lowStockThreshold: 10, expiryWarningDays: 30,
 };
 
 const hospitalSettingsSchema = new mongoose.Schema({
@@ -13,6 +14,8 @@ const hospitalSettingsSchema = new mongoose.Schema({
   address: { type: String, trim: true, maxlength: 300, default: '' },
   phone: { type: String, trim: true, maxlength: 25, default: '' },
   email: { type: String, trim: true, maxlength: 100, default: '' },
+  lowStockThreshold: { type: Number, min: 1, max: 1000000, default: 10, validate: Number.isSafeInteger },
+  expiryWarningDays: { type: Number, min: 1, max: 365, default: 30, validate: Number.isSafeInteger },
   timeZone: { type: String, enum: ['Asia/Kabul'], default: 'Asia/Kabul', immutable: true },
   version: { type: Number, min: 0, default: 0 },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

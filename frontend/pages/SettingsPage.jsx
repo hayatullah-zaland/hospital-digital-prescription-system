@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Settings } from 'lucide-react';
+import { Link } from 'react-router';
+import { Building2, Clock3, History, KeyRound, RefreshCw, Settings, ShieldCheck, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useHospitalBrand } from '../contexts/HospitalBrandContext.jsx';
 import { appointmentTime } from '../appointments.js';
 import HospitalSettingsForm from '../components/HospitalSettingsForm.jsx';
+import PersonalSettings from '../components/PersonalSettings.jsx';
 import api from '../http.js';
 
 export default function SettingsPage() {
@@ -31,23 +33,20 @@ export default function SettingsPage() {
     else { setSettings(null); setAttempt(value => value + 1); }
   }
   return <section className="form-page w-full">
-    <p className="flex items-center gap-2 text-sm font-semibold text-accent"><Settings size={18} aria-hidden="true" />{t('Hospital information')}</p>
-    <h1 className="mt-3 text-3xl font-bold">{t('Hospital settings')}</h1>
-    <p className="mt-3 text-sm leading-7 text-muted">{t('Hospital name, logo and public contacts. Only administrators can edit them.')}</p>
-    <button disabled={busy} onClick={() => setAttempt(value => value + 1)} className="button-secondary mt-5">{t('Reload settings')}</button>
-    {notice && <p role="status" className="mt-5 rounded-xl bg-accent-soft p-4 text-accent">{t(notice)}</p>}
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="flex items-center gap-2 text-xs font-semibold text-accent"><Settings size={16} aria-hidden="true" />{t('System preferences')}</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{t('Hospital settings')}</h1><p className="mt-2 text-sm leading-7 text-muted">{t('Manage hospital information, inventory alerts and your personal preferences.')}</p></div><button type="button" disabled={busy} onClick={() => setAttempt(value => value + 1)} className="button-secondary"><RefreshCw size={16} aria-hidden="true" />{t('Reload settings')}</button></div>
+    {notice && <p role="status" className="mt-5 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm text-accent">{t(notice)}</p>}
     {error && <p role="alert" className="field-error mt-5">{t(error)}</p>}
     {!settings && !error && <p role="status" className="mt-6 text-muted">{t('Loading hospital settings…')}</p>}
     {settings && <>
-      <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-semibold text-accent">{t('Version {version}', { version: settings.version })}</p><p className="text-xs text-muted">{t('Fixed time zone')}: <bdi>{settings.timeZone}</bdi></p></div>
-        <dl className="mt-6 grid gap-5 sm:grid-cols-2">
-          {settings.logo && <div className="sm:col-span-2"><dt className="text-sm text-muted">{t('Hospital logo')}</dt><dd className="mt-2"><img src={settings.logo} alt={t('Hospital logo')} className="h-16 w-16 rounded-xl border border-line bg-white object-contain p-1" /></dd></div>}
-          {[['hospitalName', 'Hospital name'], ['address', 'Address'], ['phone', 'Phone number'], ['email', 'Email address']].map(([field, label]) => <div key={field}><dt className="text-sm text-muted">{t(label)}</dt><dd className="mt-2 break-words font-medium"><bdi>{settings[field] || t('Not provided')}</bdi></dd></div>)}
-          <div><dt className="text-sm text-muted">{t('Last updated')}</dt><dd className="mt-2 text-sm">{settings.updatedAt ? appointmentTime(settings.updatedAt, locale) : t('Not yet updated')}</dd></div>
-        </dl>
+      <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"><span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-accent-soft p-2 text-accent">{settings.logo ? <img src={settings.logo} alt={t('Hospital logo')} className="h-full w-full object-contain" /> : <Building2 size={26} aria-hidden="true" />}</span><div className="min-w-0 flex-1"><h2 className="break-words font-bold"><bdi>{settings.hospitalName}</bdi></h2><p className="mt-1 text-xs leading-6 text-muted">{t('Last updated')}: {settings.updatedAt ? appointmentTime(settings.updatedAt, locale) : t('Not yet updated')}</p></div><span className="rounded-full border border-accent-line bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent">{t('Version {version}', { version: settings.version })}</span></div>
+      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0">{user.role === 'hospital_admin' ? <HospitalSettingsForm key={settings.version + ':' + attempt} settings={settings} onSaved={saved} onBusy={setBusy} /> : <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6"><h2 className="flex items-center gap-2 font-bold"><Building2 size={19} className="text-accent" aria-hidden="true" />{t('Hospital information')}</h2><p className="mt-2 text-xs leading-6 text-muted">{t('Only administrators can change hospital settings.')}</p><dl className="mt-5 grid gap-5 sm:grid-cols-2">{[['hospitalName', 'Hospital name'], ['address', 'Address'], ['phone', 'Phone number'], ['email', 'Email address']].map(([field, label]) => <div key={field}><dt className="text-xs text-muted">{t(label)}</dt><dd className="mt-2 break-words text-sm font-medium"><bdi>{settings[field] || t('Not provided')}</bdi></dd></div>)}<div><dt className="text-xs text-muted">{t('Low-stock threshold (units)')}</dt><dd className="mt-2 font-semibold">{settings.lowStockThreshold ?? 10}</dd></div><div><dt className="text-xs text-muted">{t('Expiry warning (days)')}</dt><dd className="mt-2 font-semibold">{settings.expiryWarningDays ?? 30}</dd></div></dl></div>}</div>
+        <aside aria-label={t('Personal and security settings')} className="space-y-5">
+          <PersonalSettings />
+          <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm"><div className="flex items-center gap-3"><span className="rounded-xl bg-success-soft p-2.5 text-success"><ShieldCheck size={20} aria-hidden="true" /></span><h2 className="font-bold">{t('Account security')}</h2></div><p className="mt-4 text-xs leading-6 text-muted">{t('Automatic sign out after 30 minutes without activity.')}</p><div className="mt-4 space-y-2"><Link to="/account" className="button-secondary w-full justify-start text-xs"><KeyRound size={16} aria-hidden="true" />{t('My account')}</Link>{user.role === 'hospital_admin' && <><Link to="/users" className="button-secondary w-full justify-start text-xs"><UsersRound size={16} aria-hidden="true" />{t('Manage users')}</Link><Link to="/audit-logs" className="button-secondary w-full justify-start text-xs"><History size={16} aria-hidden="true" />{t('Audit history')}</Link></>}</div></section>
+          <section className="rounded-2xl border border-line bg-surface p-5"><h2 className="flex items-center gap-2 text-sm font-bold"><Clock3 size={18} className="text-accent" aria-hidden="true" />{t('Date and time')}</h2><p className="mt-3 text-xs text-muted">{t('Fixed time zone')}</p><p className="mt-2 text-sm font-semibold"><bdi>{settings.timeZone}</bdi></p></section>
+        </aside>
       </div>
-      {user.role === 'hospital_admin' && <HospitalSettingsForm key={settings.version + ':' + attempt} settings={settings} onSaved={saved} onBusy={setBusy} />}
     </>}
   </section>;
 }

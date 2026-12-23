@@ -27,6 +27,7 @@ import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
 import PrescriptionCorrection from '../models/PrescriptionCorrection.js';
 import AuditLog from '../models/AuditLog.js';
 import InventoryBatch from '../models/InventoryBatch.js';
+import HospitalSettings from '../models/HospitalSettings.js';
 import InventoryMovement from '../models/InventoryMovement.js';
 import DispenseRecord from '../models/DispenseRecord.js';
 import PatientAccountLink from '../models/PatientAccountLink.js';
@@ -96,7 +97,7 @@ before(async () => {
   }
 }, { timeout: 60000 });
 beforeEach(async () => {
-  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, PrescriptionCorrection, AuditLog, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord, Notification]) await model.deleteMany({});
+  for (const model of [Doctor, Patient, Appointment, Ingredient, Medicine, PatientAllergy, Prescription, SafetyCheck, KnowledgeRule, Pharmacy, PrescriptionTransmission, PrescriptionCancellation, PrescriptionCorrection, AuditLog, HospitalSettings, InventoryBatch, InventoryMovement, DispenseRecord, PatientAccountLink, MedicalRecord, Notification]) await model.deleteMany({});
   await Doctor.create({ user: users.doctor._id, specialization: 'Demo', department: 'Demo', registrationNumber: 'DEMO-WORKFLOW', createdBy: users.hospital_admin._id });
   patient = await Patient.create({ name: 'Fictional Patient', dateOfBirth: new Date('2000-01-01'), phone: '1234567', createdBy: users.receptionist._id });
   const startAt = new Date(Date.now() - 86400000);
@@ -532,4 +533,25 @@ test('corrections require the same patient visit, cannot follow dispensing and r
   const batch = await stock();
   await request('POST', txPath(transmission) + '/dispense', 'hospital_pharmacist', dispensing(batch, 1), 201);
   await request('POST', '/prescriptions/' + original._id + '/corrections', 'doctor', { ...body, appointmentId: visit.id }, 409);
+});
+
+
+test('inventory alert flags use saved limits and exclude expired, empty and other-pharmacy batches', async () => {
+  const now = Date.now();
+  for (const [batchNumber, quantity, days] of [['NEAR', 3, 2], ['FAR', 100, 120], ['LOW', 5, 90], ['EXPIRED', 1, -1], ['EMPTY', 0, 1]]) await InventoryBatch.create({ pharmacy: pharmacy._id, medicine: medicine._id, batchNumber, quantity, expiresAt: new Date(now + days * 86400000), receivedBy: users.hospital_pharmacist._id });
+  await InventoryBatch.create({ pharmacy: new mongoose.Types.ObjectId(), medicine: medicine._id, batchNumber: 'OTHER', quantity: 1, expiresAt: new Date(now + 86400000), receivedBy: users.hospital_pharmacist._id });
+  const route = '/pharmacies/' + pharmacy.id + '/inventory';
+  const first = await request('GET', route, 'hospital_pharmacist');
+  assert.deepEqual(first.alertSettings, { lowStockThreshold: 10, expiryWarningDays: 30 });
+  assert.equal(first.records.length, 5);
+  assert.deepEqual(first.records.find(item => item.batchNumber === 'NEAR').alerts, { lowStock: true, expiringSoon: true });
+  assert.deepEqual(first.records.find(item => item.batchNumber === 'LOW').alerts, { lowStock: true, expiringSoon: false });
+  for (const name of ['FAR', 'EXPIRED', 'EMPTY']) assert.deepEqual(first.records.find(item => item.batchNumber === name).alerts, { lowStock: false, expiringSoon: false });
+  await HospitalSettings.create({ _id: 'hospital', lowStockThreshold: 2, expiryWarningDays: 1 });
+  const changed = await request('GET', route, 'hospital_pharmacist');
+  assert.deepEqual(changed.records.find(item => item.batchNumber === 'NEAR').alerts, { lowStock: false, expiringSoon: false });
+  await HospitalSettings.updateOne({ _id: 'hospital' }, { $set: { lowStockThreshold: 3, expiryWarningDays: 3 } });
+  const boundary = await request('GET', route, 'hospital_pharmacist');
+  assert.deepEqual(boundary.records.find(item => item.batchNumber === 'NEAR').alerts, { lowStock: true, expiringSoon: true });
+  await request('GET', route, 'otherPharmacist', undefined, 404);
 });

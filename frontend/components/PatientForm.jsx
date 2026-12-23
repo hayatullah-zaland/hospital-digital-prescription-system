@@ -31,7 +31,7 @@ const patientSchema = z.object({
   relativeNotes: z.string().trim().max(500, 'Use at most 500 characters.'),
 });
 
-export default function PatientForm({ patient, onSave, onCancel }) {
+export default function PatientForm({ patient, onSave, onCancel, focusName = false }) {
   const { t } = usePreferences();
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(patientSchema),
@@ -50,9 +50,10 @@ export default function PatientForm({ patient, onSave, onCancel }) {
     },
   });
 
-  async function onSubmit(values) {
+  async function onSubmit(values, event) {
     try {
-      await onSave(values);
+      const addAnother = !patient && event.nativeEvent.submitter?.value === 'another';
+      await onSave(values, addAnother);
     } catch (error) {
       if (error.response?.status === 401) return;
       let message = 'Unable to save. Check your connection before trying again.';
@@ -69,7 +70,7 @@ export default function PatientForm({ patient, onSave, onCancel }) {
         <legend className="sr-only">{t("Patient registration details")}</legend>
         <div className="sm:col-span-2">
           <label htmlFor="patient-name" className="form-label">{t("Full name")}</label>
-          <input id="patient-name" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
+          <input id="patient-name" autoComplete="off" autoFocus={focusName} className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
           {errors.name && <p id="name-error" role="alert" className="field-error">{t(errors.name.message)}</p>}
         </div>
         <div>
@@ -131,6 +132,7 @@ export default function PatientForm({ patient, onSave, onCancel }) {
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
         <button disabled={isSubmitting} className="button-primary" type="submit">{t(isSubmitting ? 'Saving…' : 'Save patient')}</button>
+        {!patient && <button disabled={isSubmitting} className="button-secondary" type="submit" value="another">{t('Save and add another')}</button>}
         <button disabled={isSubmitting} className="button-secondary" type="button" onClick={onCancel}>{t("Cancel")}</button>
       </div>
     </form>

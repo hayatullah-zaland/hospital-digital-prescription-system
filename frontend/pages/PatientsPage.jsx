@@ -1,14 +1,15 @@
 import SectionSummary from '../components/SectionSummary.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { Plus, Search } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
+import { CheckCircle2, Plus, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import api from '../http.js';
 
 export default function PatientsPage() {
   const { t } = usePreferences();
   const { user } = useAuth();
+  const { state } = useLocation();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState({ search: '', page: 1 });
   const [result, setResult] = useState(null);
@@ -47,6 +48,10 @@ export default function PatientsPage() {
         <div><h1 className="text-3xl font-bold">{t("Patients")}</h1><p className="mt-3 text-soft">{t(canEdit ? 'Registration and contact details.' : 'Registration and contact details for patients in your care records.')}</p></div>
         {canEdit && <Link to="/patients/new" className="button-primary"><Plus size={18} aria-hidden="true" />{t("Register patient")}</Link>}
       </div>
+      {canEdit && state?.savedPatientId && <div role="status" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-success-soft p-4 text-sm text-success">
+        <CheckCircle2 size={18} aria-hidden="true" /><span>{t('Patient registered successfully.')}</span>
+        <Link to={'/patients/' + state.savedPatientId} className="font-semibold underline underline-offset-4">{t('View saved patient')}</Link>
+      </div>}
       {result && <SectionSummary total={result.pagination.total} records={result.patients} metrics={[{ label: 'Male patients', value: result.patients.filter(item => item.gender === 'male').length }, { label: 'Female patients', value: result.patients.filter(item => item.gender === 'female').length }]} />}
     <form onSubmit={onSearch} className="mt-7 flex max-w-2xl flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-56"><label htmlFor="patient-search" className="form-label">{t("Search by name or phone")}</label><input id="patient-search" type="search" maxLength={100} value={search} onChange={event => setSearch(event.target.value)} className="form-input" /></div>
@@ -62,8 +67,8 @@ export default function PatientsPage() {
                 <caption className="sr-only">{t("Patient registration records")}</caption>
                 <thead className="bg-canvas text-muted"><tr><th scope="col" className="p-4">{t("Patient")}</th><th scope="col" className="p-4">{t("Date of birth")}</th><th scope="col" className="p-4">{t("Phone")}</th><th scope="col" className="p-4">{t("Action")}</th></tr></thead>
                 <tbody className="divide-y divide-line">
-                  {result.patients.map(patient => <tr key={patient._id}>
-                    <td className="min-w-40 max-w-64 break-words p-4 font-medium"><bdi>{patient.name}</bdi></td><td className="whitespace-nowrap p-4"><bdi>{patient.dateOfBirth.slice(0, 10)}</bdi></td><td className="whitespace-nowrap p-4"><bdi>{patient.phone}</bdi></td>
+                  {result.patients.map(patient => <tr key={patient._id} className={canEdit && patient._id === state?.savedPatientId ? 'bg-success-soft' : undefined}>
+                    <td className="min-w-40 max-w-64 break-words p-4 font-medium"><bdi>{patient.name}</bdi>{canEdit && patient._id === state?.savedPatientId && <span className="ms-2 inline-block rounded-full border border-success/25 px-2 py-0.5 text-xs font-semibold text-success">{t('Newly registered')}</span>}</td><td className="whitespace-nowrap p-4"><bdi>{patient.dateOfBirth.slice(0, 10)}</bdi></td><td className="whitespace-nowrap p-4"><bdi>{patient.phone}</bdi></td>
                     <td className="p-4"><Link to={'/patients/' + patient._id} aria-label={t('View {name}', { name: patient.name })} className="font-semibold text-accent underline underline-offset-4">{t("View")}</Link></td>
                   </tr>)}
                 </tbody>

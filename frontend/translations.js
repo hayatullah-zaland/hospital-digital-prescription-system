@@ -1456,6 +1456,9 @@ export const translations = {
     'This patient record is no longer available.': 'د ناروغ دا ریکارډ نور نشته.',
     'Saving…': 'خوندي کېږي…',
     'Save patient': 'ناروغ خوندي کړه',
+    'Save and add another': 'خوندي کړه او بل ثبت کړه',
+    'View saved patient': 'ثبت شوی ناروغ وګوره',
+    'Newly registered': 'نوی ثبت شوی',
     'Cancel': 'پرېږده',
   },
   fa: {
@@ -2910,6 +2913,9 @@ export const translations = {
     'This patient record is no longer available.': 'این سابقه مریض دیگر موجود نیست.',
     'Saving…': 'در حال ذخیره…',
     'Save patient': 'ذخیره مریض',
+    'Save and add another': 'ذخیره و ثبت مریض بعدی',
+    'View saved patient': 'دیدن مریض ثبت‌شده',
+    'Newly registered': 'تازه ثبت‌شده',
     'Cancel': 'انصراف',
   },
 };

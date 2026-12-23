@@ -121,13 +121,86 @@ test('receptionist validates registration and saves one patient without creating
   await page.screenshot({ path: testInfo.outputPath('patient-form-mobile.png'), fullPage: true });
   await page.getByRole('button', { name: 'Save patient' }).click();
   await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save and add another' })).toBeDisabled();
   await expect(page.getByLabel('Full name', { exact: true })).toBeDisabled();
   await expect.poll(() => Boolean(finish)).toBe(true);
   finish();
   await expect(page.getByText('Patient registered successfully.')).toBeVisible();
+  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page.getByRole('table')).toContainText(patient.name);
+  await expect(page.getByRole('row').filter({ hasText: patient.name })).toHaveClass(/bg-success-soft/);
+  await expect(page.getByText('Newly registered', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'View saved patient' }).click();
   await expect(page.getByRole('heading', { name: patient.name })).toBeVisible();
   await expect(page.getByText(patient.relativeName, { exact: true })).toBeVisible();
   expect(requests).toBe(1);
+});
+
+test('save and add another clears only a confirmed registration and retains a failed next entry', async ({ page }) => {
+  const second = { ...patient, _id: '607f1f77bcf86cd799439022', name: 'Fictional Second Patient' };
+  const registered = [];
+  let writes = 0;
+  let finish;
+  await page.route('**/api/patients?*', route => route.fulfill({ json: listResult(registered, 1, registered.length) }));
+  await page.route('**/api/patients', async route => {
+    writes++;
+    const body = route.request().postDataJSON();
+    if (writes === 1) await new Promise(resolve => { finish = resolve; });
+    if (writes === 2) return route.fulfill({ status: 503, json: {} });
+    const saved = { ...(writes === 1 ? patient : second), ...body };
+    registered.unshift(saved);
+    await route.fulfill({ status: 201, json: { patient: saved } });
+  });
+  await login(page, 'receptionist');
+  await openPatients(page);
+  await page.getByRole('link', { name: 'Register patient', exact: true }).click();
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+  await expect(page.getByText('Enter at least 2 characters.')).toBeVisible();
+  expect(writes).toBe(0);
+  await fillPatient(page);
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+  await expect.poll(() => Boolean(finish)).toBe(true);
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('  Fictional Patient  ');
+  await expect(page.getByRole('button', { name: 'Save and add another' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  finish();
+  await expect(page).toHaveURL(/\/patients\/new$/);
+  await expect(page.getByRole('status').filter({ hasText: 'Patient registered successfully.' })).toContainText(patient.name);
+  for (const label of ['Full name', 'Date of birth', 'Phone number', 'Address (optional)', 'Relative full name', 'Relationship to patient', 'Relative phone number', 'Relative address', 'Additional relative information']) {
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue('');
+  }
+  await expect(page.getByLabel('Gender (optional)')).toHaveValue('unspecified');
+  await expect(page.getByLabel('Full name', { exact: true })).toBeFocused();
+  await page.getByLabel('Full name', { exact: true }).fill(second.name);
+  await page.getByLabel('Date of birth').fill('1995-06-15');
+  await page.getByLabel('Phone number', { exact: true }).fill(second.phone);
+  await page.getByRole('button', { name: 'Save and add another' }).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to save');
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue(second.name);
+  await expect(page.getByLabel('Phone number', { exact: true })).toHaveValue(second.phone);
+  // Enter عادي خوندي کول دي؛ د بل ثبت حالت نه تکراروي.
+  await page.getByLabel('Phone number', { exact: true }).press('Enter');
+  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page.getByRole('table')).toContainText(second.name);
+  await expect(page.getByRole('row').filter({ hasText: second.name })).toHaveClass(/bg-success-soft/);
+  await expect(page.getByRole('row').filter({ hasText: patient.name })).not.toHaveClass(/bg-success-soft/);
+  expect(writes).toBe(3);
+  expect(registered).toHaveLength(2);
+});
+
+test('new registration actions translate in all languages and fit a small screen', async ({ page }, testInfo) => {
+  await page.route('**/api/patients?*', route => route.fulfill({ json: listResult() }));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page);
+  await openPatients(page);
+  await page.getByRole('link', { name: 'Register patient', exact: true }).click();
+  for (const [language, label] of [['en', 'Save and add another'], ['ps', 'خوندي کړه او بل ثبت کړه'], ['fa', 'ذخیره و ثبت مریض بعدی']]) {
+    await page.locator('#ui-language').selectOption(language);
+    await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.screenshot({ path: testInfo.outputPath('patient-registration-actions-mobile.png'), fullPage: true });
 });
 
 test('admin edits loaded details, preserves input after failure and confirms the saved record', async ({ page }) => {
@@ -152,6 +225,7 @@ test('admin edits loaded details, preserves input after failure and confirms the
   await openPatients(page);
   await page.getByRole('link', { name: 'View ' + patient.name }).click();
   await page.getByRole('link', { name: 'Edit patient' }).click();
+  await expect(page.getByRole('button', { name: 'Save and add another' })).toHaveCount(0);
   await expect(page.getByLabel('Date of birth')).toHaveValue('1995-06-15');
   await expect(page.getByLabel('Previous relatives information')).toHaveValue(patient.relatives);
   await expect(page.getByLabel('Relative full name', { exact: true })).toHaveValue(patient.relativeName);

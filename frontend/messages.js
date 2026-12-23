@@ -14,6 +14,7 @@ export function personName(person) {
 
 export const messageTranslations = {
   ps: {
+    'Status unavailable': 'حالت نه دی معلوم',
     'No conversations match these filters.': 'له دې چاڼ سره سمې خبرې ونه موندل شوې.',
     'Chats': 'خبرې',
     'People': 'کارکوونکي',
@@ -55,6 +56,7 @@ export const messageTranslations = {
     '{count} unread messages': '{count} نالوستل شوي پیغامونه',
   },
   fa: {
+    'Status unavailable': 'وضعیت نامعلوم',
     'No conversations match these filters.': 'گفتگویی مطابق این فیلترها یافت نشد.',
     'Chats': 'گفتگوها',
     'People': 'کارمندان',

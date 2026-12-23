@@ -1,8 +1,47 @@
 import Message, { messageRoles } from '../models/Message.js';
 import User from '../models/User.js';
+import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
 
 const profileFields = 'name lastName role +avatar';
 const people = [{ path: 'sender', select: profileFields }, { path: 'recipient', select: profileFields }];
+
+export async function updateMessagePresence(req, res) {
+  try {
+    const now = new Date();
+    // یوازې د همدې login حضور تازه کوو؛ د بې فعالیتۍ وخت نه اوږدوو.
+    const session = await AuthSession.findOneAndUpdate({
+      _id: req.authSession._id, user: req.user._id, revokedAt: null,
+      authVersion: req.user.authVersion || 0, expiresAt: { $gt: now },
+      $or: [
+        { lastActivityAt: { $gt: new Date(now.getTime() - sessionIdleMs) } },
+        { lastActivityAt: { $exists: false }, createdAt: { $gt: new Date(now.getTime() - sessionIdleMs) } },
+      ],
+    }, { $max: { presenceAt: now } });
+    if (!session) return res.status(401).json({ message: 'Your session has ended. Please signin again' });
+    res.json({});
+  } catch { res.status(500).json({ message: 'Unable to update presence. Please try again.' }); }
+}
+
+async function addMessagePresence(profiles) {
+  if (!profiles.length) return;
+  const now = Date.now();
+  const users = await User.find({ _id: { $in: profiles.map(person => person._id) }, isActive: { $ne: false }, deletedAt: null, role: { $in: messageRoles } }).select('_id authVersion').lean();
+  // د یوه کس له څو ناستو څخه یوه معتبره او تازه ناسته هم بس ده.
+  const sessions = await AuthSession.find({
+    user: { $in: users.map(user => user._id) }, revokedAt: null,
+    expiresAt: { $gt: new Date(now) }, presenceAt: { $gt: new Date(now - 90000) },
+    $or: [
+      { lastActivityAt: { $gt: new Date(now - sessionIdleMs) } },
+      { lastActivityAt: { $exists: false }, createdAt: { $gt: new Date(now - sessionIdleMs) } },
+    ],
+  }).select('user authVersion').lean();
+  const online = new Set();
+  for (const session of sessions) {
+    const user = users.find(person => String(person._id) === String(session.user));
+    if (user && (user.authVersion || 0) === (session.authVersion || 0)) online.add(String(user._id));
+  }
+  for (const person of profiles) person.isOnline = online.has(String(person._id));
+}
 
 export async function getMessageRecipients(req, res) {
   try {
@@ -31,6 +70,7 @@ export async function getMessageContacts(req, res) {
     if (req.query.search?.trim()) filter.$expr = { $regexMatch: { input: { $concat: ['$name', ' ', { $ifNull: ['$lastName', ''] }] }, regex: escapeSearch(req.query.search.trim()), options: 'i' } };
     const contacts = await User.find(filter).select(profileFields).sort({ name: 1, lastName: 1, _id: 1 }).skip((page - 1) * 20).limit(20).lean();
     const total = await User.countDocuments(filter);
+    await addMessagePresence(contacts);
     res.json({ contacts, pagination: { page, total, totalPages: Math.ceil(total / 20) } });
   } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
 }
@@ -117,6 +157,7 @@ export async function getConversations(req, res) {
     pipeline.push({ $sort: { 'latest._id': -1 } }, { $facet: { items: [{ $skip: (page - 1) * 20 }, { $limit: 20 }], count: [{ $count: 'total' }] } });
     const [result] = await Message.aggregate(pipeline);
     const profiles = await User.find({ _id: { $in: result.items.map(item => item._id) } }).select(profileFields).lean();
+    await addMessagePresence(profiles);
     for (const item of result.items) item.person = profiles.find(person => String(person._id) === String(item._id)) || { _id: item._id };
     const total = result.count[0]?.total || 0;
     res.json({ conversations: result.items, pagination: { page, total, totalPages: Math.ceil(total / 20) } });
@@ -133,6 +174,7 @@ export async function getConversation(req, res) {
     const hasMore = messages.length > 40;
     if (hasMore) messages.pop();
     messages.reverse();
+    await addMessagePresence([person]);
     res.json({ person, messages, hasMore });
   } catch { res.status(500).json({ message: 'Unable to load messages. Please try again.' }); }
 }

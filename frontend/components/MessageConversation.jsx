@@ -10,6 +10,7 @@ import { appointmentTime, kabulDate } from '../appointments.js';
 import { messageError, messagesUpdated, personName } from '../messages.js';
 import { roleNames } from '../roles.js';
 import UserAvatar from './UserAvatar.jsx';
+import MessagePresence from './MessagePresence.jsx';
 import api from '../http.js';
 
 const schema = z.object({ body: z.string().trim().min(1, 'Please complete all message fields.').max(2000, 'Message text is too long.').regex(/^[^<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u, 'Use plain text without HTML.') });
@@ -19,6 +20,7 @@ export default function MessageConversation({ personId, drafts }) {
   const { user } = useAuth();
   const myId = user.id || user._id;
   const [person, setPerson] = useState(null);
+  const [checkedAt, setCheckedAt] = useState(0);
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
@@ -60,7 +62,7 @@ export default function MessageConversation({ personId, drafts }) {
         const response = await api.get('/messages/conversations/' + encodeURIComponent(personId), { signal: controller.signal });
         if (controller.signal.aborted) return;
         const nearBottom = !list.current || list.current.scrollHeight - list.current.scrollTop - list.current.clientHeight < 100;
-        setPerson(response.data.person); merge(response.data.messages); setLoadError('');
+        setPerson(response.data.person); setCheckedAt(Date.now()); merge(response.data.messages); setLoadError('');
         if (first.current) setHasMore(response.data.hasMore);
         if (first.current || nearBottom) bottom();
         first.current = false;
@@ -75,8 +77,9 @@ export default function MessageConversation({ personId, drafts }) {
     load();
     const timer = setInterval(load, 5000);
     window.addEventListener('hospital-rx-message-arrived', load);
+    window.addEventListener('online', load);
     document.addEventListener('visibilitychange', load);
-    return () => { alive.current = false; controller.abort(); clearInterval(timer); window.removeEventListener('hospital-rx-message-arrived', load); document.removeEventListener('visibilitychange', load); };
+    return () => { alive.current = false; controller.abort(); clearInterval(timer); window.removeEventListener('online', load); window.removeEventListener('hospital-rx-message-arrived', load); document.removeEventListener('visibilitychange', load); };
   }, [personId, myId]);
   async function older() {
     setOlderBusy(true); setLoadError('');
@@ -107,7 +110,7 @@ export default function MessageConversation({ personId, drafts }) {
     } finally { sending.current = false; if (alive.current) setBusy(false); }
   }
   return <section aria-label={t('Conversation')} className="flex min-h-0 min-w-0 flex-1 flex-col">
-    <div className="flex shrink-0 items-center gap-3 border-b border-line bg-surface p-4"><Link to="/messages" aria-label={t('Back to messages')} className="icon-button lg:hidden"><ArrowLeft size={18} /></Link><UserAvatar user={person || {}} round className="h-11 w-11" /><div className="min-w-0"><h2 className="truncate font-bold"><bdi>{personName(person) || t('Loading messages…')}</bdi></h2><p className="text-xs text-muted">{t(roleNames[person?.role] || 'Internal staff messaging')}</p></div></div>
+    <div className="flex shrink-0 items-center gap-3 border-b border-line bg-surface p-4"><Link to="/messages" aria-label={t('Back to messages')} className="icon-button lg:hidden"><ArrowLeft size={18} /></Link><UserAvatar user={person || {}} round className="h-11 w-11" /><div className="min-w-0"><h2 className="truncate font-bold"><bdi>{personName(person) || t('Loading messages…')}</bdi></h2><p className="text-xs text-muted">{t(roleNames[person?.role] || 'Internal staff messaging')}</p>{person && <MessagePresence person={person} checkedAt={loadError ? 0 : checkedAt} />}</div></div>
     {error && <p role="alert" className="shrink-0 bg-danger-soft px-4 py-2 text-sm text-danger">{t(error)}</p>}
     {loadError && <p role="alert" className="shrink-0 bg-danger-soft px-4 py-2 text-sm text-danger">{t(loadError)}</p>}
     <div ref={list} aria-label={t('Message history')} onScroll={event => { const element = event.currentTarget; setAwayFromBottom(element.scrollHeight - element.scrollTop - element.clientHeight > 100); }} className="message-history min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">

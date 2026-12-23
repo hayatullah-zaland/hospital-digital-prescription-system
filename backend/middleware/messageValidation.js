@@ -61,3 +61,8 @@ export function validateContactQuery(req, res, next) {
   if (req.query.search?.length > 100 || (req.query.role && !messageRoles.includes(req.query.role))) return res.status(400).json({ message: 'Invalid message query' });
   next();
 }
+
+export function validateMessagePresence(req, res, next) {
+  if (Object.keys(req.query).length || (req.body !== undefined && (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length))) return res.status(400).json({ message: 'Invalid message input' });
+  next();
+}

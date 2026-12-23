@@ -6,16 +6,18 @@ const receptionist = '507f1f77bcf86cd799439013';
 const id = '507f1f77bcf86cd799439021';
 const laterId = '507f1f77bcf86cd799439022';
 const avatar = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aTagAAAAASUVORK5CYII=';
-const staff = { _id: doctor, name: 'Fictional Doctor', lastName: 'Example', role: 'doctor', avatar };
-const other = { _id: receptionist, name: 'Fictional Reception', role: 'receptionist' };
+const staff = { _id: doctor, name: 'Fictional Doctor', lastName: 'Example', role: 'doctor', avatar, isOnline: true };
+const other = { _id: receptionist, name: 'Fictional Reception', role: 'receptionist', isOnline: false };
 const item = { _id: id, sender: doctor, recipient: admin, subject: 'Staff meeting', body: 'Please attend the fictional meeting.', readAt: null, createdAt: '2026-12-18T06:00:00Z' };
 async function setup(page, role = 'hospital_admin') {
-  const state = { read: false, incoming: [], messages: [item], startup: [], unreadCount: 1, writes: [], contacts: [staff, other] };
+  const state = { read: false, incoming: [], messages: [item], startup: [], unreadCount: 1, writes: [], heartbeats: 0, doctorOnline: true, contacts: [staff, other] };
   await page.addInitScript(() => localStorage.setItem('hospital-rx-token', 'fictional-message-token'));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user: { id: admin, role, name: 'Fictional Admin' } } }));
   await page.route('**/api/settings/hospital', route => route.fulfill({ json: { settings: {} } }));
   await page.route('**/api/messages**', route => {
     const request = route.request(), url = new URL(request.url());
+    if (url.pathname.endsWith('/presence')) { state.heartbeats++; return route.fulfill({ json: {} }); }
+    const doctorProfile = { ...staff, isOnline: state.doctorOnline };
     if (request.method() !== 'GET') state.writes.push({ path: url.pathname, body: request.postDataJSON() });
     if (url.pathname.endsWith('/updates')) {
       const incoming = url.searchParams.has('after') ? state.incoming.splice(0, 10) : state.read ? [] : state.startup;
@@ -23,7 +25,7 @@ async function setup(page, role = 'hospital_admin') {
     }
     if (url.pathname.endsWith('/recipients')) return route.fulfill({ json: { recipients: [staff, other] } });
     if (url.pathname.endsWith('/contacts')) {
-      let contacts = state.contacts;
+      let contacts = state.contacts.map(person => person._id === doctor ? doctorProfile : person);
       const query = url.searchParams.get('search')?.toLowerCase();
       const role = url.searchParams.get('role');
       if (query) contacts = contacts.filter(person => (person.name + ' ' + (person.lastName || '')).toLowerCase().includes(query));
@@ -33,8 +35,8 @@ async function setup(page, role = 'hospital_admin') {
     }
     if (url.pathname === '/api/messages/' + id) return route.fulfill({ json: { message: { ...item, sender: staff, recipient: { _id: admin } } } });
     if (url.pathname.endsWith('/read')) { state.read = true; return route.fulfill({ json: {} }); }
-    if (url.pathname === '/api/messages/conversations') return route.fulfill({ json: { conversations: [{ _id: doctor, person: staff, latest: item, unreadCount: state.read ? 0 : 1 }, { _id: receptionist, person: other, latest: { ...item, body: 'Reception-only message' }, unreadCount: 0 }], pagination: { page: 1, total: 2, totalPages: 1 } } });
-    if (url.pathname === '/api/messages/conversations/' + doctor) return route.fulfill({ json: { person: staff, messages: state.messages.map(message => ({ ...message, readAt: state.read ? '2026-12-18T07:00:00Z' : null })), hasMore: false } });
+    if (url.pathname === '/api/messages/conversations') return route.fulfill({ json: { conversations: [{ _id: doctor, person: doctorProfile, latest: item, unreadCount: state.read ? 0 : 1 }, { _id: receptionist, person: other, latest: { ...item, body: 'Reception-only message' }, unreadCount: 0 }], pagination: { page: 1, total: 2, totalPages: 1 } } });
+    if (url.pathname === '/api/messages/conversations/' + doctor) return route.fulfill({ json: { person: doctorProfile, messages: state.messages.map(message => ({ ...message, readAt: state.read ? '2026-12-18T07:00:00Z' : null })), hasMore: false } });
     if (url.pathname === '/api/messages/conversations/' + receptionist) return route.fulfill({ json: { person: other, messages: [{ ...item, sender: receptionist, body: 'Reception-only message' }], hasMore: false } });
     return route.fulfill({ status: 404, json: {} });
   });
@@ -179,6 +181,7 @@ test('responsive chat preserves placement in three languages and both themes', a
     for (const language of ['ps', 'fa', 'en']) {
       await page.locator('#ui-language').selectOption(language);
       await expect(page.getByRole('heading', { name: translations[language]?.Messages || 'Messages', exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: translations[language]?.Conversation || 'Conversation', exact: true }).getByText(translations[language]?.Online || 'Online', { exact: true })).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
       expect((await page.locator('header a[href="/messages"]').boundingBox()).x).toBe(initial.x);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -422,4 +425,67 @@ test('incoming toasts remain silent after user interaction and ignore the former
   await expect(toast.getByRole('button', { name: 'Dismiss notification', exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.messageAudioStarts)).toBe(0);
   await page.clock.fastForward(10000); await expect(toast).toHaveCount(0);
+});
+
+
+test('live presence appears in people, chats and conversation headers and recovers after disconnect', async ({ page }) => {
+  await page.clock.install();
+  const state = await setup(page);
+  await page.goto('/messages?view=people');
+  const doctorLink = page.getByRole('link').filter({ hasText: 'Fictional Doctor Example' });
+  const receptionLink = page.getByRole('link').filter({ hasText: 'Fictional Reception' });
+  await expect(doctorLink.getByText('Online', { exact: true })).toBeVisible();
+  await expect(receptionLink.getByText('Offline', { exact: true })).toBeVisible();
+  await expect.poll(() => state.heartbeats).toBeGreaterThan(0);
+  state.doctorOnline = false;
+  await page.clock.fastForward(15000);
+  await expect(doctorLink.getByText('Offline', { exact: true })).toBeVisible();
+  await doctorLink.click();
+  const chat = page.getByRole('region', { name: 'Conversation', exact: true });
+  await expect(chat.getByText('Offline', { exact: true })).toBeVisible();
+  state.doctorOnline = true;
+  await page.clock.fastForward(15000);
+  await expect(chat.getByText('Online', { exact: true })).toBeVisible();
+  await expect(doctorLink.getByText('Online', { exact: true })).toBeVisible();
+  await page.context().setOffline(true);
+  await expect(chat.getByText('Status unavailable', { exact: true })).toBeVisible();
+  await expect(doctorLink.getByText('Status unavailable', { exact: true })).toBeVisible();
+  await page.context().setOffline(false);
+  await expect(chat.getByText('Online', { exact: true })).toBeVisible();
+  state.doctorOnline = false;
+  await page.clock.fastForward(15000);
+  await expect(chat.getByText('Offline', { exact: true })).toBeVisible();
+  await expect(doctorLink.getByText('Offline', { exact: true })).toBeVisible();
+});
+
+test('failed and stale presence never shows a green online indicator', async ({ page }) => {
+  await page.clock.install(); await setup(page);
+  await page.goto('/messages?person=' + doctor);
+  const chat = page.getByRole('region', { name: 'Conversation', exact: true });
+  await expect(chat.getByText('Online', { exact: true })).toBeVisible();
+  await page.route('**/api/messages/conversations/' + doctor, route => route.fulfill({ status: 500, json: {} }));
+  await page.clock.fastForward(5000);
+  await expect(chat.getByText('Status unavailable', { exact: true })).toBeVisible();
+  await expect(chat.getByText('Online', { exact: true })).toHaveCount(0);
+  await page.route('**/api/messages/conversations*', () => {});
+  await page.clock.fastForward(50000);
+  const doctorLink = page.getByRole('link').filter({ hasText: 'Fictional Doctor Example' });
+  await expect(doctorLink.getByText('Status unavailable', { exact: true })).toBeVisible();
+});
+
+test('presence heartbeats stop on logout and do not run for patient accounts', async ({ page }) => {
+  await page.clock.install();
+  let state = await setup(page, 'patient'); await page.goto('/messages');
+  await expect(page.locator('header a[href="/messages"]')).toHaveCount(0);
+  await page.clock.fastForward(30000); expect(state.heartbeats).toBe(0);
+  state = await setup(page); await page.goto('/messages');
+  await expect.poll(() => state.heartbeats).toBeGreaterThan(0);
+  const first = state.heartbeats;
+  await page.clock.fastForward(30000);
+  await expect.poll(() => state.heartbeats).toBeGreaterThan(first);
+  await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  const stopped = state.heartbeats;
+  await page.clock.fastForward(60000); expect(state.heartbeats).toBe(stopped);
 });

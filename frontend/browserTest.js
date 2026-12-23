@@ -3,7 +3,7 @@ import { test as base, expect } from '@playwright/test';
 // د پراخو API څارونکو ازموینو لپاره د ګډ navbar او session معلومې غوښتنې.
 export function isWorkspaceBackgroundRequest(request) {
   const url = new URL(request.url());
-  if (request.method() === 'POST' && url.pathname === '/api/auth/activity') return true;
+  if (request.method() === 'POST' && ['/api/auth/activity', '/api/messages/presence'].includes(url.pathname)) return true;
   if (request.method() !== 'GET') return false;
   if (url.pathname === '/api/settings/branding' && !url.search) return true;
   if (url.pathname === '/api/chatbot/status' && !url.search) return true;
@@ -20,6 +20,7 @@ export const test = base.extend({
       const token = route.request().headers().authorization?.replace('Bearer ', '') || 'fictional-token';
       return route.fulfill({ json: { token, session: { id: token, lastActivityAt: new Date(Date.now() - (route.request().postDataJSON()?.idleForMs || 0)).toISOString() } } });
     });
+    await page.route('**/api/messages/presence', route => route.fulfill({ json: {} }));
     await page.route('**/api/messages?unread=true', route => route.fulfill({ json: { unreadCount: 0 } }));
     await page.route('**/api/messages/updates*', route => route.fulfill({ json: { unreadCount: 0, messages: [], cursor: '000000000000000000000000' } }));
     await page.route('**/api/notifications?*', route => {

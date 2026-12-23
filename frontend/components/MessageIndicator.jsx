@@ -15,6 +15,24 @@ export default function MessageIndicator() {
   const current = queue[0];
   function dismiss() { setQueue(items => items.slice(1)); }
   useEffect(() => {
+    const controller = new AbortController();
+    let busy = false;
+    async function heartbeat() {
+      if (busy || !navigator.onLine || document.visibilityState === 'hidden') return;
+      busy = true;
+      try {
+        // دا غوښتنه یوازې حضور تازه کوي؛ د کاروونکي فعالیت نه حسابېږي.
+        await api.post('/messages/presence', {}, { signal: controller.signal });
+      } catch { /* حضور د اتصال له راتلو سره بیا تازه کېږي. */ }
+      finally { busy = false; }
+    }
+    heartbeat();
+    const timer = setInterval(heartbeat, 30000);
+    window.addEventListener('online', heartbeat);
+    document.addEventListener('visibilitychange', heartbeat);
+    return () => { controller.abort(); clearInterval(timer); window.removeEventListener('online', heartbeat); document.removeEventListener('visibilitychange', heartbeat); };
+  }, []);
+  useEffect(() => {
     if (!current) return;
     const timer = setTimeout(() => setQueue(items => items.slice(1)), 10000);
     return () => clearTimeout(timer);

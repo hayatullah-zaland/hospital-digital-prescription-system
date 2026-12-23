@@ -94,7 +94,7 @@ test('default recipient directory includes every eligible staff account beyond t
     const found = await request('GET', '/contacts?search=' + encodeURIComponent('directory 34 Example'), 'hospital_admin');
     assert.equal(found.contacts.length, 1);
     assert.equal(found.contacts[0].avatar, 'fictional-avatar');
-    assert.deepEqual(Object.keys(found.contacts[0]).sort(), ['_id', 'avatar', 'lastName', 'name', 'role']);
+    assert.deepEqual(Object.keys(found.contacts[0]).sort(), ['_id', 'avatar', 'isOnline', 'lastName', 'name', 'role']);
     assert.equal((await request('GET', '/contacts?search=%2E%2A', 'hospital_admin')).pagination.total, 0);
     assert.equal((await request('GET', '/contacts?search=deleted', 'hospital_admin')).pagination.total, 0);
     for (const role of ['patient', 'external_pharmacist']) await request('GET', '/contacts', role, undefined, 403);
@@ -252,4 +252,82 @@ test('history cursor and recipient read boundary stay inside the selected conver
   await request('PATCH', '/conversations/' + users.doctor.id + '/read', 'hospital_admin', { through: boundary }, 404);
   for (const route of ['/updates?after=bad', '/updates?after[x]=bad', '/conversations?page=0', '/conversations?unknown=true', '/conversations/' + users.doctor.id + '?before=bad', '/conversations/wrong']) await request('GET', route, 'hospital_admin', undefined, 400);
   await request('PATCH', '/conversations/' + users.hospital_admin.id + '/read', 'doctor', { through: boundary, recipient: users.receptionist.id }, 400);
+});
+
+
+test('presence heartbeat is staff-only, session-scoped and never renews idle time', async () => {
+  await request('POST', '/presence', undefined, {}, 401);
+  for (const role of ['patient', 'external_pharmacist']) await request('POST', '/presence', role, {}, 403);
+  const sid = jwt.decode(tokens.doctor).sid;
+  await AuthSession.updateOne({ _id: sid }, { $set: { lastActivityAt: new Date(Date.now() - 60000) } });
+  const original = await AuthSession.findById(sid).lean();
+  const other = await AuthSession.create({ user: users.doctor._id, expiresAt: new Date(Date.now() + 3600000) });
+  try {
+    for (const body of [[], { user: users.hospital_admin.id }, { presenceAt: new Date().toISOString() }]) await request('POST', '/presence', 'doctor', body, 400);
+    await request('POST', '/presence?user=other', 'doctor', {}, 400);
+    assert.equal((await AuthSession.findById(sid)).presenceAt, undefined);
+    await request('POST', '/presence', 'doctor', {});
+    const updated = await AuthSession.findById(sid).lean();
+    assert.ok(updated.presenceAt instanceof Date);
+    assert.equal(updated.expiresAt.getTime(), original.expiresAt.getTime());
+    assert.deepEqual(updated.lastActivityAt, original.lastActivityAt);
+    assert.equal((await AuthSession.findById(other._id)).presenceAt, undefined);
+    await AuthSession.updateOne({ _id: sid }, { $set: { lastActivityAt: new Date(Date.now() - 31 * 60000) } });
+    await request('POST', '/presence', 'doctor', {}, 401);
+    assert.equal((await AuthSession.findById(sid)).presenceAt.getTime(), updated.presenceAt.getTime());
+  } finally {
+    await AuthSession.deleteOne({ _id: other._id });
+    await AuthSession.updateOne({ _id: sid }, { $unset: { presenceAt: 1, lastActivityAt: 1 } });
+  }
+});
+
+test('presence requires a recent valid session and respects multiple logins, logout and account changes', async () => {
+  const person = await User.create({ name: 'Fictional presence', email: 'presence@example.test', role: 'doctor', password: 'fictional-password-hash' });
+  const now = Date.now();
+  const base = { user: person._id, presenceAt: new Date(now), lastActivityAt: new Date(now), expiresAt: new Date(now + 3600000) };
+  await request('POST', '', 'hospital_admin', { ...payload(), recipientId: person.id }, 201);
+  async function check(expected) {
+    const directory = await request('GET', '/contacts?search=Fictional%20presence', 'hospital_admin');
+    const list = await request('GET', '/conversations?search=Fictional%20presence', 'hospital_admin');
+    const chat = await request('GET', '/conversations/' + person.id, 'hospital_admin');
+    assert.equal(directory.contacts[0].isOnline, expected);
+    for (const profile of [directory.contacts[0], list.conversations[0].person, chat.person]) {
+      assert.equal(profile.isOnline, expected);
+      for (const key of ['authVersion', 'presenceAt', 'lastActivityAt', 'expiresAt', 'email', 'password']) assert.equal(profile[key], undefined);
+    }
+  }
+  try {
+    await check(false);
+    for (const overrides of [
+      { presenceAt: new Date(now - 91000) }, { presenceAt: undefined },
+      { revokedAt: new Date(now) }, { expiresAt: new Date(now - 1000) },
+      { lastActivityAt: new Date(now - 31 * 60000) }, { authVersion: 9 },
+      { lastActivityAt: undefined, createdAt: new Date(now - 31 * 60000) },
+    ]) {
+      await AuthSession.create({ ...base, ...overrides });
+      await check(false);
+      await AuthSession.deleteMany({ user: person._id });
+    }
+    const valid = await AuthSession.create(base);
+    await AuthSession.create({ ...base, revokedAt: new Date(now) });
+    await check(true);
+    await AuthSession.updateOne({ _id: valid._id }, { $set: { revokedAt: new Date() } });
+    await check(false);
+    await AuthSession.create({ ...base, lastActivityAt: undefined });
+    await check(true);
+    await User.updateOne({ _id: person._id }, { $set: { authVersion: 1 } });
+    await check(false);
+    await User.updateOne({ _id: person._id }, { $set: { authVersion: 0 } });
+    for (const changes of [{ isActive: false }, { deletedAt: new Date() }, { role: 'patient' }]) {
+      await User.updateOne({ _id: person._id }, { $set: changes });
+      const list = await request('GET', '/conversations?search=Fictional%20presence', 'hospital_admin');
+      assert.equal(list.conversations[0].person.isOnline, false);
+      assert.equal((await request('GET', '/contacts?search=Fictional%20presence', 'hospital_admin')).contacts.length, 0);
+      await User.updateOne({ _id: person._id }, { $set: { isActive: true, deletedAt: null, role: 'doctor' } });
+    }
+  } finally {
+    await AuthSession.deleteMany({ user: person._id });
+    await Message.deleteMany({ recipient: person._id });
+    await User.deleteOne({ _id: person._id });
+  }
 });

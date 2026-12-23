@@ -55,7 +55,7 @@ export default function DispenseForm({ item, pending, blocked, onPending, onBusy
       if (error.response?.status >= 400 && error.response?.status < 500) { onPending(null); onBlocked(); }
     } finally { setBusy(false); onBusy(false); }
   }
-  return <form className="mt-5 space-y-5" noValidate onSubmit={handleSubmit(submit)}>
+  return <form className="workspace-form mt-5 space-y-5" noValidate onSubmit={handleSubmit(submit)}>
     <p className="text-sm leading-7 text-soft">{t('Allocate whole stock units from 1 to 20 distinct batches. Multiple batches may supply the same prescribed medicine. Partial dispensing is allowed.')}</p>
     <fieldset disabled={busy || Boolean(pending) || blocked} className="min-w-0 space-y-5">
       {!pending && !blocked && <DispenseBatchPicker item={item} selectedIds={fields.map(line => line.batchId)} onAdd={batch => append({ batchId: batch._id, quantity: 1, batchNumber: batch.batchNumber, medicine: batch.medicine, pharmacy: batch.pharmacy, available: batch.quantity, expiresAt: batch.expiresAt })} />}
@@ -65,6 +65,6 @@ export default function DispenseForm({ item, pending, blocked, onPending, onBusy
     </fieldset>
     {pending && !busy && <p className="rounded-xl bg-accent-soft p-4 text-sm leading-7 text-accent">{t('This dispensing request may have completed. Read the latest status and history, or retry the same locked request. Its key is kept only on this page and is lost when you leave or refresh the browser.')}</p>}
     {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}
-    <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy || blocked}>{t(busy ? 'Recording dispensing…' : pending ? 'Retry same dispensing request' : 'Confirm dispensing')}</button><button type="button" className="button-secondary" disabled={busy || Boolean(pending)} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="form-actions"><button className="button-primary" disabled={busy || blocked}>{t(busy ? 'Recording dispensing…' : pending ? 'Retry same dispensing request' : 'Confirm dispensing')}</button><button type="button" className="button-secondary" disabled={busy || Boolean(pending)} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

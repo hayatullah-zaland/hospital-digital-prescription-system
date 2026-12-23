@@ -1,3 +1,5 @@
+import { Store, Save } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,7 +33,8 @@ export default function PharmacyForm({ pharmacy, onSave, onCancel, onBusy }) {
     } catch (error) { if (error.response?.status !== 401) setError(pharmacyError(error)); }
     finally { onBusy(false); }
   }
-  return <form onSubmit={handleSubmit(submit)} noValidate className="space-y-5">
+  return <form onSubmit={handleSubmit(submit)} noValidate className="workspace-form space-y-5">
+      <FormHeader icon={Store} title={'Pharmacy information'} />
     <p className="text-sm leading-7 text-soft">{t('Code and pharmacy type are fixed after registration. New pharmacies require administrator approval.')}</p>
     <fieldset disabled={isSubmitting} className="grid min-w-0 gap-5 sm:grid-cols-2">
       {['code', 'type', 'name', 'address', 'phone', 'email', 'reason'].map(field => <div key={field} className={['address', 'reason'].includes(field) ? 'sm:col-span-2' : ''}>
@@ -41,6 +44,6 @@ export default function PharmacyForm({ pharmacy, onSave, onCancel, onBusy }) {
       </div>)}
     </fieldset>
     {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(error)}</p>}
-    <div className="flex flex-wrap gap-3"><button disabled={isSubmitting} className="button-primary">{t(isSubmitting ? 'Saving…' : pharmacy ? 'Save pharmacy contacts' : 'Register pharmacy')}</button>{!pharmacy && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" disabled={isSubmitting} onClick={onCancel} className="button-secondary">{t('Cancel')}</button></div>
+    <div className="form-actions"><button disabled={isSubmitting} className="button-primary"><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : pharmacy ? 'Save pharmacy contacts' : 'Register pharmacy')}</button>{!pharmacy && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" disabled={isSubmitting} onClick={onCancel} className="button-secondary">{t('Cancel')}</button></div>
   </form>;
 }

@@ -1,3 +1,5 @@
+import { FilePenLine, Save } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -46,7 +48,8 @@ export default function PrescriptionForm({ record, onSave, onCancel }) {
     append({ medicineId: medicine._id, name: medicine.name, code: medicine.code, strength: medicine.strength, dosage: '', frequency: '', duration: '', instructions: '' });
   }
 
-  return <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+  return <form className="workspace-form" noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+      <FormHeader icon={FilePenLine} title={'Prescription draft'} />
     <fieldset disabled={isSubmitting} className="min-w-0 space-y-6"><legend className="sr-only">{t('Prescription draft')}</legend>
       <div><label htmlFor="rx-diagnosis" className="form-label">{t('Diagnosis')}</label><textarea id="rx-diagnosis" rows={3} maxLength={500} className="form-input" {...register('diagnosis')} aria-invalid={Boolean(errors.diagnosis)} aria-describedby={errors.diagnosis ? 'rx-diagnosis-error' : undefined} />{errors.diagnosis && <p id="rx-diagnosis-error" role="alert" className="field-error">{t(errors.diagnosis.message)}</p>}</div>
       <MedicinePicker onAdd={add} selectedIds={selectedIds} />
@@ -71,6 +74,6 @@ export default function PrescriptionForm({ record, onSave, onCancel }) {
       <div><label htmlFor="rx-notes" className="form-label">{t('Notes (optional)')}</label><textarea id="rx-notes" rows={3} maxLength={1000} className="form-input" {...register('notes')} aria-invalid={Boolean(errors.notes)} aria-describedby={errors.notes ? 'rx-notes-error' : undefined} />{errors.notes && <p id="rx-notes-error" role="alert" className="field-error">{t(errors.notes.message)}</p>}</div>
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save prescription draft')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting}><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save prescription draft')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

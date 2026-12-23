@@ -1,8 +1,9 @@
+import { FormHeader } from './FormPresentation.jsx';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, CalendarClock, Save } from 'lucide-react';
 import AppointmentPersonPicker from './AppointmentPersonPicker.jsx';
 import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
@@ -89,7 +90,8 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+    <form className="workspace-form" noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+      <FormHeader icon={CalendarClock} title={isRescheduling ? 'Reschedule appointment' : 'Appointment details'} />
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <legend className="sr-only">{t(isRescheduling ? 'Reschedule appointment' : 'Book appointment')}</legend>
         {!isRescheduling && <div className="grid gap-5 lg:grid-cols-2">
@@ -114,7 +116,7 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
         {isRescheduling && <div><label htmlFor="reschedule-reason" className="form-label">{t('Reason')}</label><textarea id="reschedule-reason" maxLength={300} rows={3} className="form-input" {...register('reason')} aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'reschedule-reason-error' : undefined} />{errors.reason && <p id="reschedule-reason-error" role="alert" className="field-error">{t(errors.reason.message)}</p>}</div>}
       </fieldset>
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : isRescheduling ? 'Save new time' : 'Book appointment')}</button>{!isRescheduling && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting}><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : isRescheduling ? 'Save new time' : 'Book appointment')}</button>{!isRescheduling && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
     </form>
   );
 }

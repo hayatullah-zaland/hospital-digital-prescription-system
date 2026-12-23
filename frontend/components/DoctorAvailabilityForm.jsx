@@ -50,7 +50,7 @@ export default function DoctorAvailabilityForm({ doctorUserId, availability, onS
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting} className="mt-5">
+    <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting} className="workspace-form mt-5">
       <p className="mb-5 text-sm leading-6 text-muted">{t('Add up to 28 periods. Times must finish on the same day and must not overlap. Saving replaces the weekly schedule; existing appointments stay unchanged.')}</p>
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
         <legend className="sr-only">{t('Edit weekly availability')}</legend>
@@ -66,7 +66,7 @@ export default function DoctorAvailabilityForm({ doctorUserId, availability, onS
         <p className="text-xs text-muted">{t('{count} of 28 periods', { count: fields.length })}</p>
       </fieldset>
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save availability')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save availability')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
     </form>
   );
 }

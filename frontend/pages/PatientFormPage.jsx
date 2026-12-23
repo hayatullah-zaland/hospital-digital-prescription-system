@@ -56,7 +56,7 @@ export default function PatientFormPage() {
   }
 
   return (
-    <section className="max-w-2xl">
+    <section className="mx-auto max-w-4xl">
       <Link to={cancelTo} className="text-sm font-semibold text-accent underline underline-offset-4">{t("Back")}</Link>
       <h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit patient' : 'Register patient')}</h1>
       <p className="mt-3 text-soft">{t("This saves a patient record. It does not create a login account.")}</p>
@@ -66,7 +66,7 @@ export default function PatientFormPage() {
       </div>}
       {id && !patient && !error && <p role="status" className="mt-7 text-soft">{t("Loading patient…")}</p>}
       {error && <div className="mt-7 rounded-xl bg-danger-soft p-5"><p role="alert" className="mb-4 text-sm text-danger">{t(error)}</p><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t("Try again")}</button></div>}
-      {(!id || patient) && !error && <div className="mt-7 rounded-2xl border border-line bg-surface p-5 sm:p-7"><PatientForm key={id || savedPatient?._id || 'new'} patient={patient} focusName={!id && Boolean(savedPatient)} onSave={savePatient} onCancel={() => navigate(cancelTo)} /></div>}
+      {(!id || patient) && !error && <div className="mt-7 form-card rounded-2xl border border-line bg-surface p-5 sm:p-7"><PatientForm key={id || savedPatient?._id || 'new'} patient={patient} focusName={!id && Boolean(savedPatient)} onSave={savePatient} onCancel={() => navigate(cancelTo)} /></div>}
     </section>
   );
 }

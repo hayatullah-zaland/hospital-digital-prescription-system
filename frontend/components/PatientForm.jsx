@@ -1,7 +1,10 @@
+import { ContactRound, Save } from 'lucide-react';
+import { FormHeader, FormSection } from './FormPresentation.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 
 // ریښتینې، تېرې نېټې منو؛ د backend شرطونه هماغسې پاتې دي.
 function isValidBirthDate(value) {
@@ -65,38 +68,43 @@ export default function PatientForm({ patient, onSave, onCancel, focusName = fal
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
-      <fieldset disabled={isSubmitting} className="grid gap-5 sm:grid-cols-2">
+    <form className="workspace-form" noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
+      <FormHeader icon={ContactRound} title={'Patient registration details'} />
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
         <legend className="sr-only">{t("Patient registration details")}</legend>
-        <div className="sm:col-span-2">
-          <label htmlFor="patient-name" className="form-label">{t("Full name")}</label>
-          <input id="patient-name" autoComplete="off" autoFocus={focusName} className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
-          {errors.name && <p id="name-error" role="alert" className="field-error">{t(errors.name.message)}</p>}
-        </div>
-        <div>
-          <label htmlFor="date-of-birth" className="form-label">{t("Date of birth")}</label>
-          <input id="date-of-birth" type="date" className="form-input min-w-0" aria-invalid={Boolean(errors.dateOfBirth)} aria-describedby={errors.dateOfBirth ? 'birth-error' : undefined} {...register('dateOfBirth')} />
-          {errors.dateOfBirth && <p id="birth-error" role="alert" className="field-error">{t(errors.dateOfBirth.message)}</p>}
-        </div>
-        <div>
-          <label htmlFor="gender" className="form-label">{t("Gender (optional)")}</label>
-          <select id="gender" className="form-input" {...register('gender')}>
-            <option value="unspecified">{t("Unspecified")}</option><option value="male">{t("Male")}</option><option value="female">{t("Female")}</option><option value="other">{t("Other")}</option>
-          </select>
-        </div>
-        <div className="sm:col-span-2">
-          <label htmlFor="patient-phone" className="form-label">{t("Phone number")}</label>
-          <input id="patient-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} {...register('phone')} />
-          {errors.phone && <p id="phone-error" role="alert" className="field-error">{t(errors.phone.message)}</p>}
-        </div>
-        <div className="sm:col-span-2">
-          <label htmlFor="address" className="form-label">{t("Address (optional)")}</label>
-          <textarea id="address" rows={3} className="form-input" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? 'address-error' : undefined} {...register('address')} />
-          {errors.address && <p id="address-error" role="alert" className="field-error">{t(errors.address.message)}</p>}
-        </div>
+        <FormSection title="Personal information" number="01">
+          <div className="sm:col-span-2">
+            <label htmlFor="patient-name" className="form-label">{t("Full name")}</label>
+            <input id="patient-name" autoComplete="off" autoFocus={focusName} className="form-input" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} {...register('name')} />
+            {errors.name && <p id="name-error" role="alert" className="field-error">{t(errors.name.message)}</p>}
+          </div>
+          <div>
+            <label htmlFor="date-of-birth" className="form-label">{t("Date of birth")}</label>
+            <input id="date-of-birth" type="date" className="form-input min-w-0" aria-invalid={Boolean(errors.dateOfBirth)} aria-describedby={errors.dateOfBirth ? 'birth-error' : undefined} {...register('dateOfBirth')} />
+            {errors.dateOfBirth && <p id="birth-error" role="alert" className="field-error">{t(errors.dateOfBirth.message)}</p>}
+          </div>
+          <div>
+            <label htmlFor="gender" className="form-label">{t("Gender (optional)")}</label>
+            <select id="gender" className="form-input" {...register('gender')}>
+              <option value="unspecified">{t("Unspecified")}</option><option value="male">{t("Male")}</option><option value="female">{t("Female")}</option><option value="other">{t("Other")}</option>
+            </select>
+          </div>
+        </FormSection>
+        <FormSection title="Contact information" number="02">
+          <div>
+            <label htmlFor="patient-phone" className="form-label">{t("Phone number")}</label>
+            <input id="patient-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} {...register('phone')} />
+            {errors.phone && <p id="phone-error" role="alert" className="field-error">{t(errors.phone.message)}</p>}
+          </div>
+          <div>
+            <label htmlFor="address" className="form-label">{t("Address (optional)")}</label>
+            <textarea id="address" rows={2} className="form-input" aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? 'address-error' : undefined} {...register('address')} />
+            {errors.address && <p id="address-error" role="alert" className="field-error">{t(errors.address.message)}</p>}
+          </div>
+        </FormSection>
         {/* د خپلوان د اړیکې معلومات جلا ساتو؛ پخوانی متن نه ضایع کوو. */}
-        <fieldset className="grid min-w-0 gap-4 rounded-xl border border-accent-line bg-accent-soft/30 p-4 sm:col-span-2 sm:grid-cols-2">
-          <legend className="px-2 text-sm font-bold text-accent">{t('Relatives (optional)')}</legend>
+        <fieldset className="form-relatives grid min-w-0 gap-4 rounded-2xl border border-line bg-canvas/50 p-5 sm:grid-cols-2">
+          <legend className="px-2 text-sm font-bold text-accent"><span className="me-2 text-xs" aria-hidden="true">03</span>{t('Relatives (optional)')}</legend>
           <div>
             <label htmlFor="relative-name" className="form-label">{t('Relative full name')}</label>
             <input id="relative-name" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relativeName)} aria-describedby={errors.relativeName ? 'relative-name-error' : undefined} {...register('relativeName')} />
@@ -107,12 +115,12 @@ export default function PatientForm({ patient, onSave, onCancel, focusName = fal
             <input id="relative-relationship" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relativeRelationship)} aria-describedby={errors.relativeRelationship ? 'relationship-error' : undefined} {...register('relativeRelationship')} />
             {errors.relativeRelationship && <p id="relationship-error" role="alert" className="field-error">{t(errors.relativeRelationship.message)}</p>}
           </div>
-          <div className="sm:col-span-2">
+          <div>
             <label htmlFor="relative-phone" className="form-label">{t('Relative phone number')}</label>
             <input id="relative-phone" type="tel" autoComplete="off" className="form-input" aria-invalid={Boolean(errors.relativePhone)} aria-describedby={errors.relativePhone ? 'relative-phone-error' : undefined} {...register('relativePhone')} />
             {errors.relativePhone && <p id="relative-phone-error" role="alert" className="field-error">{t(errors.relativePhone.message)}</p>}
           </div>
-          <div className="sm:col-span-2">
+          <div>
             <label htmlFor="relative-address" className="form-label">{t('Relative address')}</label>
             <textarea id="relative-address" rows={2} className="form-input" aria-invalid={Boolean(errors.relativeAddress)} aria-describedby={errors.relativeAddress ? 'relative-address-error' : undefined} {...register('relativeAddress')} />
             {errors.relativeAddress && <p id="relative-address-error" role="alert" className="field-error">{t(errors.relativeAddress.message)}</p>}
@@ -130,9 +138,9 @@ export default function PatientForm({ patient, onSave, onCancel, focusName = fal
         </fieldset>
       </fieldset>
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button disabled={isSubmitting} className="button-primary" type="submit">{t(isSubmitting ? 'Saving…' : 'Save patient')}</button>
-        {!patient && <button disabled={isSubmitting} className="button-secondary" type="submit" value="another">{t('Save and add another')}</button>}
+      <div className="form-actions">
+        <button disabled={isSubmitting} className="button-primary" type="submit"><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save patient')}</button>
+        {!patient && <SaveAnotherButton disabled={isSubmitting} />}
         <button disabled={isSubmitting} className="button-secondary" type="button" onClick={onCancel}>{t("Cancel")}</button>
       </div>
     </form>

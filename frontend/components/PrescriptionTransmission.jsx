@@ -52,11 +52,11 @@ export default function PrescriptionTransmission({ id, onLockChange }) {
     <h3 className="flex items-center gap-2 font-bold"><Send size={18} aria-hidden="true" />{t('Send to pharmacy')}</h3>
     <p className="mt-3 text-sm leading-7 text-soft">{t('Send the existing signed quantities to one approved active pharmacy. This academic transmission does not authorize actual patient care.')}</p>
     <Link to="/transmissions" className="mt-3 inline-block text-sm font-semibold text-accent underline">{t('Review transmissions')}</Link>
-    {!open ? <button type="button" className="button-primary mt-4 flex" onClick={() => setOpen(true)}>{t('Choose destination pharmacy')}</button> : <form className="mt-5 space-y-4" noValidate onSubmit={handleSubmit(submit)}>
+    {!open ? <button type="button" className="button-primary mt-4 flex" onClick={() => setOpen(true)}>{t('Choose destination pharmacy')}</button> : <form className="workspace-form mt-5 space-y-4" noValidate onSubmit={handleSubmit(submit)}>
       <fieldset disabled={busy || Boolean(pending)} className="min-w-0"><PharmacyPicker approvedOnly value={watch('pharmacyId')} onChange={(value, pharmacy) => { setValue('pharmacyId', value, { shouldValidate: true }); setSelected(pharmacy); }} />{errors.pharmacyId && <p role="alert" className="field-error">{t(errors.pharmacyId.message)}</p>}</fieldset>
       {pending && !busy && <p className="rounded-xl bg-accent-soft p-4 text-sm leading-7 text-accent">{t('The earlier send may have completed. The destination remains locked. Retry uses the same request; leaving this page loses that retry key. Review transmissions before sending again.')}</p>}
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}
-      <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy}>{t(busy ? 'Sending prescription…' : pending ? 'Retry same transmission request' : 'Confirm prescription transmission')}</button><button type="button" className="button-secondary" disabled={busy || Boolean(pending)} onClick={() => setOpen(false)}>{t('Cancel')}</button></div>
+      <div className="form-actions"><button className="button-primary" disabled={busy}>{t(busy ? 'Sending prescription…' : pending ? 'Retry same transmission request' : 'Confirm prescription transmission')}</button><button type="button" className="button-secondary" disabled={busy || Boolean(pending)} onClick={() => setOpen(false)}>{t('Cancel')}</button></div>
     </form>}
   </div>;
 }

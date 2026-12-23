@@ -60,7 +60,7 @@ export default function AppointmentActions({ appointment, onSaved }) {
   }
 
   if (actions.length === 0) return <p className="mt-6 text-sm text-muted">{t('No status changes are available for your account at this stage.')}</p>;
-  return <form noValidate onSubmit={handleSubmit(save)} className="mt-6" aria-busy={isSubmitting}>
+  return <form noValidate onSubmit={handleSubmit(save)} className="workspace-form mt-6" aria-busy={isSubmitting}>
     <h2 className="mb-4 text-lg font-semibold">{t('Update appointment status')}</h2>
     <fieldset disabled={isSubmitting} className="space-y-4">
       <legend className="sr-only">{t('Update appointment status')}</legend>

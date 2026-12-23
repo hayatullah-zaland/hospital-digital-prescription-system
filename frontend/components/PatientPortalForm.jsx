@@ -1,3 +1,5 @@
+import { HeartPulse } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -34,8 +36,8 @@ export default function PatientPortalForm({ patient, onSaved, onDenied, onReview
       setError(portalError(error)); setBlocked(true);
     } finally { setBusy(false); }
   }
-  return <form noValidate onSubmit={handleSubmit(submit)} className="mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7">
-    <h2 className="text-xl font-bold">{t(contact ? 'Update my contact' : 'Report an allergy or sensitivity')}</h2>
+  return <form noValidate onSubmit={handleSubmit(submit)} className="workspace-form mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+    <FormHeader icon={HeartPulse} title={contact ? 'Update my contact' : 'Report an allergy or sensitivity'} />
     <p className="text-sm leading-7 text-muted">{t(contact ? 'Only phone and address can be changed here. Contact the hospital to correct your identity details.' : 'Your report remains unconfirmed until a clinician reviews it. It does not establish medicine safety.')}</p>
     {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-danger">{t(error)}</p>}
     {blocked && <button type="button" className="button-secondary" onClick={onReview}>{t('Reload and review')}</button>}
@@ -48,7 +50,7 @@ export default function PatientPortalForm({ patient, onSaved, onDenied, onReview
         <div><label className="form-label" htmlFor="portal-kind">{t('Kind')}</label><select id="portal-kind" className="form-input" {...register('kind')}><option value="allergy">{t('Allergy')}</option><option value="sensitivity">{t('Sensitivity')}</option></select></div>
         <div><label className="form-label" htmlFor="portal-reaction">{t('Reaction')}</label><textarea id="portal-reaction" className="form-input" maxLength={500} rows={3} {...register('reaction')} />{errors.reaction && <p role="alert" className="field-error">{t(errors.reaction.message)}</p>}</div>
       </>}
-      <button type="submit" className="button-primary">{t(busy ? 'Saving…' : contact ? 'Save contact details' : 'Submit unconfirmed report')}</button>
+      <div className="form-actions"><button type="submit" className="button-primary">{t(busy ? 'Saving…' : contact ? 'Save contact details' : 'Submit unconfirmed report')}</button></div>
     </fieldset>
   </form>;
 }

@@ -1,3 +1,5 @@
+import { UserRoundPlus, Save } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,7 +38,8 @@ export default function AccountForm({ onSave, allowRole = false }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6" aria-busy={isSubmitting}>
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="workspace-form mt-6" aria-busy={isSubmitting}>
+      <FormHeader icon={UserRoundPlus} title={'Account details'} />
       <fieldset disabled={isSubmitting} className="space-y-4">
         <legend className="sr-only">{t('Account details')}</legend>
         {allowRole && <div><label htmlFor="new-account-role" className="form-label">{t('Account role')}</label><select id="new-account-role" className="form-input" {...register('role')}>{Object.entries(roleNames).map(([role, name]) => <option key={role} value={role}>{t(name)}</option>)}</select></div>}
@@ -58,8 +61,10 @@ export default function AccountForm({ onSave, allowRole = false }) {
         </div>
       </fieldset>
       {errors.root && <p role="alert" className="mt-4 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">{t(errors.root.message)}</p>}
-      <button type="submit" disabled={isSubmitting} className="button-primary mt-4 w-full">{t(isSubmitting ? 'Creating account…' : 'Create account')}</button>
-      {allowRole && <div className="mt-3"><SaveAnotherButton disabled={isSubmitting} /></div>}
+      <div className="form-actions">
+        <button type="submit" disabled={isSubmitting} className="button-primary"><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Creating account…' : 'Create account')}</button>
+        {allowRole && <SaveAnotherButton disabled={isSubmitting} />}
+      </div>
     </form>
   );
 }

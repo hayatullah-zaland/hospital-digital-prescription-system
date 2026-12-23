@@ -1,8 +1,9 @@
+import { FormHeader, FormSection } from './FormPresentation.jsx';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useState } from 'react';
-import { Camera } from 'lucide-react';
+import { Camera, Stethoscope, Save } from 'lucide-react';
 import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { prepareProfileImage } from '../profile.js';
@@ -71,7 +72,8 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
+    <form className="workspace-form" noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
+      <FormHeader icon={Stethoscope} title={'Professional profile'} />
       <fieldset disabled={isSubmitting || imageBusy} className="space-y-5 disabled:opacity-60">
         <legend className="sr-only">{t('Professional profile')}</legend>
         <div className="doctor-photo-editor flex flex-wrap items-center gap-5 rounded-2xl border border-accent-line p-5">
@@ -86,28 +88,30 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
         {errors.photo && <p role="alert" className="field-error">{t(errors.photo.message)}</p>}
         {watch('photo') !== (doctor?.photo || '') && <p role="status" className="text-sm text-accent">{t('Click Save profile to keep the doctor photo after refresh.')}</p>}
         {!doctor && <DoctorAccountPicker value={watch('userId')} onChange={value => setValue('userId', value, { shouldValidate: true })} initialAccount={initialAccount} error={errors.userId?.message} />}
-        <div>
-          <label htmlFor="specialization" className="form-label">{t('Specialization')}</label>
-          <input id="specialization" className="form-input" {...register('specialization')} aria-invalid={Boolean(errors.specialization)} aria-describedby={errors.specialization ? 'specialization-error' : undefined} />
-          {errors.specialization && <p id="specialization-error" role="alert" className="field-error">{t(errors.specialization.message)}</p>}
-        </div>
-        {isAdmin && <>
+        <FormSection title="Professional details" number="01">
           <div>
-            <label htmlFor="department" className="form-label">{t('Department')}</label>
-            <input id="department" className="form-input" {...register('department')} aria-invalid={Boolean(errors.department)} aria-describedby={errors.department ? 'department-error' : undefined} />
-            {errors.department && <p id="department-error" role="alert" className="field-error">{t(errors.department.message)}</p>}
+            <label htmlFor="specialization" className="form-label">{t('Specialization')}</label>
+            <input id="specialization" className="form-input" {...register('specialization')} aria-invalid={Boolean(errors.specialization)} aria-describedby={errors.specialization ? 'specialization-error' : undefined} />
+            {errors.specialization && <p id="specialization-error" role="alert" className="field-error">{t(errors.specialization.message)}</p>}
           </div>
-          <div>
-            <label htmlFor="registration-number" className="form-label">{t('Registration number')}</label>
-            <input id="registration-number" className="form-input" {...register('registrationNumber')} aria-invalid={Boolean(errors.registrationNumber)} aria-describedby={errors.registrationNumber ? 'registration-error' : undefined} />
-            {errors.registrationNumber && <p id="registration-error" role="alert" className="field-error">{t(errors.registrationNumber.message)}</p>}
-          </div>
-          <label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" className="h-5 w-5 accent-primary" {...register('isActive')} />{t('Active profile')}</label>
-        </>}
+          {isAdmin && <>
+            <div>
+              <label htmlFor="department" className="form-label">{t('Department')}</label>
+              <input id="department" className="form-input" {...register('department')} aria-invalid={Boolean(errors.department)} aria-describedby={errors.department ? 'department-error' : undefined} />
+              {errors.department && <p id="department-error" role="alert" className="field-error">{t(errors.department.message)}</p>}
+            </div>
+            <div>
+              <label htmlFor="registration-number" className="form-label">{t('Registration number')}</label>
+              <input id="registration-number" className="form-input" {...register('registrationNumber')} aria-invalid={Boolean(errors.registrationNumber)} aria-describedby={errors.registrationNumber ? 'registration-error' : undefined} />
+              {errors.registrationNumber && <p id="registration-error" role="alert" className="field-error">{t(errors.registrationNumber.message)}</p>}
+            </div>
+            <label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" className="h-5 w-5 accent-primary" {...register('isActive')} />{t('Active profile')}</label>
+          </>}
+        </FormSection>
       </fieldset>
       {imageBusy && <p role="status" className="mt-4 text-sm text-muted">{t('Preparing image…')}</p>}
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting || imageBusy}>{t(isSubmitting ? 'Saving…' : 'Save profile')}</button>{!doctor && <SaveAnotherButton disabled={isSubmitting || imageBusy} />}<button type="button" className="button-secondary" disabled={isSubmitting || imageBusy} onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting || imageBusy}><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save profile')}</button>{!doctor && <SaveAnotherButton disabled={isSubmitting || imageBusy} />}<button type="button" className="button-secondary" disabled={isSubmitting || imageBusy} onClick={onCancel}>{t('Cancel')}</button></div>
     </form>
   );
 }

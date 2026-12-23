@@ -65,7 +65,7 @@ export default function PatientAccountLink({ patient }) {
         <p className="font-semibold">{t(active ? 'Linked account' : 'No active patient account link')}</p>
         {result.link && <><p className="mt-2 break-all">{t('Patient login account')}: <bdi>{result.link.user}</bdi></p><p className="mt-2">{t('Version')}: {result.version}</p>{(active ? result.link.linkedAt : result.link.revokedAt) && <p className="mt-2">{appointmentTime(active ? result.link.linkedAt : result.link.revokedAt, locale)}</p>}</>}
       </div>
-      <form noValidate onSubmit={handleSubmit(submit)} className="mt-5 space-y-5">
+      <form noValidate onSubmit={handleSubmit(submit)} className="workspace-form mt-5 space-y-5">
         <fieldset disabled={busy || blocked} className="space-y-5 disabled:opacity-60">
           {!active && <><PatientAccountPicker key={result.version} value={watch('userId')} onChange={value => setValue('userId', value, { shouldValidate: true })} error={errors.userId?.message} />
             <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1" {...register('identityVerified')} />{t('I verified this person and the selected patient account belong to this patient record.')}</label>

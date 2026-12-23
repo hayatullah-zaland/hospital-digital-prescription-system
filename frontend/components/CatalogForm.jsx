@@ -1,3 +1,5 @@
+import { Pill, Save } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -51,7 +53,8 @@ export default function CatalogForm({ isMedicine, record, onSave, onCancel, onBu
     finally { onBusy(false); }
   }
 
-  return <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+  return <form className="workspace-form" noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+      <FormHeader icon={Pill} title={isMedicine ? 'Medicine details' : 'Ingredient details'} />
     <fieldset disabled={isSubmitting} className="min-w-0 space-y-5"><legend className="sr-only">{t(isMedicine ? 'Medicine details' : 'Ingredient details')}</legend>
       <div className="grid gap-5 sm:grid-cols-2">{['code', 'name'].map(field => <div key={field}><label htmlFor={'catalog-' + field} className="form-label">{t(field === 'code' ? 'Catalog code' : 'Catalog name')}</label><input id={'catalog-' + field} className="form-input" readOnly={Boolean(record) && field === 'code'} maxLength={field === 'code' ? 40 : 150} {...register(field)} aria-invalid={Boolean(errors[field])} aria-describedby={errors[field] ? field + '-error' : undefined} />{errors[field] && <p id={field + '-error'} role="alert" className="field-error">{t(errors[field].message)}</p>}</div>)}</div>
       <p className="text-xs leading-6 text-muted">{t('Codes are unique and cannot be edited after creation. Ingredient names are also immutable.')}</p>
@@ -64,6 +67,6 @@ export default function CatalogForm({ isMedicine, record, onSave, onCancel, onBu
       </>}
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save catalog record')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting}><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save catalog record')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

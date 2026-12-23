@@ -1,3 +1,5 @@
+import { ClipboardPlus, Save } from 'lucide-react';
+import { FormHeader, FormSection } from './FormPresentation.jsx';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -39,18 +41,21 @@ export default function MedicalRecordForm({ record, onSave, onCancel }) {
     }
   }
 
-  return <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+  return <form className="workspace-form" noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+      <FormHeader icon={ClipboardPlus} title={'Medical note'} />
     <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
       <legend className="sr-only">{t('Medical note')}</legend>
-      {['symptoms', 'diagnosis', 'observations'].map(field => {
-        const labels = { symptoms: 'Symptoms', diagnosis: 'Diagnosis', observations: 'Observations (optional)' };
-        const limits = { symptoms: 1000, diagnosis: 500, observations: 2000 };
-        return <div key={field}>
-          <label htmlFor={'note-' + field} className="form-label">{t(labels[field])}</label>
-          <textarea id={'note-' + field} rows={field === 'diagnosis' ? 3 : 4} maxLength={limits[field]} className="form-input" {...register(field)} aria-invalid={Boolean(errors[field])} aria-describedby={errors[field] ? field + '-error' : undefined} />
-          {errors[field] && <p id={field + '-error'} role="alert" className="field-error">{t(errors[field].message)}</p>}
-        </div>;
-      })}
+      <FormSection title="Clinical details" number="01">
+        {['symptoms', 'diagnosis', 'observations'].map(field => {
+          const labels = { symptoms: 'Symptoms', diagnosis: 'Diagnosis', observations: 'Observations (optional)' };
+          const limits = { symptoms: 1000, diagnosis: 500, observations: 2000 };
+          return <div key={field} className={field === 'observations' ? 'sm:col-span-2' : ''}>
+            <label htmlFor={'note-' + field} className="form-label">{t(labels[field])}</label>
+            <textarea id={'note-' + field} rows={field === 'diagnosis' ? 3 : 4} maxLength={limits[field]} className="form-input" {...register(field)} aria-invalid={Boolean(errors[field])} aria-describedby={errors[field] ? field + '-error' : undefined} />
+            {errors[field] && <p id={field + '-error'} role="alert" className="field-error">{t(errors[field].message)}</p>}
+          </div>;
+        })}
+      </FormSection>
       <div className="rounded-xl border border-line bg-canvas p-4">
         <h2 className="font-semibold">{t('Measurements (optional)')}</h2>
         <p className="mt-2 text-xs leading-6 text-muted">{t('Enter recorded measurements with their units. Leave a field empty to omit or clear it.')}</p>
@@ -61,6 +66,6 @@ export default function MedicalRecordForm({ record, onSave, onCancel }) {
       </div>
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save draft')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting}><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save draft')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

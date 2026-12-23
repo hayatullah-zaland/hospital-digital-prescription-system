@@ -69,11 +69,11 @@ export default function PrescriptionFormPage() {
     if (addAnother) listPath = '/appointments';
     navigate(listPath, { replace: true, state: { savedRecord: { id: recordId, to: '/prescriptions/' + recordId, message: 'Prescription draft saved successfully.', listPath }, chooseVisit: addAnother } });
   }
-  return <section className="max-w-4xl">
+  return <section className="mx-auto max-w-4xl">
     <Link to={back} className="text-sm font-semibold text-accent underline underline-offset-4">{t(id ? 'Back to prescription' : 'Back to appointment')}</Link><h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit prescription draft' : 'Create prescription draft')}</h1>
     <CatalogNotice />
     {!data && !error && <p role="status" className="mt-7 text-soft">{t('Loading prescription…')}</p>}
     {error && <div className="mt-7 rounded-xl bg-danger-soft p-5"><p role="alert" className="text-sm leading-7 text-danger">{t(error)}</p><button type="button" className="button-secondary mt-4" onClick={() => setAttempt(attempt + 1)}>{t('Try again')}</button></div>}
-    {data && <div className="mt-7 rounded-2xl border border-line bg-surface p-5 sm:p-7"><div className="mb-6 rounded-xl bg-accent-soft p-4 text-sm text-accent"><p className="break-words font-semibold"><bdi>{data.visit.patient.name}</bdi></p><p className="mt-2"><bdi>{appointmentTime(data.visit.startAt, locale)}</bdi> · Asia/Kabul</p></div><PrescriptionForm key={id || appointmentId} record={data.record} onSave={save} onCancel={() => navigate(back)} /><Link to={'/prescriptions?patientId=' + data.visit.patient._id} className="mt-6 inline-block text-sm font-semibold text-accent underline">{t('Patient prescriptions')}</Link></div>}
+    {data && <div className="mt-7 form-card rounded-2xl border border-line bg-surface p-5 sm:p-7"><div className="mb-6 rounded-xl bg-accent-soft p-4 text-sm text-accent"><p className="break-words font-semibold"><bdi>{data.visit.patient.name}</bdi></p><p className="mt-2"><bdi>{appointmentTime(data.visit.startAt, locale)}</bdi> · Asia/Kabul</p></div><PrescriptionForm key={id || appointmentId} record={data.record} onSave={save} onCancel={() => navigate(back)} /><Link to={'/prescriptions?patientId=' + data.visit.patient._id} className="mt-6 inline-block text-sm font-semibold text-accent underline">{t('Patient prescriptions')}</Link></div>}
   </section>;
 }

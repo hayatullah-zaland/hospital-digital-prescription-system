@@ -64,13 +64,13 @@ export default function MedicalRecordFormPage() {
     navigate(listPath, { replace: true, state: { savedRecord: { id: recordId, to: '/medical-records/' + recordId, message: 'Medical note saved successfully.', listPath }, chooseVisit: addAnother } });
   }
 
-  return <section className="max-w-3xl">
+  return <section className="mx-auto max-w-3xl">
     <Link to={back} className="text-sm font-semibold text-accent underline underline-offset-4">{t(id ? 'Back to medical note' : 'Back to appointment')}</Link>
     <h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit medical note' : 'Create medical note')}</h1>
     <p className="mt-3 text-sm text-soft">{t('Save a draft, review the details, then finalize the note.')}</p>
     {!data && !error && <p role="status" className="mt-7 text-soft">{t('Loading medical note…')}</p>}
     {error && <div className="mt-7 rounded-xl bg-danger-soft p-5"><p role="alert" className="mb-4 text-sm text-danger">{t(error)}</p><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t('Try again')}</button></div>}
-    {data && <div className="mt-7 rounded-2xl border border-line bg-surface p-5 sm:p-7">
+    {data && <div className="mt-7 form-card rounded-2xl border border-line bg-surface p-5 sm:p-7">
       <div className="mb-6 rounded-xl bg-accent-soft p-4 text-sm text-accent"><p className="break-words font-semibold"><bdi>{data.patient?.name || t('Patient record unavailable')}</bdi></p>{data.appointment && <p className="mt-2"><bdi>{appointmentTime(data.appointment.startAt, locale)}</bdi> · Asia/Kabul</p>}</div>
       <MedicalRecordForm key={id || appointmentId} record={data.record} onSave={save} onCancel={() => navigate(back)} />
       {(data.appointment?._id || appointmentId) && <Link to={'/medical-records?appointmentId=' + (data.appointment?._id || appointmentId)} className="mt-6 inline-block text-sm font-semibold text-accent underline underline-offset-4">{t('View visit notes')}</Link>}

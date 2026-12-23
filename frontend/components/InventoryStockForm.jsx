@@ -1,3 +1,5 @@
+import { Boxes } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -57,8 +59,8 @@ export default function InventoryStockForm({ pharmacyId, action, pending, blocke
     }
     return save(body, values, receipt && event.nativeEvent.submitter?.value === 'another');
   }
-  return <form className="mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7" noValidate onSubmit={pending ? event => { event.preventDefault(); save(pending.body, pending.values, pending.addAnother); } : handleSubmit(submit)}>
-    <h2 className="text-xl font-bold">{t(receipt ? 'Receive stock batch' : 'Adjust batch stock')}</h2>
+  return <form className="workspace-form mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-7" noValidate onSubmit={pending ? event => { event.preventDefault(); save(pending.body, pending.values, pending.addAnother); } : handleSubmit(submit)}>
+    <FormHeader icon={Boxes} title={receipt ? 'Receive stock batch' : 'Adjust batch stock'} />
     <p className="text-sm leading-7 text-soft">{t('Use whole catalog stock units. Package sizes and dosage text are not converted automatically.')}</p>
     <fieldset disabled={busy || Boolean(pending) || blocked} className="min-w-0 space-y-5">
       {receipt ? <>
@@ -73,6 +75,6 @@ export default function InventoryStockForm({ pharmacyId, action, pending, blocke
     {pending && !busy && <p className="rounded-xl bg-accent-soft p-4 text-sm leading-7 text-accent">{t('This stock request may have completed. Its fields and original version remain locked. Reload inventory to review movements, or retry the exact same request. Leaving or refreshing the browser loses the in-memory retry key.')}</p>}
     {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}
     {(pending || error) && requestId && <p className="break-all text-xs text-muted">{t('Request reference')}: <bdi>{requestId}</bdi></p>}
-    <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy || blocked}>{t(busy ? 'Saving stock…' : pending ? 'Retry same stock request' : 'Confirm stock change')}</button>{receipt && !pending && <SaveAnotherButton disabled={busy || blocked} />}<button type="button" className="button-secondary" disabled={busy || Boolean(pending)} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="form-actions"><button className="button-primary" disabled={busy || blocked}>{t(busy ? 'Saving stock…' : pending ? 'Retry same stock request' : 'Confirm stock change')}</button>{receipt && !pending && <SaveAnotherButton disabled={busy || blocked} />}<button type="button" className="button-secondary" disabled={busy || Boolean(pending)} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

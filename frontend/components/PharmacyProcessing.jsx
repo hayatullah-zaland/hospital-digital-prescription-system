@@ -30,7 +30,7 @@ function TransitionForm({ item, onBusy, onSaved, onBlocked }) {
       onBlocked();
     } finally { onBusy(false); }
   }
-  return <form className="mt-5 space-y-4" noValidate onSubmit={handleSubmit(submit)}>
+  return <form className="workspace-form mt-5 space-y-4" noValidate onSubmit={handleSubmit(submit)}>
     <div><label htmlFor="pharmacy-processing-action" className="form-label">{t('Pharmacy action')}</label><select id="pharmacy-processing-action" className="form-input" {...register('action')}>{Object.entries(processingActions).filter(([action]) => item.status === 'queued' ? action === 'acknowledge' : action !== 'acknowledge').map(([action, label]) => <option value={action} key={action}>{t(label)}</option>)}</select></div>
     <div><label htmlFor="pharmacy-processing-reason" className="form-label">{t('Processing reason (2–500)')}</label><input id="pharmacy-processing-reason" className="form-input" maxLength={500} {...register('reason')} aria-invalid={Boolean(errors.reason)} />{errors.reason && <p role="alert" className="field-error">{t(errors.reason.message)}</p>}</div>
     {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}

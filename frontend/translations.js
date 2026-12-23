@@ -5,6 +5,15 @@ import { messageTranslations } from './messages.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Announcement details': 'د خبرتیا معلومات',
+    'Message details': 'د پیغام معلومات',
+    'Review the information before saving.': 'له خوندي کولو مخکې معلومات وګورئ.',
+    'Personal information': 'شخصي معلومات',
+    'Contact information': 'د اړیکې معلومات',
+    'Professional details': 'مسلکي معلومات',
+    'Clinical details': 'د معاینې معلومات',
+    'Pharmacy information': 'د فارمسي معلومات',
+    'Ingredient pair details': 'د دوو اجزاوو معلومات',
     'View saved record': 'ثبت شوی ریکارډ وګوره',
     'Pharmacy registered successfully.': 'فارمسي په بریالیتوب ثبت شوه.',
     'Choose the next visit before creating another draft.': 'د بلې مسودې له جوړولو مخکې راتلونکی ملاقات غوره کړئ.',
@@ -1465,6 +1474,15 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Announcement details': 'معلومات اطلاعیه',
+    'Message details': 'معلومات پیام',
+    'Review the information before saving.': 'پیش از ذخیره، معلومات را بررسی کنید.',
+    'Personal information': 'معلومات شخصی',
+    'Contact information': 'معلومات تماس',
+    'Professional details': 'معلومات مسلکی',
+    'Clinical details': 'معلومات معاینه',
+    'Pharmacy information': 'معلومات دواخانه',
+    'Ingredient pair details': 'معلومات دو مادهٔ تشکیل\u200cدهنده',
     'View saved record': 'دیدن ریکارد ثبت\u200cشده',
     'Pharmacy registered successfully.': 'دواخانه با موفقیت ثبت شد.',
     'Choose the next visit before creating another draft.': 'پیش از ایجاد مسودهٔ بعدی، ملاقات بعدی را انتخاب کنید.',

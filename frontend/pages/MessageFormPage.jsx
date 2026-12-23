@@ -1,9 +1,10 @@
+import { FormHeader } from '../components/FormPresentation.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Send } from 'lucide-react';
+import { Send, MessageSquareText } from 'lucide-react';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { roleNames } from '../roles.js';
 import { messageError, messagesUpdated, personName } from '../messages.js';
@@ -72,7 +73,8 @@ export default function MessageFormPage() {
   }
   const selected = watch('recipientId');
   return <section className="max-w-3xl"><Link to="/messages" className="font-semibold text-accent underline">{t('Back to messages')}</Link><h1 className="mt-5 text-3xl font-bold">{t(replyTo ? 'Reply' : 'New message')}</h1><p className="mt-3 text-sm leading-7 text-muted">{t('For general staff communication. Use the protected clinical workflows for patient details. Messages do not grant medical access.')}</p>
-    <form className="mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-7" noValidate onSubmit={pending ? event => { event.preventDefault(); send(); } : handleSubmit(send)}>
+    <form className="workspace-form mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-7" noValidate onSubmit={pending ? event => { event.preventDefault(); send(); } : handleSubmit(send)}>
+      <FormHeader icon={MessageSquareText} title="Message details" />
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-danger">{t(error)}</p>}{recipientError && <div><p role="alert" className="text-danger">{t(recipientError)}</p><button type="button" className="button-secondary mt-3" onClick={() => setRecipientAttempt(recipientAttempt + 1)}>{t('Try again')}</button></div>}
       {!recipientsReady && !recipientError && <p role="status" className="text-sm text-muted">{t('Loading staff accounts…')}</p>}
       {recipientsReady && recipients.length === 0 && <p role="status" className="text-sm text-muted">{t('No eligible staff accounts are available.')}</p>}
@@ -81,6 +83,6 @@ export default function MessageFormPage() {
         <div><label className="form-label" htmlFor="message-recipient">{t('Recipient')}</label><select id="message-recipient" className="form-input" {...register('recipientId')} value={selected} aria-invalid={Boolean(errors.recipientId)}><option value="">{t('Choose a staff recipient.')}</option>{selected && !recipients.some(person => person._id === selected) && <option value={selected}>{t('Selected recipient')} · {selected}</option>}{recipients.map(person => <option key={person._id} value={person._id}>{personName(person)} · {t(roleNames[person.role])}</option>)}</select>{errors.recipientId && <p role="alert" className="field-error">{t(errors.recipientId.message)}</p>}</div>
         <div><label htmlFor="message-subject" className="form-label">{t('Subject')}</label><input id="message-subject" maxLength={100} className="form-input" {...register('subject')} aria-invalid={Boolean(errors.subject)} />{errors.subject && <p role="alert" className="field-error">{t(errors.subject.message)}</p>}</div>
         <div><label htmlFor="message-body" className="form-label">{t('Message text')}</label><textarea id="message-body" rows={7} maxLength={2000} className="form-input" {...register('body')} aria-invalid={Boolean(errors.body)} />{errors.body && <p role="alert" className="field-error">{t(errors.body.message)}</p>}</div>
-      </fieldset><div className="flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={busy || !ready || !recipientsReady}><Send size={17} aria-hidden="true" />{t(busy ? 'Sending…' : pending ? 'Retry same message' : 'Send message')}</button><Link to="/messages" className="button-secondary">{t('Cancel')}</Link></div>
+      </fieldset><div className="form-actions"><button type="submit" className="button-primary" disabled={busy || !ready || !recipientsReady}><Send size={17} aria-hidden="true" />{t(busy ? 'Sending…' : pending ? 'Retry same message' : 'Send message')}</button><Link to="/messages" className="button-secondary">{t('Cancel')}</Link></div>
     </form></section>;
 }

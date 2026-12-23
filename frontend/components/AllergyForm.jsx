@@ -1,3 +1,5 @@
+import { ShieldAlert, Save } from 'lucide-react';
+import { FormHeader } from './FormPresentation.jsx';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -54,7 +56,8 @@ export default function AllergyForm({ record, onSave, onCancel, onBusy }) {
     } finally { onBusy(false); }
   }
 
-  return <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+  return <form className="workspace-form" noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting}>
+      <FormHeader icon={ShieldAlert} title={'Allergy report'} />
     <fieldset disabled={isSubmitting} className="min-w-0 space-y-5"><legend className="sr-only">{t('Allergy report')}</legend>
       <div><label htmlFor="allergy-substance" className="form-label">{t('Reported substance')}</label><input id="allergy-substance" className="form-input" maxLength={150} {...register('substance')} aria-invalid={Boolean(errors.substance)} aria-describedby={errors.substance ? 'substance-error' : undefined} />{errors.substance && <p id="substance-error" role="alert" className="field-error">{t(errors.substance.message)}</p>}</div>
       <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="allergy-kind" className="form-label">{t('Report kind')}</label><select id="allergy-kind" className="form-input" {...register('kind')}>{Object.entries(allergyKinds).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></div><div><label htmlFor="allergy-source" className="form-label">{t('Report source')}</label><select id="allergy-source" className="form-input" {...register('source')}>{Object.entries(allergySources).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></div></div>
@@ -64,6 +67,6 @@ export default function AllergyForm({ record, onSave, onCancel, onBusy }) {
       {record ? <div className="space-y-4 rounded-xl border border-accent-line bg-accent-soft p-4"><div><label htmlFor="allergy-review" className="form-label">{t('Clinical review')}</label><select id="allergy-review" className="form-input" {...register('review')}><option value="">{t('Apply automatic review rules')}</option>{Object.entries(allergyStatuses).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select><p className="mt-3 text-xs leading-6 text-soft">{t('Clinical changes reset review to unconfirmed unless you explicitly review them now. Notes alone keep the current review.')}</p></div><div><label htmlFor="allergy-reason" className="form-label">{t('Update reason')}</label><textarea id="allergy-reason" rows={3} maxLength={500} className="form-input" {...register('reason')} aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'reason-error' : undefined} />{errors.reason && <p id="reason-error" role="alert" className="field-error">{t(errors.reason.message)}</p>}</div></div> : <p className="rounded-xl bg-accent-soft p-4 text-sm text-accent">{t('New reports are unconfirmed. Clinical review is a separate, reasoned update.')}</p>}
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save allergy report')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="form-actions"><button type="submit" className="button-primary" disabled={isSubmitting}><Save size={17} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save allergy report')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

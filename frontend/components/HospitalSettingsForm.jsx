@@ -1,6 +1,7 @@
+import { FormHeader } from './FormPresentation.jsx';
 import { useForm } from 'react-hook-form';
 import { useState } from 'react';
-import { Cross, ImagePlus } from 'lucide-react';
+import { Cross, ImagePlus, Building2 } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
@@ -58,8 +59,8 @@ export default function HospitalSettingsForm({ settings, onSaved, onBusy }) {
       else onSaved(null, 'The update could not be confirmed. Review the reloaded settings before making another change.');
     } finally { onBusy(false); }
   }
-  return <form noValidate onSubmit={handleSubmit(save)} className="mt-6 rounded-2xl border border-line bg-surface p-6">
-    <h2 className="text-xl font-bold">{t('Edit hospital information')}</h2>
+  return <form noValidate onSubmit={handleSubmit(save)} className="workspace-form mt-6 rounded-2xl border border-line bg-surface p-6">
+    <FormHeader icon={Building2} title={'Edit hospital information'} />
     <p className="mt-2 text-sm text-muted">{t('Only administrators can change the hospital name and logo. Saved changes appear on login and in the navbar.')}</p>
     <fieldset disabled={isSubmitting || imageBusy} className="mt-5 grid gap-4 sm:grid-cols-2">
       <div className="flex flex-wrap items-center gap-5 rounded-xl border border-accent-line bg-accent-soft p-4 sm:col-span-2">
@@ -83,6 +84,6 @@ export default function HospitalSettingsForm({ settings, onSaved, onBusy }) {
       <div className="sm:col-span-2"><label htmlFor="setting-reason" className="form-label">{t('Reason')}</label><textarea id="setting-reason" className="form-input" {...register('reason')} />{errors.reason && <p role="alert" className="field-error">{t(errors.reason.message)}</p>}</div>
     </fieldset>
     {errors.root && <p role="alert" className="field-error mt-4">{t(errors.root.message)}</p>}
-    <button disabled={isSubmitting || imageBusy || Boolean(imageError) || !isDirty} className="button-primary mt-5">{t(isSubmitting ? 'Saving…' : 'Save hospital settings')}</button>
+    <div className="form-actions"><button disabled={isSubmitting || imageBusy || Boolean(imageError) || !isDirty} className="button-primary">{t(isSubmitting ? 'Saving…' : 'Save hospital settings')}</button></div>
   </form>;
 }

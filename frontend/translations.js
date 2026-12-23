@@ -5,6 +5,7 @@ import { messageTranslations } from './messages.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Keep your account secure.': 'خپل حساب خوندي وساتئ.',
     'Announcement details': 'د خبرتیا معلومات',
     'Message details': 'د پیغام معلومات',
     'Review the information before saving.': 'له خوندي کولو مخکې معلومات وګورئ.',
@@ -1474,6 +1475,7 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Keep your account secure.': 'حساب خود را مصون نگه دارید.',
     'Announcement details': 'معلومات اطلاعیه',
     'Message details': 'معلومات پیام',
     'Review the information before saving.': 'پیش از ذخیره، معلومات را بررسی کنید.',

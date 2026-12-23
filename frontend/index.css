@@ -484,6 +484,46 @@ html:not([lang="en"]) .tracking-wider {
   .workspace-form .form-input { transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
 }
 
+/* دا بڼه یوازې My account ته ده؛ د نورو کاروونکو د سمون بڼه جلا پاتې کېږي. */
+.workspace-content section.my-account-page { max-width: 88rem; }
+.my-account-page .account-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.my-account-page .account-profile-editor { overflow: hidden; padding: 0; box-shadow: 0 5px 24px rgb(15 23 42 / 4%); }
+.my-account-page .account-panel-heading { display: flex; align-items: center; gap: .9rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--line); }
+.my-account-page .account-heading-icon,
+.my-account-page .account-security-icon { display: grid; flex-shrink: 0; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: .85rem; background: var(--accent-soft); color: var(--accent); }
+.my-account-page .account-profile-editor > .account-editor-body { display: grid; align-items: start; gap: 1.75rem; margin: 0; padding: 1.5rem; border: 0; border-radius: 0; background: transparent; }
+.my-account-page .account-photo-panel { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 1.25rem; padding: 1.5rem 1.1rem; border: 1px solid var(--accent-line); border-radius: 1rem; background: linear-gradient(155deg, var(--accent-soft), var(--surface) 65%, var(--success-soft)); }
+.my-account-page .account-profile-avatar { width: 7rem; height: 7rem; border: 5px solid var(--surface); font-size: 2.25rem; box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 15%, transparent); }
+.my-account-page .account-photo-identity { width: 100%; text-align: center; }
+.my-account-page .account-photo-panel input[type="file"] { max-width: 100%; font-size: .75rem; }
+.my-account-page .account-profile-fields { min-width: 0; align-self: center; }
+.my-account-page .account-save-hint { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--canvas); font-size: .8rem; line-height: 1.8; color: var(--muted); }
+.my-account-page .account-profile-editor > .form-actions { justify-content: space-between; margin: 0; padding: 1rem 1.5rem; background: var(--canvas); }
+.my-account-page .account-profile-editor > [role="status"],
+.my-account-page .account-profile-editor > [role="alert"] { margin-inline: 1.5rem; }
+.my-account-page .account-security-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: 0 3px 15px rgb(15 23 42 / 3%); }
+.my-account-page .account-security-toggle { display: flex; width: 100%; align-items: center; gap: 1rem; padding: 1.25rem 1.5rem; text-align: start; }
+.my-account-page .account-security-toggle:hover { background: var(--canvas); }
+.my-account-page .account-security-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.my-account-page .account-security-icon { background: var(--success-soft); color: var(--success); }
+.my-account-page .account-security-panel .workspace-form { padding: 1.5rem; border: 0; border-radius: 0; box-shadow: none; }
+.my-account-page .account-security-panel .form-intro { display: none; }
+.my-account-page .account-security-panel fieldset { display: grid; gap: 1.25rem; padding: 1.25rem; }
+.my-account-page .account-security-panel fieldset > * { min-width: 0; margin: 0; }
+@container workspace-form (min-width: 720px) {
+  .my-account-page .account-editor-body { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+  .my-account-page .account-security-panel fieldset { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 479px) {
+  .my-account-page .account-panel-heading,
+  .my-account-page .account-profile-editor > .account-editor-body,
+  .my-account-page .account-profile-editor > .form-actions,
+  .my-account-page .account-security-toggle,
+  .my-account-page .account-security-panel .workspace-form { padding: 1rem; }
+  .my-account-page .account-panel-heading { align-items: flex-start; }
+  .my-account-page .account-heading-icon { width: 2.4rem; height: 2.4rem; }
+}
+
 /* په کمپیوټر کې Sidebar کوچنی کوو؛ نښې او د کیبورډ لینکونه پاتې وي. */
 .sidebar-navigation .sidebar-link[hidden] {
   display: none;

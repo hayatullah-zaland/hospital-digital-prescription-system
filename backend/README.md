@@ -194,7 +194,8 @@ React او Backend په یوه Render Free Web Service کې د repository د roo
 `render.yaml` له لارې خپرېږي. د Atlas اتصال، لومړي اډمین، پټو تنظیماتو او
 ازموینې ګامونه په [پښتو لارښود](docs/FREE_DEPLOYMENT_PS.md) کې دي.
 
-د ۲۰۲۶-۱۲-۲۳ ازمایښتي خپرونه: https://hospital-rx-demo.onrender.com اوس Live
-دی. د کاروونکي په غوښتنه ۲۴ collections او ۲۹ ازمایښتي ریکارډونه Atlas ته
+د ۲۰۲۶-۱۲-۲۳ ازمایښتي خپرونه: https://bost-lt3e.onrender.com اوس د `bost` په نوم
+Live دی. Render لینک ته `lt3e` ورزیات کړی؛ پخوانی خدمت هم لا فعال دی او دواړه
+هماغه آنلاین DB کاروي. د کاروونکي په غوښتنه ۲۴ collections او ۲۹ ازمایښتي ریکارډونه Atlas ته
 انتقال او تایید شول. اته آنلاین HTTP/API checks بریالي دي. محلي او آنلاین
 ډیټابېسونه جلا دي؛ اتومات sync نه لري.

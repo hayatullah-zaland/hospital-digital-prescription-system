@@ -16,7 +16,9 @@
 Production کې Express د React build او API ګډ ادرس، SPA fallback، د DB
 چمتووالي `/healthz` او محدود Login هڅې لري. اختیاري startup bootstrap یوازې
 تش users لېست ته لومړی اډمین جوړوي؛ موجود حساب نه بدلوي او عامه Signup نشته.
-ازمایښتي cloud خدمت اوس په https://hospital-rx-demo.onrender.com کې Live دی.
+ازمایښتي cloud خدمت اوس په https://bost-lt3e.onrender.com کې د `bost` په نوم Live دی.
+Render لینک ته `lt3e` ورزیات کړی. پخوانی خدمت هم فعال دی؛ دواړه هماغه آنلاین
+DB کاروي. د نوم د بدلون لپاره معلومات بیا نه دي کاپي شوي.
 د کاروونکي په غوښتنه ۲۴ collections او ۲۹ محلي ازمایښتي ریکارډونه Atlas ته
 کاپي او محتوا یې پرتله شوه. د اصلي signing key او د حسابونو password hashes
 ساتل شوي. اته آنلاین HTTP/API checks بریالي شول؛ د ټولو کاري جریانونو بشپړه

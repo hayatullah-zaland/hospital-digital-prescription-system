@@ -1,7 +1,7 @@
 # یو وړیا خدمت: React build او Express API په یوه ادرس.
 services:
   - type: web
-    name: hospital-rx-demo
+    name: bost
     runtime: node
     plan: free
     branch: main

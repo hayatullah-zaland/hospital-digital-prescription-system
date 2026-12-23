@@ -6,9 +6,14 @@ Service کې چلېږي؛ MongoDB Atlas معلومات ساتي. نوی source �
 
 ## د ۲۰۲۶-۱۲-۲۳ بشپړه شوې خپرونه
 
-- آنلاین سیستم: https://hospital-rx-demo.onrender.com
-- چمتووالی: https://hospital-rx-demo.onrender.com/healthz
+- آنلاین سیستم: https://bost-lt3e.onrender.com
+- چمتووالی: https://bost-lt3e.onrender.com/healthz
 - Render Free Web Service او موجود Atlas Free/M0 cluster کارول شوي دي.
+- د کاروونکي په غوښتنه د خدمت نوم `bost` دی. د موجود خدمت نوم بدلولو
+  پخوانی لینک بدل نه کړ؛ نو په همدې نوم نوی Free خدمت خپور شو. Render ورته
+  `bost-lt3e.onrender.com` پته وټاکله؛ عین `bost.onrender.com` پته نه ده ورکړل شوې.
+  پخوانی https://hospital-rx-demo.onrender.com هم لا فعال دی. دواړه خدمتونه
+  هماغه آنلاین DB کاروي؛ معلومات بیا نه دي کاپي شوي. په نوي لینک کې بیا Login وکړئ.
 - د کاروونکي په څرګنده غوښتنه ټول اوسني محلي ازمایښتي معلومات جلا
   `hospital_rx_demo` ډیټابېس ته کاپي شول. د ۲۴ collections د اسنادو محتوا
   له سرچینې سره پرتله او تایید شوه؛ ټول ۲۹ ریکارډونه انتقال شول.
@@ -38,6 +43,13 @@ restoration، د Login وروسته Dashboard API، د patient لپاره د adm
 آنلاین ارزونه لا جلا عملي ازموینه غواړي.
 
 لاندې ګامونه د راتلونکې نوې خپرونې یا بیا تنظیم لپاره ساتل شوي دي.
+
+د `bost` خپرونې لپاره پنځه پټ/عمومي environment تنظیمات له پخواني خدمت سره
+پرتله او برابر وو؛ Free پلان او د Atlas مجاز outbound IP ranges هم تایید شول.
+د نوي لینک DB health، Login پاڼه، بې token د API منع، مستقیم SPA لینک او
+JavaScript فایل، له پخواني خدمت سره برابر branding او د نامعلوم API JSON 404
+بریالي وو. د نوم د دې بدلون لپاره نوی ازمایښتي حساب یا DB ریکارډ نه دی جوړ شوی؛
+د غوښتنلیک کوډ نه دی بدل شوی او بشپړ test suite بیا نه دی چلول شوی.
 
 ## ۱. حسابونه او جلا ډیټابېس
 

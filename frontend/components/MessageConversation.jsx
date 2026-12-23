@@ -6,11 +6,12 @@ import { z } from 'zod';
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Send } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
-import { appointmentTime, kabulDate } from '../appointments.js';
+import { kabulDate } from '../appointments.js';
 import { messageError, messagesUpdated, personName } from '../messages.js';
 import { roleNames } from '../roles.js';
 import UserAvatar from './UserAvatar.jsx';
 import MessagePresence from './MessagePresence.jsx';
+import MessageTimestamp from './MessageTimestamp.jsx';
 import api from '../http.js';
 
 const schema = z.object({ body: z.string().trim().min(1, 'Please complete all message fields.').max(2000, 'Message text is too long.').regex(/^[^<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u, 'Use plain text without HTML.') });
@@ -123,7 +124,7 @@ export default function MessageConversation({ personId, drafts }) {
           <p className={'mb-1 text-xs font-bold ' + (mine ? 'text-accent' : 'text-secondary')}><bdi>{mine ? t('You') : personName(person)}</bdi></p>
           {item.subject !== 'Staff conversation' && <p dir="auto" className="mb-1 break-words text-xs font-semibold text-muted">{item.subject}</p>}
           <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]">{item.body}</p>
-          <div className="mt-2 flex items-center justify-end gap-2 text-[10px] text-muted"><time dateTime={item.createdAt}>{appointmentTime(item.createdAt, locale)}</time>{mine && <span title={t(item.readAt ? 'Read' : 'Sent message')} aria-label={t(item.readAt ? 'Read' : 'Sent message')}>{item.readAt ? <CheckCheck size={15} className="text-secondary" /> : <Check size={15} />}</span>}</div>
+          <div className="mt-2 flex items-center justify-end gap-2 border-t border-line pt-1.5"><MessageTimestamp value={item.createdAt} />{mine && <span className="shrink-0 text-muted" title={t(item.readAt ? 'Read' : 'Sent message')} aria-label={t(item.readAt ? 'Read' : 'Sent message')}>{item.readAt ? <CheckCheck size={15} className="text-secondary" /> : <Check size={15} />}</span>}</div>
         </article></div></Fragment>;
       })}
     </div>

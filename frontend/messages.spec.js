@@ -94,6 +94,9 @@ test('recipient toast includes avatar and role, disappears after ten seconds and
   const toast = page.locator('.message-toast');
   await expect(toast).toContainText('Fictional Doctor Example'); await expect(toast).toContainText('Doctor');
   await expect(toast.locator('img')).toHaveAttribute('src', avatar);
+  await expect(toast.locator('time')).toHaveAttribute('datetime', item.createdAt);
+  await expect(toast.locator('time')).toContainText('18 Dec 2026');
+  await expect(toast.locator('time')).toContainText('10:30');
   expect(state.writes).toHaveLength(0);
   await page.clock.fastForward(9900); await expect(toast).toBeVisible();
   await page.clock.fastForward(100); await expect(toast).toHaveCount(0);
@@ -488,4 +491,44 @@ test('presence heartbeats stop on logout and do not run for patient accounts', a
   await expect(page).toHaveURL(/\/login$/);
   const stopped = state.heartbeats;
   await page.clock.fastForward(60000); expect(state.heartbeats).toBe(stopped);
+});
+
+
+test.describe('message sending dates', () => {
+  test.use({ timezoneId: 'America/New_York' });
+  test('server send dates remain visible in Kabul time after sending, reload and language changes', async ({ page }, info) => {
+    const state = await setup(page);
+    const sentAt = '2026-12-22T20:15:00Z';
+    const receivedAt = '2026-12-22T19:00:00Z';
+    state.messages = [{ ...item, createdAt: receivedAt }];
+    await page.route('**/api/messages', async route => {
+      const payload = route.request().postDataJSON();
+      const saved = { ...item, _id: laterId, sender: admin, recipient: doctor, body: payload.body, subject: payload.subject, createdAt: sentAt };
+      state.messages.push(saved);
+      await route.fulfill({ status: 201, json: { message: saved } });
+    });
+    await page.goto('/messages?person=' + doctor);
+    await page.getByLabel('Message text', { exact: true }).fill('Fictional timestamp check');
+    await page.getByRole('button', { name: 'Send message', exact: true }).click();
+    const outgoing = page.getByRole('article', { name: 'Sent message', exact: true }).locator('time');
+    const incoming = page.getByRole('article', { name: 'Received message', exact: true }).locator('time');
+    await expect(outgoing).toHaveAttribute('datetime', sentAt);
+    await expect(outgoing).toContainText('23 Dec 2026');
+    await expect(outgoing).toContainText('00:45');
+    await expect(incoming).toContainText('22 Dec 2026');
+    await expect(incoming).toContainText('23:30');
+    await expect(outgoing).toHaveAttribute('title', 'Sent at (Kabul time): 23 Dec 2026, 00:45');
+    await page.reload();
+    await expect(outgoing).toContainText('23 Dec 2026');
+    for (const language of ['ps', 'fa', 'en']) {
+      await page.locator('#ui-language').selectOption(language);
+      const label = translations[language]?.['Sent message'] || 'Sent message';
+      const timestamp = page.getByRole('article', { name: label, exact: true }).locator('time');
+      await expect(timestamp).toBeVisible();
+      await expect(timestamp).toHaveAttribute('datetime', sentAt);
+      await expect(timestamp).toHaveAttribute('title', new RegExp((translations[language]?.['Sent at (Kabul time)'] || 'Sent at (Kabul time)').replace(/[()]/g, '\\$&')));
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    }
+    await page.screenshot({ path: info.outputPath('message-send-dates.png'), fullPage: true });
+  });
 });

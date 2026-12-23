@@ -14,6 +14,7 @@ export function personName(person) {
 
 export const messageTranslations = {
   ps: {
+    'Sent at (Kabul time)': 'د لېږلو وخت (د کابل وخت)',
     'Status unavailable': 'حالت نه دی معلوم',
     'No conversations match these filters.': 'له دې چاڼ سره سمې خبرې ونه موندل شوې.',
     'Chats': 'خبرې',
@@ -56,6 +57,7 @@ export const messageTranslations = {
     '{count} unread messages': '{count} نالوستل شوي پیغامونه',
   },
   fa: {
+    'Sent at (Kabul time)': 'زمان ارسال (به وقت کابل)',
     'Status unavailable': 'وضعیت نامعلوم',
     'No conversations match these filters.': 'گفتگویی مطابق این فیلترها یافت نشد.',
     'Chats': 'گفتگوها',

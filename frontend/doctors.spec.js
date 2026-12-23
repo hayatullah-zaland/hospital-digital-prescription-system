@@ -178,6 +178,9 @@ test('admin creates one doctor login, then a profile without losing the account 
   await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
   await expect.poll(() => Boolean(finish)).toBe(true);
   finish();
+  await expect(page).toHaveURL(/\/doctors$/);
+  await expect(page.getByText('Doctor profile created successfully.')).toBeVisible();
+  await page.getByRole('link', { name: 'View saved record', exact: true }).click();
   await expect(page).toHaveURL(new RegExp('/doctors/' + doctorId + '$'));
   await expect(page.getByRole('heading', { name: doctor.user.name })).toBeVisible();
   expect(accountSaves).toBe(1);

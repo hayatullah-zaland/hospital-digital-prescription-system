@@ -41,6 +41,41 @@ async function receive(page, external = false) {
 }
 async function confirm(page) { page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Confirm stock change', exact: true }).click(); }
 
+test('repeat receipt retains its intent and request ID after an uncertain result, then starts a fresh batch', async ({ page }) => {
+  await setup(page, 'external_pharmacist');
+  const requests = [];
+  await page.route('**' + base + '/batches', route => {
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 1) return route.fulfill({ status: 500, json: {} });
+    return route.fulfill({ status: 201, json: { batch } });
+  });
+  await open(page);
+  await receive(page, true);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Save and add another', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Retry same stock request', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Batch number (2–80)')).toHaveValue('DEMO-LOT-NEW');
+  await expect(page.getByLabel('Batch number (2–80)')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save and add another', exact: true })).toHaveCount(0);
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Retry same stock request', exact: true }).click();
+  await expect(page.getByText('Inventory change recorded. Review refreshed batches, summary and movements.')).toBeVisible();
+  await expect(page.getByLabel('Batch number (2–80)')).toHaveValue('');
+  await expect(page.getByLabel('Catalog medicine reference', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Received stock units (1–1000000)')).toHaveValue('');
+  expect(requests[1]).toEqual(requests[0]);
+  await page.getByLabel('Catalog medicine reference', { exact: true }).fill(medicineId);
+  await page.getByLabel('Batch number (2–80)').fill('DEMO-LOT-NEXT');
+  await page.getByLabel('Exact expiry time (Asia/Kabul)').fill('2029-01-01T12:00');
+  await page.getByLabel('Received stock units (1–1000000)').fill('100');
+  await page.getByLabel('Stock change reason (2–500)').fill('Fictional next receipt');
+  await confirm(page);
+  await expect(page.getByRole('button', { name: 'Receive stock batch', exact: true })).toBeVisible();
+  expect(requests.length).toBe(3);
+  expect(requests[2].requestId).not.toBe(requests[0].requestId);
+  await expect(page.locator('tbody tr.bg-success-soft')).toHaveCount(1);
+});
+
 for (const role of ['hospital_admin', 'hospital_pharmacist', 'external_pharmacist']) {
   test(role + ' opens scoped stock from sidebar and independently pages batches and movements', async ({ page }) => {
     await setup(page, role); const queries = [];

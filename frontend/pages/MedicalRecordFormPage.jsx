@@ -49,11 +49,19 @@ export default function MedicalRecordFormPage() {
     return () => controller.abort();
   }, [id, appointmentId, user.id, attempt]);
 
-  async function save(details) {
+  async function save(details, addAnother) {
     let response;
     if (id) response = await api.patch('/medical-records/' + id, details);
     else response = await api.post('/medical-records', { appointmentId, ...details });
-    navigate('/medical-records/' + response.data.medicalRecord._id, { replace: true, state: { message: 'Medical note saved successfully.' } });
+    const recordId = response.data.medicalRecord._id;
+    if (id) {
+      navigate('/medical-records/' + recordId, { replace: true, state: { message: 'Medical note saved successfully.' } });
+      return;
+    }
+    // د بلې مسودې لپاره لومړی مناسبه لیدنه غوره کېږي.
+    let listPath = '/medical-records';
+    if (addAnother) listPath = '/appointments';
+    navigate(listPath, { replace: true, state: { savedRecord: { id: recordId, to: '/medical-records/' + recordId, message: 'Medical note saved successfully.', listPath }, chooseVisit: addAnother } });
   }
 
   return <section className="max-w-3xl">

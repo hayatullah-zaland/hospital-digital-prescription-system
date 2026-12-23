@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 
 const schema = z.object({
@@ -20,13 +21,13 @@ export default function MedicalRecordForm({ record, onSave, onCancel }) {
     },
   });
 
-  async function save(values) {
+  async function save(values, event) {
     try {
       // تشې اندازې نه لېږو؛ {} په Draft کې دواړه اندازې پاکوي.
       const details = { symptoms: values.symptoms, diagnosis: values.diagnosis, observations: values.observations, vitals: {} };
       if (values.temperatureC !== '') details.vitals.temperatureC = Number(values.temperatureC);
       if (values.weightKg !== '') details.vitals.weightKg = Number(values.weightKg);
-      await onSave(details);
+      await onSave(details, !record && event.nativeEvent.submitter?.value === 'another');
     } catch (error) {
       if (error.response?.status === 401) return;
       let message = 'Unable to save the note. Your input is kept; check the record list before trying again.';
@@ -60,6 +61,6 @@ export default function MedicalRecordForm({ record, onSave, onCancel }) {
       </div>
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save draft')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save draft')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

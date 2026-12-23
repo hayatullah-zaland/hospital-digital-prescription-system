@@ -1,6 +1,7 @@
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import MedicinePicker from './MedicinePicker.jsx';
 import { prescriptionError } from '../prescriptions.js';
@@ -23,7 +24,7 @@ export default function PrescriptionForm({ record, onSave, onCancel }) {
   const lines = watch('medicines');
   const selectedIds = [];
   for (const line of lines) selectedIds.push(line.medicineId);
-  async function save(values) {
+  async function save(values, event) {
     const seen = new Set();
     for (const line of values.medicines) {
       if (seen.has(line.medicineId)) return setError('root', { message: 'Include 1 to 20 distinct medicines.' });
@@ -38,7 +39,7 @@ export default function PrescriptionForm({ record, onSave, onCancel }) {
       if (Object.keys(details).length === 0) return setError('root', { message: 'Change the draft or explicitly refresh its medicine snapshots.' });
       details.revision = record.revision;
     }
-    try { await onSave(details); }
+    try { await onSave(details, !record && event.nativeEvent.submitter?.value === 'another'); }
     catch (error) { if (error.response?.status !== 401) setError('root', { message: prescriptionError(error) }); }
   }
   function add(medicine) {
@@ -70,6 +71,6 @@ export default function PrescriptionForm({ record, onSave, onCancel }) {
       <div><label htmlFor="rx-notes" className="form-label">{t('Notes (optional)')}</label><textarea id="rx-notes" rows={3} maxLength={1000} className="form-input" {...register('notes')} aria-invalid={Boolean(errors.notes)} aria-describedby={errors.notes ? 'rx-notes-error' : undefined} />{errors.notes && <p id="rx-notes-error" role="alert" className="field-error">{t(errors.notes.message)}</p>}</div>
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save prescription draft')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save prescription draft')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

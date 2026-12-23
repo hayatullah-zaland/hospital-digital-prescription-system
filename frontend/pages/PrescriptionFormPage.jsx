@@ -52,14 +52,22 @@ export default function PrescriptionFormPage() {
     load();
     return () => controller.abort();
   }, [id, appointmentId, user.id, attempt]);
-  async function save(details) {
+  async function save(details, addAnother) {
     let response;
     if (id) response = await api.patch('/prescriptions/' + id, details);
     else {
       details.appointmentId = appointmentId;
       response = await api.post('/prescriptions/drafts', details);
     }
-    navigate('/prescriptions/' + response.data.prescription._id, { replace: true, state: { message: 'Prescription draft saved successfully.' } });
+    const recordId = response.data.prescription._id;
+    if (id) {
+      navigate('/prescriptions/' + recordId, { replace: true, state: { message: 'Prescription draft saved successfully.' } });
+      return;
+    }
+    // د بلې مسودې لپاره لومړی مناسبه لیدنه غوره کېږي.
+    let listPath = '/prescriptions';
+    if (addAnother) listPath = '/appointments';
+    navigate(listPath, { replace: true, state: { savedRecord: { id: recordId, to: '/prescriptions/' + recordId, message: 'Prescription draft saved successfully.', listPath }, chooseVisit: addAnother } });
   }
   return <section className="max-w-4xl">
     <Link to={back} className="text-sm font-semibold text-accent underline underline-offset-4">{t(id ? 'Back to prescription' : 'Back to appointment')}</Link><h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit prescription draft' : 'Create prescription draft')}</h1>

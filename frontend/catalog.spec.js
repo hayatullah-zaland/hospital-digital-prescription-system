@@ -67,6 +67,9 @@ for (const role of ['hospital_admin', 'hospital_pharmacist']) {
     await page.getByLabel('Catalog name').fill(' Fictional New Ingredient ');
     await page.getByRole('button', { name: 'Save catalog record', exact: true }).click();
     await expect(page.getByText('Catalog record saved successfully.')).toBeVisible();
+    await expect(page).toHaveURL(/\/ingredients$/);
+    await expect(page.getByRole('row').filter({ hasText: ingredient.code })).toHaveClass(/bg-success-soft/);
+    await page.getByRole('link', { name: 'View saved record', exact: true }).click();
     await page.getByRole('link', { name: 'Back to ingredients', exact: true }).click();
     await page.getByRole('link', { name: 'Medicines', exact: true }).click();
     await page.getByRole('button', { name: 'Register medicine', exact: true }).click();
@@ -84,6 +87,8 @@ for (const role of ['hospital_admin', 'hospital_pharmacist']) {
     });
     await page.route('**/api/medicines/' + medicineId, route => route.fulfill({ json: { medicine, catalog: metadata } }));
     await page.getByRole('button', { name: 'Save catalog record', exact: true }).click();
+    await expect(page).toHaveURL(/\/medicines$/);
+    await page.getByRole('link', { name: 'View saved record', exact: true }).click();
     await expect(page).toHaveURL(new RegExp('/medicines/' + medicineId + '$'));
     await expect(page.getByText('Catalog record saved successfully.')).toBeVisible();
   });

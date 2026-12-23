@@ -85,6 +85,7 @@ test('admin filters and pages the register with Kabul times and safe missing ref
 
 test('receptionist books with validated IDs and refreshes taken slots without losing people', async ({ page }) => {
   await choices(page);
+  await page.route('**/api/appointments?*', route => route.fulfill({ json: { appointments: [original], pagination: pagination([original]) } }));
   let writes = 0;
   let finish;
   await page.route('**/api/appointments', async route => {
@@ -116,6 +117,9 @@ test('receptionist books with validated IDs and refreshes taken slots without lo
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
   await expect.poll(() => Boolean(finish)).toBe(true);
   finish();
+  await expect(page).toHaveURL(/\/appointments$/);
+  await expect(page.getByText('Appointment created successfully.')).toBeVisible();
+  await page.getByRole('link', { name: 'View saved record', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible();
   await expect(page.getByText('Appointment created successfully.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Appointment history' })).toBeVisible();

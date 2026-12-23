@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { RefreshCw } from 'lucide-react';
 import AppointmentPersonPicker from './AppointmentPersonPicker.jsx';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { kabulDate } from '../appointments.js';
 import api from '../http.js';
@@ -62,7 +63,7 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
     return () => controller.abort();
   }, [doctorUserId, date, validDate, attempt, setValue]);
 
-  async function save(values) {
+  async function save(values, event) {
     // یوازې د همدا اوس ټاکل شوي ډاکټر او ورځې تش وخت منو.
     if (!slots?.some(slot => slot.startTime === values.startTime) || new Date(values.date + 'T' + values.startTime + ':00+04:30') <= new Date()) {
       setError('startTime', { message: 'Choose an available time.' });
@@ -74,7 +75,7 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
       let response;
       if (isRescheduling) response = await api.post('/appointments/' + appointment._id + '/reschedule', { date: values.date, startTime: values.startTime, reason: values.reason });
       else response = await api.post('/appointments', { patientId: values.patientId, doctorUserId: values.doctorUserId, date: values.date, startTime: values.startTime });
-      onSaved(response.data.appointment);
+      onSaved(response.data.appointment, !isRescheduling && event.nativeEvent.submitter?.value === 'another');
     } catch (error) {
       if (error.response?.status === 401) return;
       let message = 'Unable to save. Check the appointment list before trying again.';
@@ -113,7 +114,7 @@ export default function AppointmentBookingForm({ appointment, onSaved, onCancel 
         {isRescheduling && <div><label htmlFor="reschedule-reason" className="form-label">{t('Reason')}</label><textarea id="reschedule-reason" maxLength={300} rows={3} className="form-input" {...register('reason')} aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'reschedule-reason-error' : undefined} />{errors.reason && <p id="reschedule-reason-error" role="alert" className="field-error">{t(errors.reason.message)}</p>}</div>}
       </fieldset>
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : isRescheduling ? 'Save new time' : 'Book appointment')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : isRescheduling ? 'Save new time' : 'Book appointment')}</button>{!isRescheduling && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
     </form>
   );
 }

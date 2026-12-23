@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { roleNames } from '../roles.js';
 
@@ -20,9 +21,9 @@ export default function AccountForm({ onSave, allowRole = false }) {
     resolver: zodResolver(schema), defaultValues: { name: '', email: '', password: '', ...(allowRole ? { role: 'patient' } : {}) },
   });
 
-  async function onSubmit(values) {
+  async function onSubmit(values, event) {
     try {
-      await onSave(values);
+      await onSave(values, allowRole && event.nativeEvent.submitter?.value === 'another');
     } catch (error) {
       let message = 'Unable to connect. Check your connection and try again.';
       if (error.response?.status === 409) message = 'This email is already registered. Use another email.';
@@ -58,6 +59,7 @@ export default function AccountForm({ onSave, allowRole = false }) {
       </fieldset>
       {errors.root && <p role="alert" className="mt-4 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">{t(errors.root.message)}</p>}
       <button type="submit" disabled={isSubmitting} className="button-primary mt-4 w-full">{t(isSubmitting ? 'Creating account…' : 'Create account')}</button>
+      {allowRole && <div className="mt-3"><SaveAnotherButton disabled={isSubmitting} /></div>}
     </form>
   );
 }

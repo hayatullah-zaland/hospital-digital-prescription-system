@@ -1,6 +1,8 @@
+import useRegistration from '../contexts/useRegistration.js';
+import RegistrationNotice from '../components/RegistrationNotice.jsx';
 import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { CalendarDays, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
@@ -14,6 +16,8 @@ const emptyFilters = { date: '', status: '', patientId: '', doctorUserId: '' };
 export default function AppointmentsPage() {
   const { user } = useAuth();
   const { t, locale } = usePreferences();
+  const { savedRecord, locationKey } = useRegistration('/appointments');
+  const { state } = useLocation();
   const isDoctor = user.role === 'doctor';
   const [filters, setFilters] = useState(emptyFilters);
   const [query, setQuery] = useState({ ...emptyFilters, page: 1 });
@@ -47,7 +51,7 @@ export default function AppointmentsPage() {
     }
     load();
     return () => controller.abort();
-  }, [query, attempt, isDoctor]);
+  }, [query, locationKey, attempt, isDoctor]);
 
   return (
     <section aria-labelledby="appointments-heading">
@@ -55,6 +59,8 @@ export default function AppointmentsPage() {
         <div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><CalendarDays size={18} aria-hidden="true" />{t('Visit scheduling')}</p><h1 id="appointments-heading" className="mt-3 text-3xl font-bold">{t('Appointments')}</h1><p className="mt-3 text-sm text-soft">{t(isDoctor ? 'Review your appointments and manage your visits.' : 'Book and manage patient visits with the care team.')}</p></div>
         <div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button>{!isDoctor && <Link to="/appointments/new" className="button-primary"><Plus size={18} aria-hidden="true" />{t('Book appointment')}</Link>}</div>
       </div>
+    <RegistrationNotice record={savedRecord} />
+    {state?.chooseVisit && <p className="mt-3 text-sm text-accent">{t('Choose the next visit before creating another draft.')}</p>}
       {result && <SectionSummary total={result.pagination.total} records={result.appointments} metrics={[{ label: 'Scheduled', value: result.appointments.filter(item => item.status === 'scheduled').length }, { label: 'Completed', value: result.appointments.filter(item => item.status === 'completed').length }]} />}
     <form className="mt-7 rounded-2xl border border-line bg-surface p-5" onSubmit={event => { event.preventDefault(); setQuery({ ...filters, page: 1 }); }}>
         <div className="flex flex-wrap items-end gap-4">
@@ -79,7 +85,7 @@ export default function AppointmentsPage() {
         {result.appointments.length > 0 && <div className="overflow-x-auto">
           <table className="w-full text-start text-sm"><caption className="sr-only">{t('Appointment register')}</caption>
             <thead className="bg-canvas text-muted"><tr>{['Patient', 'Doctor', 'Appointment time', 'Appointment status', 'Action'].map(label => <th key={label} scope="col" className="p-4">{t(label)}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{result.appointments.map(appointment => <tr key={appointment._id}>
+            <tbody className="divide-y divide-line">{result.appointments.map(appointment => <tr key={appointment._id} className={appointment._id === savedRecord?.id ? 'bg-success-soft' : ''}>
               <td className="min-w-36 max-w-56 break-words p-4 font-medium"><bdi>{appointment.patient?.name || t('Patient record unavailable')}</bdi></td>
               <td className="min-w-36 max-w-56 break-words p-4"><bdi>{appointment.doctor?.name || t('Account unavailable')}</bdi></td>
               <td className="whitespace-nowrap p-4"><bdi>{appointmentTime(appointment.startAt, locale)}</bdi></td>

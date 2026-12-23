@@ -70,6 +70,7 @@ test('doctor filters own patient and visit notes, paginates and preserves missin
 });
 
 test('creates a validated note from the assigned visit with numeric optional measurements', async ({ page }) => {
+  await page.route('**/api/medical-records?*', route => route.fulfill({ json: list() }));
   let writes = 0;
   let finish;
   await page.route('**/api/appointments/' + appointmentId, route => route.fulfill({ json: { appointment } }));
@@ -99,6 +100,8 @@ test('creates a validated note from the assigned visit with numeric optional mea
   await expect.poll(() => Boolean(finish)).toBe(true);
   finish();
   await expect(page.getByText('Medical note saved successfully.')).toBeVisible();
+  await expect(page).toHaveURL(/\/medical-records$/);
+  await page.getByRole('link', { name: 'View saved record', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Medical note details', exact: true })).toBeVisible();
   expect(writes).toBe(1);
 });

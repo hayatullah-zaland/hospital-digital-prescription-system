@@ -194,7 +194,7 @@ test('new registration actions translate in all languages and fit a small screen
   await login(page);
   await openPatients(page);
   await page.getByRole('link', { name: 'Register patient', exact: true }).click();
-  for (const [language, label] of [['en', 'Save and add another'], ['ps', 'خوندي کړه او بل ثبت کړه'], ['fa', 'ذخیره و ثبت مریض بعدی']]) {
+  for (const [language, label] of [['en', 'Save and add another'], ['ps', 'خوندي کړه او بل ثبت کړه'], ['fa', 'ذخیره و ثبت مورد بعدی']]) {
     await page.locator('#ui-language').selectOption(language);
     await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');

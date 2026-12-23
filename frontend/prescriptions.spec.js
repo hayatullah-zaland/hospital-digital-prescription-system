@@ -70,6 +70,7 @@ for (const role of ['doctor', 'hospital_admin']) {
 }
 
 test('doctor creates a validated structured draft from own visit with one pending write and accepted fields', async ({ page }) => {
+  await page.route('**/api/prescriptions?*', route => route.fulfill({ json: list() }));
   await login(page);
   await navigate(page, '/appointments/' + visitId);
   await page.getByRole('link', { name: 'Create prescription draft', exact: true }).click();
@@ -97,6 +98,8 @@ test('doctor creates a validated structured draft from own visit with one pendin
   await expect.poll(() => Boolean(finish)).toBe(true);
   finish();
   await expect(page.getByText('Prescription draft saved successfully.')).toBeVisible();
+  await expect(page).toHaveURL(/\/prescriptions$/);
+  await page.getByRole('link', { name: 'View saved record', exact: true }).click();
   await expect(page.getByRole('heading', { name: medicine.name, exact: true })).toBeVisible();
   expect(writes).toBe(1);
 });

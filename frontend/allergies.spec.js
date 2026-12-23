@@ -87,6 +87,10 @@ test('create validates, starts unconfirmed, sends only accepted fields and disab
   await expect.poll(() => Boolean(finish)).toBe(true);
   expect(payload).toEqual({ substance: snapshot.substance, kind: 'allergy', reaction: snapshot.reaction, source: 'patient_reported', notes: '' });
   finish();
+  await expect(page).toHaveURL(new RegExp(base + '$'));
+  // د دې fixture لېست تش دی؛ تایید شوی ریکارډ بیا هم مستقیم لینک لري.
+  await expect(page.getByRole('link', { name: 'View saved record', exact: true })).toHaveAttribute('href', base + '/' + allergyId);
+  await page.getByRole('link', { name: 'View saved record', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(base + '/' + allergyId + '$'));
   await expect(page.getByText('Allergy report saved successfully.')).toBeVisible();
 });

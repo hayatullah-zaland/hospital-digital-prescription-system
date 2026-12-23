@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { pharmacyError, pharmacyTypes, validPharmacyText } from '../pharmacies.js';
 
@@ -18,7 +19,7 @@ export default function PharmacyForm({ pharmacy, onSave, onCancel, onBusy }) {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: {
     code: pharmacy?.code || '', type: pharmacy?.type || 'hospital', name: pharmacy?.name || '', address: pharmacy?.address || '', phone: pharmacy?.phone || '', email: pharmacy?.email || '', reason: '',
   } });
-  async function submit(values) {
+  async function submit(values, event) {
     setError('');
     onBusy(true);
     try {
@@ -26,7 +27,7 @@ export default function PharmacyForm({ pharmacy, onSave, onCancel, onBusy }) {
       const body = { name: values.name.trim(), address: values.address.trim(), phone: values.phone.trim(), email: values.email.trim(), reason: values.reason.trim() };
       if (pharmacy) body.version = pharmacy.version;
       else { body.code = values.code; body.type = values.type; }
-      await onSave(body);
+      await onSave(body, !pharmacy && event.nativeEvent.submitter?.value === 'another');
     } catch (error) { if (error.response?.status !== 401) setError(pharmacyError(error)); }
     finally { onBusy(false); }
   }
@@ -40,6 +41,6 @@ export default function PharmacyForm({ pharmacy, onSave, onCancel, onBusy }) {
       </div>)}
     </fieldset>
     {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(error)}</p>}
-    <div className="flex flex-wrap gap-3"><button disabled={isSubmitting} className="button-primary">{t(isSubmitting ? 'Saving…' : pharmacy ? 'Save pharmacy contacts' : 'Register pharmacy')}</button><button type="button" disabled={isSubmitting} onClick={onCancel} className="button-secondary">{t('Cancel')}</button></div>
+    <div className="flex flex-wrap gap-3"><button disabled={isSubmitting} className="button-primary">{t(isSubmitting ? 'Saving…' : pharmacy ? 'Save pharmacy contacts' : 'Register pharmacy')}</button>{!pharmacy && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" disabled={isSubmitting} onClick={onCancel} className="button-secondary">{t('Cancel')}</button></div>
   </form>;
 }

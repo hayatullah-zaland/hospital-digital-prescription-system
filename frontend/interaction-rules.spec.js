@@ -91,6 +91,9 @@ for (const role of ['hospital_admin', 'hospital_pharmacist']) {
     await expect.poll(() => Boolean(finish)).toBe(true);
     finish();
     await expect(page.getByText('Simulated interaction rule registered successfully.')).toBeVisible();
+    await expect(page).toHaveURL(/\/interaction-rules$/);
+    await page.getByRole('link', { name: 'View saved record', exact: true }).click();
+
     await expect(page.getByText('Fictional Ingredient A', { exact: true })).toBeVisible();
     expect(writes).toBe(1);
     await page.evaluate(() => scrollTo(0, 0));

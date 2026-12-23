@@ -90,7 +90,10 @@ test('registration validates and sends only allowed fields, then shows pending a
   await page.getByLabel('Pharmacy name (2–100)').fill(pharmacy.name);
   await page.getByLabel('Reason (2–500)', { exact: true }).fill('Fictional registration');
   await page.getByRole('button', { name: 'Register pharmacy', exact: true }).click();
-  await expect(page.getByText('Pending approval', { exact: true })).toBeVisible();
+  await expect(page.getByRole('table').getByText('Pending approval', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/pharmacies$/);
+  await expect(page.getByText('Pharmacy registered successfully.')).toBeVisible();
+  await page.getByRole('link', { name: 'View saved record', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Grant membership', exact: true })).toBeDisabled(); expect(writes).toBe(1);
 });
 

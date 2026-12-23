@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import IngredientPicker from './IngredientPicker.jsx';
 import { interactionError, interactionOutcomes } from '../interactions.js';
@@ -19,7 +20,7 @@ export default function InteractionRuleForm({ onSave, onCancel, onBusy }) {
   });
   const first = watch('firstIngredient');
   const second = watch('secondIngredient');
-  async function save(values) {
+  async function save(values, event) {
     if (values.firstIngredient.toLowerCase() === values.secondIngredient.toLowerCase()) {
       setError('root', { message: 'Choose two different ingredients.' });
       return;
@@ -28,7 +29,7 @@ export default function InteractionRuleForm({ onSave, onCancel, onBusy }) {
     onBusy(true);
     try {
       // سرچینه، actor او pairKey سرور جوړوي؛ یوازې جوړه او پایله لېږو.
-      await onSave({ ingredientIds: [values.firstIngredient, values.secondIngredient], outcome: values.outcome });
+      await onSave({ ingredientIds: [values.firstIngredient, values.secondIngredient], outcome: values.outcome }, event.nativeEvent.submitter?.value === 'another');
     } catch (error) {
       if (error.response?.status !== 401) setError('root', { message: interactionError(error) });
     } finally { onBusy(false); }
@@ -40,6 +41,6 @@ export default function InteractionRuleForm({ onSave, onCancel, onBusy }) {
       <div><label htmlFor="interaction-outcome" className="form-label">{t('Simulated rule outcome')}</label><select id="interaction-outcome" className="form-input" {...register('outcome')} aria-invalid={Boolean(errors.outcome)}><option value="">{t('Choose a simulated rule outcome.')}</option>{Object.entries(interactionOutcomes).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select>{errors.outcome && <p role="alert" className="field-error">{t(errors.outcome.message)}</p>}</div>
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" disabled={isSubmitting} className="button-primary">{t(isSubmitting ? 'Saving…' : 'Register interaction rule')}</button><button type="button" disabled={isSubmitting} className="button-secondary" onClick={onCancel}>{t('Cancel')}</button>{!isSubmitting && /^[a-f\d]{24}$/i.test(first) && <Link to={'/interaction-rules?ingredientId=' + first} className="button-secondary">{t('View rules for first ingredient')}</Link>}</div>
+    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" disabled={isSubmitting} className="button-primary">{t(isSubmitting ? 'Saving…' : 'Register interaction rule')}</button><SaveAnotherButton disabled={isSubmitting} /><button type="button" disabled={isSubmitting} className="button-secondary" onClick={onCancel}>{t('Cancel')}</button>{!isSubmitting && /^[a-f\d]{24}$/i.test(first) && <Link to={'/interaction-rules?ingredientId=' + first} className="button-secondary">{t('View rules for first ingredient')}</Link>}</div>
   </form>;
 }

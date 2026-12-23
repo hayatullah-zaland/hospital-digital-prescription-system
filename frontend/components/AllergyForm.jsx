@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import IngredientPicker from './IngredientPicker.jsx';
 import { allergyError, allergyKinds, allergySources, allergyStatuses } from '../allergies.js';
@@ -24,7 +25,7 @@ export default function AllergyForm({ record, onSave, onCancel, onBusy }) {
     substance: record?.substance || '', kind: record?.kind || 'allergy', reaction: record?.reaction || '', source: record?.source || 'patient_reported', notes: record?.notes || '', review: '', reason: '',
   } });
 
-  async function save(values) {
+  async function save(values, event) {
     if (record && values.reason.length < 3) return setError('reason', { message: 'Give an update reason with 3 to 500 characters.' });
     if (mapping === 'choose' && !ingredientId) return setError('root', { message: 'Choose an ingredient or leave the report unmapped.' });
     const details = {};
@@ -47,7 +48,7 @@ export default function AllergyForm({ record, onSave, onCancel, onBusy }) {
       if (values.review && !window.confirm(t('Save this clinical review with your reason?'))) return;
     }
     onBusy(true);
-    try { await onSave(details); }
+    try { await onSave(details, !record && event.nativeEvent.submitter?.value === 'another'); }
     catch (error) {
       if (error.response?.status !== 401) setError('root', { message: allergyError(error) });
     } finally { onBusy(false); }
@@ -63,6 +64,6 @@ export default function AllergyForm({ record, onSave, onCancel, onBusy }) {
       {record ? <div className="space-y-4 rounded-xl border border-accent-line bg-accent-soft p-4"><div><label htmlFor="allergy-review" className="form-label">{t('Clinical review')}</label><select id="allergy-review" className="form-input" {...register('review')}><option value="">{t('Apply automatic review rules')}</option>{Object.entries(allergyStatuses).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select><p className="mt-3 text-xs leading-6 text-soft">{t('Clinical changes reset review to unconfirmed unless you explicitly review them now. Notes alone keep the current review.')}</p></div><div><label htmlFor="allergy-reason" className="form-label">{t('Update reason')}</label><textarea id="allergy-reason" rows={3} maxLength={500} className="form-input" {...register('reason')} aria-invalid={Boolean(errors.reason)} aria-describedby={errors.reason ? 'reason-error' : undefined} />{errors.reason && <p id="reason-error" role="alert" className="field-error">{t(errors.reason.message)}</p>}</div></div> : <p className="rounded-xl bg-accent-soft p-4 text-sm text-accent">{t('New reports are unconfirmed. Clinical review is a separate, reasoned update.')}</p>}
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save allergy report')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save allergy report')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

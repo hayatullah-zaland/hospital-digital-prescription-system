@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useState } from 'react';
 import { Camera } from 'lucide-react';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { prepareProfileImage } from '../profile.js';
 import DoctorAccountPicker from './DoctorAccountPicker.jsx';
@@ -44,7 +45,7 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
     }
   }
 
-  async function onSubmit(values) {
+  async function onSubmit(values, event) {
     if (imageBusy || errors.photo) return;
     if (doctor && isAdmin && doctor.isActive !== values.isActive && !window.confirm(t('Change this doctor profile status? Existing records will be kept.'))) return;
     try {
@@ -57,7 +58,7 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
         details.isActive = values.isActive;
       }
       if (!doctor) details.userId = values.userId;
-      await onSave(details);
+      await onSave(details, !doctor && event.nativeEvent.submitter?.value === 'another');
     } catch (error) {
       if (error.response?.status === 401) return;
       let message = 'Unable to save the doctor profile. Check your connection and try again.';
@@ -106,7 +107,7 @@ export default function DoctorForm({ doctor, isAdmin, initialAccount, onSave, on
       </fieldset>
       {imageBusy && <p role="status" className="mt-4 text-sm text-muted">{t('Preparing image…')}</p>}
       {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting || imageBusy}>{t(isSubmitting ? 'Saving…' : 'Save profile')}</button><button type="button" className="button-secondary" disabled={isSubmitting || imageBusy} onClick={onCancel}>{t('Cancel')}</button></div>
+      <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting || imageBusy}>{t(isSubmitting ? 'Saving…' : 'Save profile')}</button>{!doctor && <SaveAnotherButton disabled={isSubmitting || imageBusy} />}<button type="button" className="button-secondary" disabled={isSubmitting || imageBusy} onClick={onCancel}>{t('Cancel')}</button></div>
     </form>
   );
 }

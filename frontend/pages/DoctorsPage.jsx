@@ -1,3 +1,5 @@
+import useRegistration from '../contexts/useRegistration.js';
+import RegistrationNotice from '../components/RegistrationNotice.jsx';
 import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -10,6 +12,7 @@ import UserAvatar from '../components/UserAvatar.jsx';
 export default function DoctorsPage() {
   const { user } = useAuth();
   const { t } = usePreferences();
+  const { savedRecord, locationKey } = useRegistration('/doctors');
   const isAdmin = user.role === 'hospital_admin';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -38,7 +41,7 @@ export default function DoctorsPage() {
     }
     loadDoctors();
     return () => controller.abort();
-  }, [query, isAdmin, attempt]);
+  }, [query, isAdmin, locationKey, attempt]);
 
   return (
     <section aria-label={t('Doctors')}>
@@ -49,6 +52,7 @@ export default function DoctorsPage() {
           {user.role === 'doctor' && <Link to={'/doctors/' + user.id} className="button-secondary">{t('My doctor profile')}</Link>}
         </div>
       </div>
+    <RegistrationNotice record={savedRecord} />
       {result && <SectionSummary total={result.pagination.total} records={result.doctors} metrics={[{ label: 'Active', value: result.doctors.filter(item => item.isActive === true).length }, { label: 'Inactive', value: result.doctors.filter(item => item.isActive === false).length }]} />}
     <form onSubmit={event => { event.preventDefault(); setQuery({ search: search.trim(), status, page: 1 }); }} className="mt-7 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-5">
         <div className="min-w-0 flex-1 basis-56"><label htmlFor="doctor-search" className="form-label">{t('Search name, specialization or department')}</label><input id="doctor-search" type="search" maxLength={100} value={search} onChange={event => setSearch(event.target.value)} className="form-input" /></div>
@@ -62,7 +66,7 @@ export default function DoctorsPage() {
           <table className="w-full text-start text-sm">
             <caption className="sr-only">{t('Doctor directory')}</caption>
             <thead className="bg-canvas text-muted"><tr><th scope="col" className="p-4">{t('Doctor')}</th><th scope="col" className="p-4">{t('Specialization')}</th><th scope="col" className="p-4">{t('Department')}</th><th scope="col" className="p-4">{t('Profile status')}</th><th scope="col" className="p-4">{t('Action')}</th></tr></thead>
-            <tbody className="divide-y divide-line">{result.doctors.map(doctor => <tr key={doctor._id}>
+            <tbody className="divide-y divide-line">{result.doctors.map(doctor => <tr key={doctor._id} className={doctor.user?._id === savedRecord?.id ? 'bg-success-soft' : ''}>
               <td className="min-w-40 max-w-64 break-words p-4"><div className="flex items-center gap-3"><UserAvatar round user={{ name: doctor.user?.name || '?', avatar: doctor.photo }} className="h-12 w-12 text-lg ring-2 ring-accent-line" /><div className="min-w-0"><bdi className="font-semibold">{doctor.user?.name || t('Account unavailable')}</bdi><p className="mt-1 text-xs text-muted">{t('Professional profile')}</p></div></div></td>
               <td className="min-w-36 max-w-64 break-words p-4">{doctor.specialization}</td><td className="min-w-32 max-w-56 break-words p-4">{doctor.department}</td>
               <td className="p-4"><span className={'rounded-full px-3 py-1 text-xs font-semibold ' + (doctor.isActive ? 'bg-success-soft text-success' : 'bg-subtle text-muted')}>{t(doctor.isActive ? 'Active' : 'Inactive')}</span></td>

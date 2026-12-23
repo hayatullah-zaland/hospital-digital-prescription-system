@@ -1,3 +1,5 @@
+import useRegistration from '../contexts/useRegistration.js';
+import RegistrationNotice from '../components/RegistrationNotice.jsx';
 import SectionSummary from '../components/SectionSummary.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -10,6 +12,7 @@ import api from '../http.js';
 
 export default function MedicalRecordsPage() {
   const { t, locale } = usePreferences();
+  const { savedRecord, locationKey } = useRegistration('/medical-records');
   const [params, setParams] = useSearchParams();
   const patientId = params.get('patientId') || '';
   const appointmentId = params.get('appointmentId') || '';
@@ -49,7 +52,7 @@ export default function MedicalRecordsPage() {
     }
     load();
     return () => controller.abort();
-  }, [patientId, appointmentId, status, page, attempt]);
+  }, [patientId, appointmentId, status, page, locationKey, attempt]);
 
   function applyFilters(event) {
     event.preventDefault();
@@ -68,6 +71,7 @@ export default function MedicalRecordsPage() {
 
   return <section>
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><ClipboardList size={18} aria-hidden="true" />{t('Clinical notes')}</p><h1 className="mt-3 text-3xl font-bold">{t('Medical records')}</h1><p className="mt-3 text-sm text-soft">{t('Only notes written by your account are shown. Other doctors’ notes are not included.')}</p></div><div className="flex flex-wrap gap-3"><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button><Link to="/appointments" className="button-primary">{t('Choose visit')}</Link></div></div>
+    <RegistrationNotice record={savedRecord} />
     {result && <SectionSummary total={result.pagination.total} records={result.medicalRecords} metrics={[{ label: 'Draft', value: result.medicalRecords.filter(item => item.status === 'draft').length }, { label: 'Finalized', value: result.medicalRecords.filter(item => item.status === 'finalized').length }]} />}
     {(patientId || appointmentId) && <div className="mt-6 rounded-xl border border-accent-line bg-accent-soft p-4 text-sm text-accent"><p className="font-semibold">{t(appointmentId ? 'Notes for the selected visit' : 'Your notes for the selected patient')}</p><p className="mt-2 break-all"><bdi>{appointmentId || patientId}</bdi></p></div>}
     <form onSubmit={applyFilters} className="mt-6 rounded-2xl border border-line bg-surface p-5">
@@ -77,7 +81,7 @@ export default function MedicalRecordsPage() {
     {!result && !error && <p role="status" className="mt-7 text-soft">{t('Loading medical notes…')}</p>}
     {error && <div className="mt-7 rounded-xl bg-danger-soft p-5"><p role="alert" className="mb-4 text-sm text-danger">{t(error)}</p><button type="button" className="button-secondary" onClick={() => setAttempt(attempt + 1)}>{t('Try again')}</button></div>}
     {result && <div className="mt-7 overflow-hidden rounded-2xl border border-line bg-surface">
-      {result.medicalRecords.length === 0 ? <p role="status" className="p-6 text-soft">{t('No medical notes found. Choose another filter or visit.')}</p> : <div className="overflow-x-auto"><table className="w-full text-start text-sm"><caption className="sr-only">{t('Your medical notes')}</caption><thead className="bg-canvas text-muted"><tr>{['Patient', 'Visit time', 'Diagnosis', 'Note status', 'Action'].map(label => <th key={label} scope="col" className="p-4">{t(label)}</th>)}</tr></thead><tbody className="divide-y divide-line">{result.medicalRecords.map(record => <tr key={record._id}>
+      {result.medicalRecords.length === 0 ? <p role="status" className="p-6 text-soft">{t('No medical notes found. Choose another filter or visit.')}</p> : <div className="overflow-x-auto"><table className="w-full text-start text-sm"><caption className="sr-only">{t('Your medical notes')}</caption><thead className="bg-canvas text-muted"><tr>{['Patient', 'Visit time', 'Diagnosis', 'Note status', 'Action'].map(label => <th key={label} scope="col" className="p-4">{t(label)}</th>)}</tr></thead><tbody className="divide-y divide-line">{result.medicalRecords.map(record => <tr key={record._id} className={record._id === savedRecord?.id ? 'bg-success-soft' : ''}>
         <td className="min-w-36 max-w-56 break-words p-4 font-medium"><bdi>{record.patient?.name || t('Patient record unavailable')}</bdi></td>
         <td className="whitespace-nowrap p-4"><bdi>{record.appointment ? appointmentTime(record.appointment.startAt, locale) : t('Not provided')}</bdi></td>
         <td className="min-w-44 max-w-72 break-words p-4"><bdi>{record.diagnosis}</bdi>{record.correctionOf && <p className="mt-2 text-xs text-accent">{t('Correction')}</p>}</td>

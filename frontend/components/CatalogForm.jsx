@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import SaveAnotherButton from './SaveAnotherButton.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import MedicineIngredients from './MedicineIngredients.jsx';
 import { catalogError, medicineForms } from '../catalog.js';
@@ -23,7 +24,7 @@ export default function CatalogForm({ isMedicine, record, onSave, onCancel, onBu
     code: record?.code || '', name: record?.name || '', strength: record?.strength || '', form: record?.form || 'tablet', notes: record?.notes || '', isActive: record?.isActive ?? true,
   } });
 
-  async function save(values) {
+  async function save(values, event) {
     if (isMedicine && (ingredients.length < 1 || ingredients.length > 10)) return setError('root', { message: 'Choose 1 to 10 distinct ingredients.' });
     const details = {};
     if (!record) details.code = values.code;
@@ -45,7 +46,7 @@ export default function CatalogForm({ isMedicine, record, onSave, onCancel, onBu
       details.version = record.version;
     }
     onBusy(true);
-    try { await onSave(details); }
+    try { await onSave(details, !record && event.nativeEvent.submitter?.value === 'another'); }
     catch (error) { if (error.response?.status !== 401) setError('root', { message: catalogError(error) }); }
     finally { onBusy(false); }
   }
@@ -63,6 +64,6 @@ export default function CatalogForm({ isMedicine, record, onSave, onCancel, onBu
       </>}
     </fieldset>
     {errors.root && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger">{t(errors.root.message)}</p>}
-    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save catalog record')}</button><button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
+    <div className="mt-6 flex flex-wrap gap-3"><button type="submit" className="button-primary" disabled={isSubmitting}>{t(isSubmitting ? 'Saving…' : 'Save catalog record')}</button>{!record && <SaveAnotherButton disabled={isSubmitting} />}<button type="button" className="button-secondary" disabled={isSubmitting} onClick={onCancel}>{t('Cancel')}</button></div>
   </form>;
 }

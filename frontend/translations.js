@@ -5,6 +5,9 @@ import { messageTranslations } from './messages.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'View saved record': 'ثبت شوی ریکارډ وګوره',
+    'Pharmacy registered successfully.': 'فارمسي په بریالیتوب ثبت شوه.',
+    'Choose the next visit before creating another draft.': 'د بلې مسودې له جوړولو مخکې راتلونکی ملاقات غوره کړئ.',
     'Hospital logo': 'د روغتون لوګو',
     'Hospital logo preview': 'د روغتون د لوګو مخکتنه',
     'Remove logo': 'لوګو لرې کړئ',
@@ -1462,6 +1465,9 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'View saved record': 'دیدن ریکارد ثبت\u200cشده',
+    'Pharmacy registered successfully.': 'دواخانه با موفقیت ثبت شد.',
+    'Choose the next visit before creating another draft.': 'پیش از ایجاد مسودهٔ بعدی، ملاقات بعدی را انتخاب کنید.',
     'Hospital logo': 'نشان شفاخانه',
     'Hospital logo preview': 'پیش‌نمایش نشان شفاخانه',
     'Remove logo': 'حذف نشان',
@@ -2913,7 +2919,7 @@ export const translations = {
     'This patient record is no longer available.': 'این سابقه مریض دیگر موجود نیست.',
     'Saving…': 'در حال ذخیره…',
     'Save patient': 'ذخیره مریض',
-    'Save and add another': 'ذخیره و ثبت مریض بعدی',
+    'Save and add another': 'ذخیره و ثبت مورد بعدی',
     'View saved patient': 'دیدن مریض ثبت‌شده',
     'Newly registered': 'تازه ثبت‌شده',
     'Cancel': 'انصراف',

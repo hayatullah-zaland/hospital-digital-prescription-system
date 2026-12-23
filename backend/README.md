@@ -187,3 +187,9 @@ JWT_SECRET شخصي وساتئ. موجودې protected غوښتنې token په A
 د patient/pharmacist Dashboard اوس خپل رابطه‌لرونکي counts لري؛ audited inventory JSON/CSV report او د verified patient لپاره له طبي متن پرته prescription notifications هم نښلول شوي دي. د حساب active status او own-session management قرارداد په [AUTH_API.md](docs/AUTH_API.md) کې دی.
 
 **وروستی حالت، ۲۰۲۶-۱۲-۰۲:** د ټولو ۱۶ required modules بنسټیز Backend APIs شته؛ بشپړ suite **۴۶۴ بریالی، صفر ناکام** دی. Signed اصلاح اصلي نسخه ساتي او linked replacement draft بیا نوی safety/sign غواړي. [د Backend بشپړ حالت، setup او معلوم محدودیتونه](docs/BACKEND_STATUS.md) وګورئ؛ clinical provider او production امنیت بشپړ شوي مه ګڼئ.
+
+## وړیا ازمایښتي آنلاین خپرول
+
+React او Backend په یوه Render Free Web Service کې د repository د root
+`render.yaml` له لارې خپرېږي. د Atlas اتصال، لومړي اډمین، پټو تنظیماتو او
+ازموینې ګامونه په [پښتو لارښود](docs/FREE_DEPLOYMENT_PS.md) کې دي.

@@ -1,0 +1,28 @@
+# یو وړیا خدمت: React build او Express API په یوه ادرس.
+services:
+  - type: web
+    name: hospital-rx-demo
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: npm start --prefix backend
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # د نسخې کیلي باید ۶۴ hexadecimal توري وي؛ په Dashboard کې یې دننه کړه.
+      - key: PRESCRIPTION_SIGNING_KEY_V1
+        sync: false
+      - key: BOOTSTRAP_ADMIN_NAME
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false

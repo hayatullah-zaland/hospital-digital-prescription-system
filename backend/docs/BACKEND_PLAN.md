@@ -12,6 +12,14 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۳ وړیا ازمایښتي deployment لپاره root `render.yaml` چمتو دی.
+Production کې Express د React build او API ګډ ادرس، SPA fallback، د DB
+چمتووالي `/healthz` او محدود Login هڅې لري. اختیاري startup bootstrap یوازې
+تش users لېست ته لومړی اډمین جوړوي؛ موجود حساب نه بدلوي او عامه Signup نشته.
+عملي cloud deploy لا د Render حساب، Atlas شبکې او شخصي env تنظیماتو غواړي؛
+محلي build/test د آنلاین Live حالت ثبوت نه دی. ګامونه په
+[FREE_DEPLOYMENT_PS.md](FREE_DEPLOYMENT_PS.md) کې دي.
+
 د ۲۰۲۶-۱۲-۲۳ اصلي Settings: admin-only کم سټاک او د ختمېدو مخکیني حدونه
 د version/history سره خوندي کېږي. Inventory د سرور له مخې د هرې مجازې جوپې
 نښې او کارېدلي حدونه ورکوي. Frontend د روغتون تنظیمات، شخصي رنګ/ژبه او امنیتي

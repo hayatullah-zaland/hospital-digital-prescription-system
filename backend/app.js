@@ -1,4 +1,7 @@
 import express from 'express';
+import mongoose from 'mongoose';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import authRoutes from './routes/authRoutes.js';
 import patientRoutes from './routes/patientRoutes.js';
 import prescriptionRoutes from './routes/prescriptionRoutes.js';
@@ -20,9 +23,28 @@ import inventoryRoutes from './routes/inventoryRoutes.js';
 import patientPortalRoutes from './routes/patientPortalRoutes.js';
 import chatbotRoutes from './routes/chatbotRoutes.js';
 import { handleJsonErrors } from './middleware/jsonErrorHandler.js';
+import { serveFrontend } from './frontendHosting.js';
 
 
 const app = express();
+app.disable('x-powered-by');
+
+if (process.env.NODE_ENV === 'production') {
+  // Render ته یوازې یو proxy باور ورکوو؛ Login هڅې محدودوو.
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.use('/api/auth/signin', rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 20,
+    standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { message: 'Too many attempts. Please try again later.' },
+  }));
+}
+
+app.get('/healthz', (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.set('Cache-Control', 'no-store');
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+});
 
 // کوچني انځورونه په همدې JSON کې ساتو؛ نورې لارې پخوانی حد لري.
 app.use('/api/auth', express.json({ limit: '160kb' }));
@@ -51,6 +73,7 @@ app.use('/api/inventory-batches', inventoryRoutes);
 app.use('/api/me', patientPortalRoutes);
 app.use('/api/chatbot', chatbotRoutes);
 
-app.get('/', (req, res) => res.send('Server is running'));
+if (process.env.NODE_ENV === 'production') serveFrontend(app);
+else app.get('/', (req, res) => res.send('Server is running'));
 
 export default app;

@@ -30,7 +30,7 @@ export default function SettingsPage() {
     if (updated) { setSettings(updated); updateBranding(updated); }
     else { setSettings(null); setAttempt(value => value + 1); }
   }
-  return <section className="max-w-3xl">
+  return <section className="form-page w-full">
     <p className="flex items-center gap-2 text-sm font-semibold text-accent"><Settings size={18} aria-hidden="true" />{t('Hospital information')}</p>
     <h1 className="mt-3 text-3xl font-bold">{t('Hospital settings')}</h1>
     <p className="mt-3 text-sm leading-7 text-muted">{t('Hospital name, logo and public contacts. Only administrators can edit them.')}</p>

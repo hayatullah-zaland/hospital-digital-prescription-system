@@ -40,7 +40,7 @@ export default function AccountForm({ onSave, allowRole = false }) {
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="workspace-form mt-6" aria-busy={isSubmitting}>
       <FormHeader icon={UserRoundPlus} title={'Account details'} />
-      <fieldset disabled={isSubmitting} className="space-y-4">
+      <fieldset disabled={isSubmitting} className="form-fields-grid">
         <legend className="sr-only">{t('Account details')}</legend>
         {allowRole && <div><label htmlFor="new-account-role" className="form-label">{t('Account role')}</label><select id="new-account-role" className="form-input" {...register('role')}>{Object.entries(roleNames).map(([role, name]) => <option key={role} value={role}>{t(name)}</option>)}</select></div>}
         <div>
@@ -53,7 +53,7 @@ export default function AccountForm({ onSave, allowRole = false }) {
           <input id="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} className="form-input" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} {...register('email')} />
           {errors.email && <p id="email-error" role="alert" className="field-error">{t(errors.email.message)}</p>}
         </div>
-        <div>
+        <div className={allowRole ? '' : 'form-field-wide'}>
           <label htmlFor="password" className="form-label">{t('Password')}</label>
           <input id="password" type="password" autoComplete="new-password" className="form-input" aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-help password-error' : 'password-help'} {...register('password')} />
           <p id="password-help" className="mt-1 text-xs text-muted">{t('At least 12 characters; at most 72 UTF-8 bytes.')}</p>

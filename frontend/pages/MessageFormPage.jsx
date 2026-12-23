@@ -72,7 +72,7 @@ export default function MessageFormPage() {
     } finally { sending.current = false; setBusy(false); }
   }
   const selected = watch('recipientId');
-  return <section className="max-w-3xl"><Link to="/messages" className="font-semibold text-accent underline">{t('Back to messages')}</Link><h1 className="mt-5 text-3xl font-bold">{t(replyTo ? 'Reply' : 'New message')}</h1><p className="mt-3 text-sm leading-7 text-muted">{t('For general staff communication. Use the protected clinical workflows for patient details. Messages do not grant medical access.')}</p>
+  return <section className="form-page w-full"><Link to="/messages" className="font-semibold text-accent underline">{t('Back to messages')}</Link><h1 className="mt-5 text-3xl font-bold">{t(replyTo ? 'Reply' : 'New message')}</h1><p className="mt-3 text-sm leading-7 text-muted">{t('For general staff communication. Use the protected clinical workflows for patient details. Messages do not grant medical access.')}</p>
     <form className="workspace-form mt-6 space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-7" noValidate onSubmit={pending ? event => { event.preventDefault(); send(); } : handleSubmit(send)}>
       <FormHeader icon={MessageSquareText} title="Message details" />
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-4 text-danger">{t(error)}</p>}{recipientError && <div><p role="alert" className="text-danger">{t(recipientError)}</p><button type="button" className="button-secondary mt-3" onClick={() => setRecipientAttempt(recipientAttempt + 1)}>{t('Try again')}</button></div>}

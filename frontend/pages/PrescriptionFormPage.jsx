@@ -69,7 +69,7 @@ export default function PrescriptionFormPage() {
     if (addAnother) listPath = '/appointments';
     navigate(listPath, { replace: true, state: { savedRecord: { id: recordId, to: '/prescriptions/' + recordId, message: 'Prescription draft saved successfully.', listPath }, chooseVisit: addAnother } });
   }
-  return <section className="mx-auto max-w-4xl">
+  return <section className="form-page w-full">
     <Link to={back} className="text-sm font-semibold text-accent underline underline-offset-4">{t(id ? 'Back to prescription' : 'Back to appointment')}</Link><h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit prescription draft' : 'Create prescription draft')}</h1>
     <CatalogNotice />
     {!data && !error && <p role="status" className="mt-7 text-soft">{t('Loading prescription…')}</p>}

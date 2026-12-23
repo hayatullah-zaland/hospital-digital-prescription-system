@@ -63,7 +63,7 @@ export default function DoctorProfilePage({ mode = 'view' }) {
   if (isWriting && !canEdit) return <section><h1 className="text-2xl font-bold">{t('Access denied')}</h1><p role="alert" className="mt-4 text-soft">{t('Your account cannot edit this doctor profile.')}</p></section>;
 
   return (
-    <section className="max-w-5xl">
+    <section className={isWriting ? 'form-page w-full' : 'max-w-5xl'}>
       <Link to="/doctors" className="text-sm font-semibold text-accent underline underline-offset-4">{t('Back to doctors')}</Link>
       <h1 className="mt-5 text-3xl font-bold">{t(mode === 'new' ? 'Add doctor profile' : mode === 'edit' ? 'Edit doctor profile' : 'Doctor profile')}</h1>
       {state?.message && <p role="status" className="mt-5 rounded-xl bg-success-soft p-4 text-sm text-success">{t(state.message)}</p>}

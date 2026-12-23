@@ -342,7 +342,11 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 /* د ثبت او سمون ګډه بڼه؛ د لټون، Login او چټ ځایونه نه بدلوي. */
-.workspace-form { min-width: 0; width: 100%; }
+/* فورمه د Navbar او Sidebar تر څنګ ټول موجود عرض نیسي. */
+.workspace-content:has(.form-page, .workspace-form),
+.workspace-content section:has(.workspace-form) { max-width: none; }
+.form-page { width: 100%; max-width: none; }
+.workspace-form { min-width: 0; width: 100%; container-type: inline-size; }
 .form-intro {
   position: relative;
   display: flex;
@@ -353,7 +357,7 @@ html:not([lang="en"]) .tracking-wider {
   padding: 1.25rem;
   border: 1px solid var(--accent-line);
   border-radius: 1rem;
-  background: linear-gradient(110deg, var(--accent-soft), var(--surface) 85%);
+  background: linear-gradient(110deg, var(--accent-soft), var(--surface) 70%, var(--success-soft));
 }
 .form-intro > :not(.form-intro-decoration) { position: relative; z-index: 1; }
 .form-intro-icon {
@@ -405,6 +409,8 @@ html:not([lang="en"]) .tracking-wider {
 }
 .form-section-fields { display: grid; min-width: 0; gap: 1.15rem; }
 .form-section-fields > * { min-width: 0; }
+.form-fields-grid, .patient-form-sections { display: grid; min-width: 0; gap: 1.25rem; }
+.form-fields-grid > * { min-width: 0; }
 .workspace-form .form-label { color: var(--ink); font-size: .875rem; font-weight: 600; line-height: 1.65; }
 .workspace-form .form-input {
   min-width: 0;
@@ -444,6 +450,16 @@ html:not([lang="en"]) .tracking-wider {
 .workspace-form .button-primary { box-shadow: 0 4px 10px rgb(79 70 229 / 13%); }
 .workspace-form .button-primary:not(:disabled):hover { box-shadow: 0 6px 15px rgb(79 70 229 / 22%); }
 .form-card { box-shadow: 0 5px 24px rgb(15 23 42 / 4%); }
+/* کالمونه د فورمې د خپل عرض له مخې بدلېږي، نه یوازې د سکرین له مخې. */
+@container (min-width: 600px) {
+  .form-fields-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-field-wide { grid-column: 1 / -1; }
+}
+@container (min-width: 840px) {
+  .patient-form-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .patient-form-sections > .form-section + .form-section .form-section-fields { grid-template-columns: 1fr; }
+  .patient-form-sections > .form-relatives { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (min-width: 640px) {
   .form-section-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

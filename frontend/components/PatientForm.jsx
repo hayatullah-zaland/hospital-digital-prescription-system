@@ -70,7 +70,7 @@ export default function PatientForm({ patient, onSave, onCancel, focusName = fal
   return (
     <form className="workspace-form" noValidate onSubmit={handleSubmit(onSubmit)} aria-busy={isSubmitting}>
       <FormHeader icon={ContactRound} title={'Patient registration details'} />
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
+      <fieldset disabled={isSubmitting} className="patient-form-sections min-w-0">
         <legend className="sr-only">{t("Patient registration details")}</legend>
         <FormSection title="Personal information" number="01">
           <div className="sm:col-span-2">

@@ -56,7 +56,7 @@ export default function PatientFormPage() {
   }
 
   return (
-    <section className="mx-auto max-w-4xl">
+    <section className="form-page w-full">
       <Link to={cancelTo} className="text-sm font-semibold text-accent underline underline-offset-4">{t("Back")}</Link>
       <h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit patient' : 'Register patient')}</h1>
       <p className="mt-3 text-soft">{t("This saves a patient record. It does not create a login account.")}</p>

@@ -64,7 +64,7 @@ export default function MedicalRecordFormPage() {
     navigate(listPath, { replace: true, state: { savedRecord: { id: recordId, to: '/medical-records/' + recordId, message: 'Medical note saved successfully.', listPath }, chooseVisit: addAnother } });
   }
 
-  return <section className="mx-auto max-w-3xl">
+  return <section className="form-page w-full">
     <Link to={back} className="text-sm font-semibold text-accent underline underline-offset-4">{t(id ? 'Back to medical note' : 'Back to appointment')}</Link>
     <h1 className="mt-5 text-3xl font-bold">{t(id ? 'Edit medical note' : 'Create medical note')}</h1>
     <p className="mt-3 text-sm text-soft">{t('Save a draft, review the details, then finalize the note.')}</p>

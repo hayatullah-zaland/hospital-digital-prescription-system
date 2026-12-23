@@ -193,3 +193,8 @@ JWT_SECRET شخصي وساتئ. موجودې protected غوښتنې token په A
 React او Backend په یوه Render Free Web Service کې د repository د root
 `render.yaml` له لارې خپرېږي. د Atlas اتصال، لومړي اډمین، پټو تنظیماتو او
 ازموینې ګامونه په [پښتو لارښود](docs/FREE_DEPLOYMENT_PS.md) کې دي.
+
+د ۲۰۲۶-۱۲-۲۳ ازمایښتي خپرونه: https://hospital-rx-demo.onrender.com اوس Live
+دی. د کاروونکي په غوښتنه ۲۴ collections او ۲۹ ازمایښتي ریکارډونه Atlas ته
+انتقال او تایید شول. اته آنلاین HTTP/API checks بریالي دي. محلي او آنلاین
+ډیټابېسونه جلا دي؛ اتومات sync نه لري.

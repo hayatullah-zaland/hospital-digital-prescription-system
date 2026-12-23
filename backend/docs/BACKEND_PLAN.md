@@ -16,8 +16,11 @@
 Production کې Express د React build او API ګډ ادرس، SPA fallback، د DB
 چمتووالي `/healthz` او محدود Login هڅې لري. اختیاري startup bootstrap یوازې
 تش users لېست ته لومړی اډمین جوړوي؛ موجود حساب نه بدلوي او عامه Signup نشته.
-عملي cloud deploy لا د Render حساب، Atlas شبکې او شخصي env تنظیماتو غواړي؛
-محلي build/test د آنلاین Live حالت ثبوت نه دی. ګامونه په
+ازمایښتي cloud خدمت اوس په https://hospital-rx-demo.onrender.com کې Live دی.
+د کاروونکي په غوښتنه ۲۴ collections او ۲۹ محلي ازمایښتي ریکارډونه Atlas ته
+کاپي او محتوا یې پرتله شوه. د اصلي signing key او د حسابونو password hashes
+ساتل شوي. اته آنلاین HTTP/API checks بریالي شول؛ د ټولو کاري جریانونو بشپړه
+آنلاین ارزونه جلا ده. محلي او آنلاین DB جلا دي او اتومات sync نه لري. ګامونه په
 [FREE_DEPLOYMENT_PS.md](FREE_DEPLOYMENT_PS.md) کې دي.
 
 د ۲۰۲۶-۱۲-۲۳ اصلي Settings: admin-only کم سټاک او د ختمېدو مخکیني حدونه

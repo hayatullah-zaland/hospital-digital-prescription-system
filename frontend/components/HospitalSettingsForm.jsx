@@ -1,7 +1,6 @@
-import { FormHeader } from './FormPresentation.jsx';
 import { useForm } from 'react-hook-form';
 import { useState } from 'react';
-import { Cross, ImagePlus, Building2, PackageSearch } from 'lucide-react';
+import { Cross, ImagePlus, Building2, PackageSearch, ContactRound, Save, ShieldCheck } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
@@ -63,33 +62,23 @@ export default function HospitalSettingsForm({ settings, onSaved, onBusy }) {
       else onSaved(null, 'The update could not be confirmed. Review the reloaded settings before making another change.');
     } finally { onBusy(false); }
   }
-  return <form noValidate onSubmit={handleSubmit(save)} className="workspace-form rounded-2xl border border-line bg-surface p-6">
-    <FormHeader icon={Building2} title={'Edit hospital information'} />
-    <p className="mt-2 text-sm text-muted">{t('Only administrators can change the hospital name and logo. Saved changes appear on login and in the navbar.')}</p>
-    <fieldset disabled={isSubmitting || imageBusy} className="form-fields-grid mt-5">
-      <div className="flex flex-wrap items-center gap-5 rounded-xl border border-accent-line bg-accent-soft p-4 sm:col-span-2">
-        <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-2 text-primary">
-          {logo ? <img src={logo} alt={t('Hospital logo preview')} className="h-full w-full object-contain" /> : <Cross size={32} aria-hidden="true" />}
-        </div>
-        <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor="setting-logo" className="form-label flex items-center gap-2"><ImagePlus size={16} aria-hidden="true" />{t('Hospital logo')}</label>
-          <input id="setting-logo" type="file" accept="image/png,image/jpeg" onChange={chooseLogo} aria-describedby="setting-logo-help" aria-invalid={Boolean(imageError || errors.logo)} className="block w-full min-w-0 text-sm text-muted file:me-3 file:rounded-lg file:border-0 file:bg-surface file:p-2 file:text-accent" />
-          <p id="setting-logo-help" className="mt-2 text-xs leading-6 text-muted">{t('PNG or JPEG, up to 5 MB. The full logo is kept without cropping. Save to publish it.')}</p>
-          {(logo || imageError) && <button type="button" onClick={() => { setImageError(''); clearErrors('logo'); setValue('logo', '', { shouldDirty: true }); }} className="mt-2 text-xs font-semibold text-danger underline">{t('Remove logo')}</button>}
-          {(imageError || errors.logo) && <p role="alert" className="field-error">{t(imageError || errors.logo.message)}</p>}
-        </div>
-      </div>
-      {imageBusy && <p role="status" className="text-sm text-muted sm:col-span-2">{t('Preparing logo…')}</p>}
-      {[['hospitalName', 'Hospital name', 'text'], ['address', 'Address', 'text'], ['phone', 'Phone number', 'tel'], ['email', 'Email address', 'email']].map(([field, label, type]) => <div key={field}>
-        <label htmlFor={'setting-' + field} className="form-label">{t(label)}</label>
-        <input id={'setting-' + field} type={type} className="form-input" aria-invalid={Boolean(errors[field])} {...register(field)} />
-        {errors[field] && <p role="alert" className="field-error">{t(errors[field].message)}</p>}
-      </div>)}
-      <div className="form-field-wide mt-2 border-t border-line pt-5"><h3 className="flex items-center gap-2 text-sm font-bold"><PackageSearch size={18} className="text-accent" aria-hidden="true" />{t('Inventory alerts')}</h3><p className="mt-2 text-xs leading-6 text-muted">{t('Highlight low-stock and near-expiry batches in inventory. These limits do not change dispensing rules.')}</p></div>
-      {[['lowStockThreshold', 'Low-stock threshold (units)', 1000000], ['expiryWarningDays', 'Expiry warning (days)', 365]].map(([field, label, max]) => <div key={field}><label htmlFor={'setting-' + field} className="form-label">{t(label)}</label><input id={'setting-' + field} type="number" inputMode="numeric" min={1} max={max} step={1} className="form-input" {...register(field, { valueAsNumber: true })} aria-invalid={Boolean(errors[field])} />{errors[field] && <p role="alert" className="field-error">{t(errors[field].message)}</p>}</div>)}
-      <div className="form-field-wide"><label htmlFor="setting-reason" className="form-label">{t('Reason')}</label><textarea id="setting-reason" className="form-input" {...register('reason')} />{errors.reason && <p role="alert" className="field-error">{t(errors.reason.message)}</p>}</div>
+  return <form noValidate onSubmit={handleSubmit(save)} className="workspace-form settings-hospital-form">
+    {/* هره ډله خپل کارت لري؛ ټول عمومي بدلونونه په یوه Save خوندي کوو. */}
+    <fieldset id="settings-hospital" disabled={isSubmitting || imageBusy} className="settings-card settings-form-card" aria-labelledby="settings-hospital-title">
+      <legend className="sr-only">{t('Hospital information')}</legend>
+      <div className="settings-card-heading"><span className="settings-card-icon"><Building2 size={20} aria-hidden="true" /></span><div><h2 id="settings-hospital-title">{t('Hospital information')}</h2><p>{t('Only administrators can change the hospital name and logo. Saved changes appear on login and in the navbar.')}</p></div></div>
+      <div className="settings-logo-editor"><div className="settings-logo-preview">{logo ? <img src={logo} alt={t('Hospital logo preview')} className="h-full w-full object-contain" /> : <Cross size={32} aria-hidden="true" />}</div><div className="min-w-0 flex-1"><label htmlFor="setting-logo" className="form-label flex items-center gap-2"><ImagePlus size={16} aria-hidden="true" />{t('Hospital logo')}</label><input id="setting-logo" type="file" accept="image/png,image/jpeg" onChange={chooseLogo} aria-describedby="setting-logo-help" aria-invalid={Boolean(imageError || errors.logo)} className="block w-full min-w-0 text-xs text-muted file:me-3 file:rounded-lg file:border-0 file:bg-surface file:p-2 file:text-accent" /><p id="setting-logo-help" className="mt-2 text-xs leading-6 text-muted">{t('PNG or JPEG, up to 5 MB. The full logo is kept without cropping. Save to publish it.')}</p>{(logo || imageError) && <button type="button" onClick={() => { setImageError(''); clearErrors('logo'); setValue('logo', '', { shouldDirty: true }); }} className="mt-2 text-xs font-semibold text-danger underline">{t('Remove logo')}</button>}{(imageError || errors.logo) && <p role="alert" className="field-error">{t(imageError || errors.logo.message)}</p>}</div></div>
+      {imageBusy && <p role="status" className="mt-3 text-xs text-muted">{t('Preparing logo…')}</p>}
+      <div className="mt-5"><label htmlFor="setting-hospitalName" className="form-label">{t('Hospital name')}</label><input id="setting-hospitalName" className="form-input" aria-invalid={Boolean(errors.hospitalName)} {...register('hospitalName')} />{errors.hospitalName && <p role="alert" className="field-error">{t(errors.hospitalName.message)}</p>}</div>
     </fieldset>
-    {errors.root && <p role="alert" className="field-error mt-4">{t(errors.root.message)}</p>}
-    <div className="form-actions"><button disabled={isSubmitting || imageBusy || Boolean(imageError) || !isDirty} className="button-primary">{t(isSubmitting ? 'Saving…' : 'Save hospital settings')}</button></div>
+    <fieldset disabled={isSubmitting || imageBusy} className="settings-card settings-form-card" aria-labelledby="settings-contacts-title"><legend className="sr-only">{t('Contact information')}</legend>
+      <div className="settings-card-heading"><span className="settings-card-icon settings-icon-green"><ContactRound size={20} aria-hidden="true" /></span><div><h2 id="settings-contacts-title">{t('Contact information')}</h2><p>{t('Hospital name, logo and public contacts. Only administrators can edit them.')}</p></div></div>
+      <div className="settings-contact-grid">{[['phone', 'Phone number', 'tel'], ['email', 'Email address', 'email'], ['address', 'Address', 'text']].map(([field, label, type]) => <div key={field} className={field === 'address' ? 'settings-address-field' : ''}><label htmlFor={'setting-' + field} className="form-label">{t(label)}</label><input id={'setting-' + field} type={type} className="form-input" aria-invalid={Boolean(errors[field])} {...register(field)} />{errors[field] && <p role="alert" className="field-error">{t(errors[field].message)}</p>}</div>)}</div>
+    </fieldset>
+    <fieldset id="settings-inventory" disabled={isSubmitting || imageBusy} className="settings-card settings-form-card" aria-labelledby="settings-inventory-title"><legend className="sr-only">{t('Inventory alerts')}</legend>
+      <div className="settings-card-heading"><span className="settings-card-icon settings-icon-green"><PackageSearch size={20} aria-hidden="true" /></span><div><h2 id="settings-inventory-title">{t('Inventory alerts')}</h2><p>{t('Highlight low-stock and near-expiry batches in inventory. These limits do not change dispensing rules.')}</p></div></div>
+      <div className="settings-contact-grid">{[['lowStockThreshold', 'Low-stock threshold (units)', 1000000], ['expiryWarningDays', 'Expiry warning (days)', 365]].map(([field, label, max]) => <div key={field} className="settings-limit-field"><label htmlFor={'setting-' + field} className="form-label">{t(label)}</label><input id={'setting-' + field} type="number" inputMode="numeric" min={1} max={max} step={1} className="form-input" {...register(field, { valueAsNumber: true })} aria-invalid={Boolean(errors[field])} />{errors[field] && <p role="alert" className="field-error">{t(errors[field].message)}</p>}</div>)}</div>
+    </fieldset>
+    <div className="settings-card settings-save-card"><div className="settings-card-heading"><span className="settings-card-icon"><ShieldCheck size={20} aria-hidden="true" /></span><div><h2>{t('Review and save')}</h2><p>{t('Hospital information and inventory limits are saved together.')}</p></div></div><fieldset disabled={isSubmitting || imageBusy}><label htmlFor="setting-reason" className="form-label">{t('Reason')}</label><textarea id="setting-reason" rows={2} className="form-input" {...register('reason')} />{errors.reason && <p role="alert" className="field-error">{t(errors.reason.message)}</p>}</fieldset>{errors.root && <p role="alert" className="field-error mt-4">{t(errors.root.message)}</p>}<div className="form-actions"><p className="text-xs leading-6 text-muted">{t('Review the information before saving.')}</p><button disabled={isSubmitting || imageBusy || Boolean(imageError) || !isDirty} className="button-primary"><Save size={16} aria-hidden="true" />{t(isSubmitting ? 'Saving…' : 'Save hospital settings')}</button></div></div>
   </form>;
 }

@@ -5,7 +5,11 @@ import { messageTranslations } from './messages.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
-    'Hospital settings updated': 'د روغتون تنظیمات بدل شول',    "System preferences": "د سیستم تنظیمات",
+    'Settings sections': 'د تنظیماتو برخې',
+    'Review and save': 'کتنه او خوندي کول',
+    'Hospital information and inventory limits are saved together.': 'د روغتون معلومات او د سټاک حدونه یوځای خوندي کېږي.',
+    'Hospital settings updated': 'د روغتون تنظیمات بدل شول',
+    "System preferences": "د سیستم تنظیمات",
     "Manage hospital information, inventory alerts and your personal preferences.": "د روغتون معلومات، د سټاک نښې او خپل شخصي انتخابونه تنظیم کړئ.",
     "Inventory alerts": "د سټاک د پاملرنې نښې",
     "Highlight low-stock and near-expiry batches in inventory. These limits do not change dispensing rules.": "په سټاک کې کم مقدار او نږدې ختمېدونکې جوپې نښه کوي. دا حدونه د درملو د سپارلو اصول نه بدلوي.",
@@ -1497,7 +1501,11 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
-    'Hospital settings updated': 'تنظیمات شفاخانه تغییر کرد',    "System preferences": "تنظیمات سیستم",
+    'Settings sections': 'بخش‌های تنظیمات',
+    'Review and save': 'بررسی و ذخیره',
+    'Hospital information and inventory limits are saved together.': 'معلومات شفاخانه و حدود موجودی با هم ذخیره می‌شود.',
+    'Hospital settings updated': 'تنظیمات شفاخانه تغییر کرد',
+    "System preferences": "تنظیمات سیستم",
     "Manage hospital information, inventory alerts and your personal preferences.": "معلومات شفاخانه، هشدارهای موجودی و ترجیحات شخصی را تنظیم کنید.",
     "Inventory alerts": "هشدارهای موجودی",
     "Highlight low-stock and near-expiry batches in inventory. These limits do not change dispensing rules.": "بسته‌های کم‌مقدار و نزدیک به انقضا را در موجودی مشخص می‌کند. این حدود قواعد تحویل دوا را تغییر نمی‌دهد.",

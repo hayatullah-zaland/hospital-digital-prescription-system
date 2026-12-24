@@ -7,16 +7,22 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import Header from './Header.jsx';
 import UserAvatar from './UserAvatar.jsx';
 
+// افقي فون هم د موبایل مېنو کاروي، که لوړوالی یې کم وي.
+const phoneLayoutQuery = '(max-width: 767px), (max-width: 1023px) and (max-height: 500px)';
+
 export default function AppLayout() {
   const { t } = usePreferences();
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const inventoryActive = pathname === '/inventory' || /^\/pharmacies\/[^/]+\/inventory$/.test(pathname);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !window.matchMedia(phoneLayoutQuery).matches);
+  const [isPhoneLayout, setIsPhoneLayout] = useState(() => window.matchMedia(phoneLayoutQuery).matches);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [menuSearch, setMenuSearch] = useState('');
   const searchInput = useRef(null);
   const mainContent = useRef(null);
+  const shell = useRef(null);
+  const sidebar = useRef(null);
   // له Sidebar څخه هماغه خوندي logout کاروو؛ ناکامي دلته ښیو.
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState('');
@@ -36,8 +42,42 @@ export default function AppLayout() {
   }
 
   useEffect(() => {
+    const media = window.matchMedia(phoneLayoutQuery);
+    function updateLayout() { setIsPhoneLayout(media.matches); }
+    media.addEventListener('change', updateLayout);
+    return () => media.removeEventListener('change', updateLayout);
+  }, []);
+
+  useEffect(() => {
+    // د Navbar حقیقي لوړوالی د ژبې او سکرین له بدلون سره بیا حسابوو.
+    const header = shell.current?.querySelector('header');
+    function updateHeaderHeight() {
+      if (header) shell.current?.style.setProperty('--app-header-height', header.getBoundingClientRect().height + 'px');
+    }
+    updateHeaderHeight();
+    const observer = new ResizeObserver(updateHeaderHeight);
+    if (header) observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isPhoneLayout || !isSidebarOpen) return;
+    sidebar.current?.focus({ preventScroll: true });
+    function closeOnEscape(event) {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) closePhoneNavigation();
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isPhoneLayout, isSidebarOpen]);
+
+  useEffect(() => {
     // نوې پاڼه له سر څخه ښیو؛ Sidebar په خپل ځای پاتې وي.
     mainContent.current?.scrollTo({ top: 0, left: 0 });
+    // د Navbar لینک هم باید په فون کې پخوانۍ مېنو وتړي.
+    if (window.matchMedia(phoneLayoutQuery).matches) {
+      setIsSidebarOpen(false);
+      setMenuSearch('');
+    }
   }, [pathname]);
 
   function matchesMenu(label) {
@@ -57,19 +97,25 @@ export default function AppLayout() {
 
   function closeMobileNavigation() {
     setMenuSearch('');
-    if (window.matchMedia('(max-width: 767px)').matches) {
+    if (window.matchMedia(phoneLayoutQuery).matches) {
       setIsSidebarOpen(false);
     }
   }
 
+  function closePhoneNavigation() {
+    setIsSidebarOpen(false);
+    shell.current?.querySelector('button[aria-controls="app-sidebar"]')?.focus();
+  }
+
   // Header او Sidebar د ټولو خوندي پاڼو ګډې برخې دي.
   return (
-    <div className="app-shell flex min-h-screen flex-col bg-canvas text-ink">
+    <div ref={shell} className="app-shell flex min-h-screen flex-col bg-canvas text-ink">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:block focus:bg-surface focus:p-3">{t("Skip to content")}</a>
       <Header isSidebarOpen={isSidebarOpen} onToggleSidebar={() => { setMenuSearch(''); setIsSidebarOpen(!isSidebarOpen); }} />
       {/* د ټولو ژبو لپاره د Sidebar او منځپانګې ترتیب ثابت دی. */}
       <div dir="ltr" className="app-body flex flex-1 flex-col md:flex-row">
-        <aside id="app-sidebar" data-minimized={!isSidebarOpen} className="app-sidebar shrink-0 border-b border-line bg-surface p-5 md:w-60 md:border-r md:border-b-0">
+        {isPhoneLayout && isSidebarOpen && <button type="button" tabIndex={-1} aria-label={t('Close navigation')} className="mobile-menu-backdrop" onClick={closePhoneNavigation} />}
+        <aside ref={sidebar} tabIndex={-1} id="app-sidebar" data-minimized={!isSidebarOpen} className="app-sidebar shrink-0 border-b border-line bg-surface p-5 outline-none md:w-60 md:border-r md:border-b-0">
           <div className="sidebar-profile mb-3 flex min-w-0 items-center gap-3 rounded-xl py-2">
             <UserAvatar user={user} round className="h-12 w-12 border border-accent-line text-lg shadow-sm" />
             <span className="sidebar-label min-w-0 flex-1"><bdi className="block truncate text-sm font-bold">{user.name} {user.lastName}</bdi><span role="status" title={t('Your browser connection')} className="mt-1.5 flex items-center gap-1.5 text-xs text-soft"><span aria-hidden="true" className={'h-2 w-2 rounded-full ' + (isOnline ? 'bg-secondary' : 'bg-danger')} />{t(isOnline ? 'Online' : 'Offline')}</span></span>
@@ -114,7 +160,7 @@ export default function AppLayout() {
             {error && <p role="alert" className="mt-2 break-words text-xs text-danger">{t(error)}</p>}
           </div>
         </aside>
-        <main ref={mainContent} id="main-content" tabIndex={-1} className="app-main min-w-0 flex-1 p-5 outline-none sm:p-8">
+        <main ref={mainContent} inert={isPhoneLayout && isSidebarOpen} id="main-content" tabIndex={-1} className="app-main min-w-0 flex-1 p-5 outline-none sm:p-8">
           <div className="workspace-content min-w-0 w-full"><Suspense fallback={<p role="status" className="text-soft">{t('Loading page…')}</p>}><Outlet /></Suspense></div>
         </main>
       </div>

@@ -28,6 +28,80 @@ async function expectNoOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
+test.describe('phone navigation and forms', () => {
+  test.use({ isMobile: true, hasTouch: true });
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [667, 375], [844, 390]]) {
+    test('phone controls and drawer fit at ' + width + 'x' + height, async ({ page }, info) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await signIn(page);
+      const main = page.locator('#main-content');
+      const sidebar = page.locator('#app-sidebar');
+      const toggle = page.locator('button[aria-controls="app-sidebar"]');
+      await expect(sidebar).toBeHidden();
+      for (const language of ['en', 'ps', 'fa']) {
+        await page.locator('#ui-language').selectOption(language);
+        await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+        await expectNoOverflow(page);
+        for (const control of await page.locator('.app-header-actions button, .app-header-actions a, #ui-language, button[aria-controls="app-sidebar"]').all()) {
+          if (!(await control.isVisible())) continue;
+          const bounds = await control.boundingBox();
+          expect(bounds.x).toBeGreaterThanOrEqual(0);
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+          expect(bounds.y + bounds.height).toBeLessThan(height);
+          expect(bounds.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+      await page.locator('#ui-language').selectOption('en');
+      const original = await main.boundingBox();
+      await toggle.click();
+      await expect(sidebar).toBeVisible();
+      await expect(main).toHaveAttribute('inert', '');
+      await expect(sidebar).toBeFocused();
+      const menuBounds = await sidebar.boundingBox();
+      const headerBounds = await page.locator('header').boundingBox();
+      expect(menuBounds.x).toBe(0);
+      expect(menuBounds.y).toBe(headerBounds.height);
+      expect(menuBounds.y + menuBounds.height).toBeLessThanOrEqual(height);
+      expect(await main.boundingBox()).toEqual(original);
+      const menu = sidebar.locator('nav');
+      await menu.locator('a[href="/settings"]').scrollIntoViewIfNeeded();
+      const settingsBounds = await menu.locator('a[href="/settings"]').boundingBox();
+      expect(settingsBounds.y).toBeGreaterThan(menuBounds.y);
+      expect(settingsBounds.y + settingsBounds.height).toBeLessThanOrEqual(height);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      if (width === 320 || width === 844) await page.screenshot({ path: info.outputPath('phone-drawer.png'), animations: 'disabled' });
+      await page.keyboard.press('Escape');
+      await expect(sidebar).toBeHidden();
+      await expect(toggle).toBeFocused();
+      await toggle.click();
+      await page.locator('.mobile-menu-backdrop').click({ position: { x: width - 8, y: 8 } });
+      await expect(sidebar).toBeHidden();
+      await toggle.click();
+      await sidebar.locator('nav a[href="/patients"]').click();
+      await expect(sidebar).toBeHidden();
+      await expect(main).not.toHaveAttribute('inert');
+      await expect(main.getByRole('table')).toContainText(patient.name);
+      expect(await main.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await main.getByRole('link', { name: 'Register patient', exact: true }).click();
+      await expect(page.locator('#patient-name')).toBeVisible();
+      await expect(page.locator('#patient-name')).toHaveCSS('font-size', '16px');
+      await page.locator('#patient-name').fill('Fictional Phone Patient');
+      await main.getByRole('button', { name: 'Save patient', exact: true }).click();
+      await expect(main.getByRole('alert').first()).toBeVisible();
+      await expectNoOverflow(page);
+      expect(await main.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      if (width === 320) await page.screenshot({ path: info.outputPath('phone-patient-form.png'), animations: 'disabled' });
+      await page.route('**/api/messages/conversations?*', route => route.fulfill({ json: { conversations: [], pagination: { page: 1, totalPages: 0 } } }));
+      await toggle.click();
+      await page.locator('header a[href="/messages"]').click();
+      await expect(sidebar).toBeHidden();
+      await expect(main.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible();
+      await expect(main).not.toHaveAttribute('inert');
+    });
+  }
+});
+
 // ګډ چوکاټ د اصلي QHD مانیټر، 4K، ټابلیټ او موبایل په اندازو ازمویو.
 for (const [width, height] of [[320, 812], [768, 1024], [1024, 768], [1366, 768], [1920, 1080], [2560, 1440], [3840, 2160]]) {
   test('responsive workspace uses available width at ' + width + 'x' + height, async ({ page }, info) => {

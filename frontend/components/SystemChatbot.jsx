@@ -75,6 +75,25 @@ export default function SystemChatbot() {
   }, [open]);
 
   useEffect(() => {
+    if (!open || !window.visualViewport) return;
+    // د فون کیبورډ چې خلاص شي، چټ د لیدل کېدونکې پردې دننه ساتو.
+    const viewport = window.visualViewport;
+    function resizeChat() {
+      dialog.current?.style.setProperty('--chat-viewport-height', viewport.height + 'px');
+      dialog.current?.style.setProperty('--chat-viewport-top', viewport.offsetTop + 'px');
+    }
+    resizeChat();
+    viewport.addEventListener('resize', resizeChat);
+    viewport.addEventListener('scroll', resizeChat);
+    return () => {
+      viewport.removeEventListener('resize', resizeChat);
+      viewport.removeEventListener('scroll', resizeChat);
+      dialog.current?.style.removeProperty('--chat-viewport-height');
+      dialog.current?.style.removeProperty('--chat-viewport-top');
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open || !log.current) return;
     const questions = log.current.querySelectorAll('[data-chat-kind="question"]');
     const latest = questions[questions.length - 1];

@@ -338,7 +338,7 @@ for (const [language, question, expected] of [
   await page.getByLabel(t('Your question')).press('Enter');
   await expect(dialog.getByRole('log')).toContainText(t(projectHelpSteps.patients[1]));
   const bounds = await dialog.boundingBox();
-  expect(bounds.x).toBe(12); expect(bounds.width).toBe(296);
+  expect(bounds.x).toBe(8); expect(bounds.width).toBe(304);
   const send = await dialog.getByRole('button', { name: t('Send question') }).boundingBox();
   expect(send.x + send.width).toBeLessThan(bounds.x + bounds.width);
   expect(send.y + send.height).toBeLessThan(bounds.y + bounds.height);
@@ -349,6 +349,43 @@ for (const [language, question, expected] of [
   await page.screenshot({ path: info.outputPath('chatbot-' + language + '-mobile.png') });
   await page.getByRole('button', { name: t('Close chatbot') }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('phone chat keeps its composer inside a reduced visual viewport', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page, 'receptionist');
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(page.getByLabel('Your question')).toHaveCSS('font-size', '16px');
+  // دا د کیبورډ له امله د لیدل کېدونکې پردې کمېدل تمثیلوي.
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: 360 });
+    Object.defineProperty(window.visualViewport, 'offsetTop', { configurable: true, value: 40 });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(dialog).toHaveCSS('height', '344px');
+  expect((await dialog.boundingBox()).y).toBe(48);
+  const send = dialog.getByRole('button', { name: 'Send question' });
+  const bounds = await send.boundingBox();
+  expect(bounds.y + bounds.height).toBeLessThan(400);
+  await page.getByLabel('Your question').fill('How do I register a patient?');
+  await send.click();
+  await expect(dialog.getByRole('log')).toContainText('Patients');
+  await page.screenshot({ path: info.outputPath('phone-chat-keyboard-viewport.png'), animations: 'disabled' });
+  await page.evaluate(() => {
+    delete window.visualViewport.height;
+    delete window.visualViewport.offsetTop;
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(dialog).toHaveCSS('height', '828px');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dialog.getByRole('button', { name: 'Expand chat', exact: true })).toBeHidden();
+  const landscape = await dialog.boundingBox();
+  expect(landscape.y + landscape.height).toBeLessThanOrEqual(382);
+  const landscapeSend = await send.boundingBox();
+  expect(landscapeSend.y + landscapeSend.height).toBeLessThan(390);
+  await expect(dialog.getByRole('button', { name: 'Close chatbot' })).toBeVisible();
 });
 
 test('patient gets honest fallback, no restricted links, clear and logout remove chat', async ({ page }) => {

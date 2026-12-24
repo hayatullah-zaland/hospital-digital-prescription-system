@@ -19,12 +19,12 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 shadow-sm backdrop-blur-xl">
       <div className="h-1 bg-linear-to-r from-primary via-indigo-400 to-secondary" />
       <div className="app-header-content flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-5 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="app-header-brand flex min-w-0 items-center gap-3">
           <button type="button" className="icon-button" aria-label={t('Toggle navigation')} aria-controls="app-sidebar" aria-expanded={isSidebarOpen} onClick={onToggleSidebar}><Menu size={20} aria-hidden="true" /></button>
           <Brand />
         </div>
-        <div className="order-last flex w-full justify-center border-t border-line pt-3 xl:order-none xl:w-68 xl:border-0 xl:pt-0"><NavbarClock /></div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 max-[439px]:gap-1 max-[439px]:[&_.icon-button]:h-9 max-[439px]:[&_.icon-button]:w-9 max-[439px]:[&_.preference-select]:h-9 max-[439px]:[&_.preference-select]:w-26 max-[439px]:[&_.preference-select]:ps-8 max-[439px]:[&_.preference-select]:pe-1 sm:w-auto sm:justify-end">
+        <div className="app-header-clock order-last flex w-full justify-center border-t border-line pt-3 xl:order-none xl:w-68 xl:border-0 xl:pt-0"><NavbarClock /></div>
+        <div className="app-header-actions flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <AppearanceControls />
           <NotificationBell key={user.id || user._id} />
           {messageRoles.includes(user.role) && <MessageIndicator key={'messages-' + (user.id || user._id)} />}

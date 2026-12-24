@@ -5,6 +5,7 @@ import { messageTranslations } from './messages.js';
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    'Close navigation': 'مېنو وتړئ',
     'Settings sections': 'د تنظیماتو برخې',
     'Review and save': 'کتنه او خوندي کول',
     'Hospital information and inventory limits are saved together.': 'د روغتون معلومات او د سټاک حدونه یوځای خوندي کېږي.',
@@ -1501,6 +1502,7 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    'Close navigation': 'بستن منو',
     'Settings sections': 'بخش‌های تنظیمات',
     'Review and save': 'بررسی و ذخیره',
     'Hospital information and inventory limits are saved together.': 'معلومات شفاخانه و حدود موجودی با هم ذخیره می‌شود.',

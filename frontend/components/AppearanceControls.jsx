@@ -6,9 +6,9 @@ export default function AppearanceControls() {
   const isDark = theme === 'dark';
 
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="appearance-controls flex shrink-0 items-center gap-2">
       <div className="relative">
-        <Languages size={17} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+        <Languages size={17} aria-hidden="true" className="language-icon pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
         <select id="ui-language" aria-label={t('Language')} value={language} onChange={event => setLanguage(event.target.value)} className="preference-select">
           <option value="en" lang="en">English</option>
           <option value="ps" lang="ps">پښتو</option>

@@ -45,6 +45,7 @@ test('server request uses private key, trusted role/context, bounded output and 
     assert.equal(options.headers.Authorization, 'Bearer fictional-test-key');
     const body = JSON.parse(options.body);
     assert.equal(body.store, false); assert.equal(body.max_output_tokens, 1200);
+    assert.equal(body.reasoning, undefined);
     assert.match(body.instructions, /Pashto/); assert.match(body.instructions, /role is patient/);
     assert.match(body.instructions, /relativeName/); assert.match(body.instructions, /not validated/);
     assert.doesNotMatch(options.body, /Never send this name|private@example/);
@@ -122,7 +123,8 @@ test('OpenRouter uses its private key and free default with project context and 
     assert.equal(url, 'https://openrouter.ai/api/v1/responses');
     assert.equal(options.headers.Authorization, 'Bearer fictional-openrouter-key');
     const body = JSON.parse(options.body);
-    assert.equal(body.model, 'openrouter/free');
+    assert.equal(body.model, 'particle-ai/particle-1:free');
+    assert.deepEqual(body.reasoning, { enabled: false });
     assert.equal(body.store, false);
     assert.equal(body.max_output_tokens, 1200);
     assert.equal(body.input.length, 3);

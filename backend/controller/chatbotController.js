@@ -7,7 +7,7 @@ function chatbotConfiguration() {
   const provider = (process.env.CHATBOT_PROVIDER || 'openai').trim().toLowerCase();
   if (provider === 'openrouter') {
     // نوی خدمت خپله کیلي او ثابت رسمي ادرس کاروي؛ وړیا ماډل لومړنی انتخاب دی.
-    return { provider, key: process.env.OPENROUTER_API_KEY?.trim(), model: process.env.OPENROUTER_MODEL?.trim() || 'openrouter/free', url: 'https://openrouter.ai/api/v1/responses' };
+    return { provider, key: process.env.OPENROUTER_API_KEY?.trim(), model: process.env.OPENROUTER_MODEL?.trim() || 'particle-ai/particle-1:free', url: 'https://openrouter.ai/api/v1/responses' };
   }
   if (provider === 'groq') return { provider, key: process.env.GROQ_API_KEY?.trim(), model: process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b', url: 'https://api.groq.com/openai/v1/responses' };
   if (provider === 'openai') return { provider, key: process.env.OPENAI_API_KEY?.trim(), model: process.env.OPENAI_MODEL?.trim() || 'gpt-5.4-mini', url: 'https://api.openai.com/v1/responses' };
@@ -34,6 +34,8 @@ PROJECT REFERENCE:\n${knowledge}`;
   for (const message of req.body.history || []) input.push({ role: message.role, content: message.text });
   input.push({ role: 'user', content: req.body.question.trim() });
   const body = { model: config.model, instructions, input, max_output_tokens: 1200, store: false };
+  // د عادي چټ لپاره اوږد داخلي فکر بندوو، څو د ځواب حد تش مصرف نه شي.
+  if (config.provider === 'openrouter') body.reasoning = { enabled: false };
   if (config.provider === 'groq' && config.model.startsWith('openai/gpt-oss')) body.reasoning = { effort: 'low' };
   try {
     // کیلي یوازې د سرور له لارې کارېږي؛ ځوابونه په ډیټابیس کې نه ساتو.

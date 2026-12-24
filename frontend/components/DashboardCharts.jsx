@@ -47,7 +47,7 @@ export default function DashboardCharts({ summary }) {
     if (length > 0) arcs.push(<circle className="dashboard-ring-segment" key={group.key} cx="100" cy="100" r="72" fill="none" stroke={ringColors[index % ringColors.length]} strokeWidth="30" pathLength="100" strokeDasharray={length + ' ' + (100 - length)} strokeDashoffset={-offset} transform="rotate(-90 100 100)"><title>{t(group.label)}: {group.value}</title></circle>);
     offset += length;
   }
-  return <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+  return <div className="dashboard-charts">
     <section style={{ '--entry-delay': '150ms' }} aria-labelledby="activity-chart-title" className="dashboard-panel min-w-0 p-4">
       <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="activity-chart-title" className="flex items-center gap-2 text-lg font-bold"><ChartColumn size={18} className="text-accent" aria-hidden="true" />{t('Activity overview')}</h2><p className="mt-2 text-xs leading-6 text-muted">{t('Seven Kabul days · within your access')}</p></div>{trend && <div className="flex flex-wrap gap-4 text-xs text-soft">{trend.series.map((series, index) => <span key={series.key} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: colors[index] }} />{t(series.label)}</span>)}</div>}</div>
       {!trend && <div className="grid min-h-48 place-items-center text-center text-sm text-muted">{t('Activity data is unavailable for this account.')}</div>}

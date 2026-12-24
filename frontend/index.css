@@ -364,10 +364,11 @@ html:not([lang="en"]) .tracking-wider {
   }
 }
 
+/* ټولې کاري پاڼې د سکرین موجود عرض نیسي؛ د لنډو input حدونه جلا دي. */
+.workspace-content { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.workspace-content > section,
+.workspace-content section:has(.workspace-form) { width: 100%; max-width: none; min-width: 0; }
 /* د ثبت او سمون ګډه بڼه؛ د لټون، Login او چټ ځایونه نه بدلوي. */
-/* فورمه د Navbar او Sidebar تر څنګ ټول موجود عرض نیسي. */
-.workspace-content:has(.form-page, .workspace-form),
-.workspace-content section:has(.workspace-form) { max-width: none; }
 .form-page { width: 100%; max-width: none; }
 .workspace-form { min-width: 0; width: 100%; container: workspace-form / inline-size; }
 .form-intro {
@@ -508,7 +509,7 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 /* دا بڼه یوازې My account ته ده؛ د نورو کاروونکو د سمون بڼه جلا پاتې کېږي. */
-.workspace-content section.my-account-page { max-width: 88rem; }
+.workspace-content section.my-account-page { max-width: none; }
 .my-account-page .account-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .my-account-page .account-profile-editor { overflow: hidden; padding: 0; box-shadow: 0 5px 24px rgb(15 23 42 / 4%); }
 .my-account-page .account-panel-heading { display: flex; align-items: center; gap: .9rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--line); }
@@ -605,17 +606,13 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 @media (min-width: 768px) {
-  /* په مانیټر کې لیکنې او rem واټنونه لږ کوچني ساتو. */
+  /* په عادي مانیټر کې لنډه بڼه، او په QHD/4K کې د لوست مناسب ګډ سایز. */
   html {
-    font-size: 87.5%;
+    font-size: clamp(87.5%, 0.625vw, 125%);
   }
 
   .app-main {
     padding: 1.25rem;
-  }
-
-  .app-main > div {
-    max-width: 100rem;
   }
 
   .sidebar-link {
@@ -706,6 +703,12 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 /* د چارت لوړوالی د پردې له اندازې سره برابرېږي؛ معلومات نه پټېږي. */
+.dashboard-workspace { container: dashboard / inline-size; }
+.dashboard-charts { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
+/* په ټابلیټ کې د Sidebar تر څنګ پاتې حقیقي ځای ته ګورو. */
+@container dashboard (min-width: 58rem) {
+  .dashboard-charts { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+}
 .dashboard-activity-plot {
   height: clamp(18rem, 40vh, 28rem);
 }
@@ -713,6 +716,10 @@ html:not([lang="en"]) .tracking-wider {
 .dashboard-distribution-plot {
   width: clamp(11rem, 25vh, 15rem);
   height: clamp(11rem, 25vh, 15rem);
+}
+@container dashboard (min-width: 100rem) {
+  .dashboard-activity-plot { height: clamp(28rem, 46dvh, 52rem); }
+  .dashboard-distribution-plot { width: min(100%, clamp(15rem, 32dvh, 26rem)); height: auto; aspect-ratio: 1; }
 }
 
 /* په موبایل کې پخوانی پرانیستل او تړل ساتو. */
@@ -773,7 +780,7 @@ html:not([lang="en"]) .tracking-wider {
 }
 
 /* د خبرو لوړوالی ثابت دی؛ یوازې د خبرو او کسانو دننه لېست خوځېږي. */
-.message-workspace { height: clamp(30rem, calc(100dvh - 14rem), 56rem); }
+.message-workspace { height: clamp(30rem, calc(100dvh - 14rem), 90rem); }
 @media (max-width: 639px) {
   .message-workspace { height: max(22rem, calc(100dvh - 28rem)); min-height: 22rem; }
 }

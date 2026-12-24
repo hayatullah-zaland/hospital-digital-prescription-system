@@ -18,7 +18,7 @@ export default function Header({ isSidebarOpen, onToggleSidebar }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 shadow-sm backdrop-blur-xl">
       <div className="h-1 bg-linear-to-r from-primary via-indigo-400 to-secondary" />
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-5 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
+      <div className="app-header-content flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-5 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
         <div className="flex min-w-0 items-center gap-3">
           <button type="button" className="icon-button" aria-label={t('Toggle navigation')} aria-controls="app-sidebar" aria-expanded={isSidebarOpen} onClick={onToggleSidebar}><Menu size={20} aria-hidden="true" /></button>
           <Brand />

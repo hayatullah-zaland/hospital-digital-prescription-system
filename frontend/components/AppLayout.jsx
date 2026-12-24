@@ -115,7 +115,7 @@ export default function AppLayout() {
           </div>
         </aside>
         <main ref={mainContent} id="main-content" tabIndex={-1} className="app-main min-w-0 flex-1 p-5 outline-none sm:p-8">
-          <div className="workspace-content mx-auto max-w-6xl"><Suspense fallback={<p role="status" className="text-soft">{t('Loading page…')}</p>}><Outlet /></Suspense></div>
+          <div className="workspace-content min-w-0 w-full"><Suspense fallback={<p role="status" className="text-soft">{t('Loading page…')}</p>}><Outlet /></Suspense></div>
         </main>
       </div>
     </div>

@@ -3,14 +3,14 @@ import { test, expect } from './browserTest.js';
 const storageKey = 'hospital-rx-preferences';
 const patient = { _id: '507f1f77bcf86cd799439011', name: 'Fictional Patient', dateOfBirth: '1995-06-15T00:00:00.000Z', gender: 'male', phone: '+93 700 000 000', address: 'Fictional address' };
 
-async function signIn(page) {
+async function signIn(page, fields = {}) {
   const user = { id: 'fictional-admin', name: 'Fictional Admin', email: 'admin@example.test', role: 'hospital_admin' };
   await page.route('**/api/auth/signin', route => route.fulfill({ json: { user, token: 'fictional-preferences-token' } }));
   await page.route('**/api/auth/me/profile', route => route.fulfill({ json: { user: { ...user, profileVersion: 0 } } }));
   await page.route('**/api/auth/me', route => route.fulfill({ json: { user } }));
   await page.route('**/api/auth/logout', route => route.fulfill({ json: {} }));
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ json: { summary: {
-    notifications: { unread: 2 }, users: { total: 6 }, patients: { total: 4 }, generatedAt: '2026-12-07T07:00:00Z',
+    notifications: { unread: 2 }, users: { total: 6 }, patients: { total: 4 }, generatedAt: '2026-12-07T07:00:00Z', ...fields,
   } } }));
   await page.route('**/api/patients?*', async route => {
     expect(route.request().headers().authorization).toBe('Bearer fictional-preferences-token');
@@ -26,6 +26,61 @@ async function signIn(page) {
 
 async function expectNoOverflow(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
+
+// ګډ چوکاټ د اصلي QHD مانیټر، 4K، ټابلیټ او موبایل په اندازو ازمویو.
+for (const [width, height] of [[320, 812], [768, 1024], [1024, 768], [1366, 768], [1920, 1080], [2560, 1440], [3840, 2160]]) {
+  test('responsive workspace uses available width at ' + width + 'x' + height, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/patients/' + patient._id, route => route.fulfill({ json: { patient } }));
+    await page.route('**/api/patients/' + patient._id + '/account-link', route => route.fulfill({ json: { link: null, version: 0 } }));
+    await page.route('**/api/auth/users?*', route => route.fulfill({ json: { users: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } } }));
+    await page.route('**/api/messages/conversations?*', route => route.fulfill({ json: { conversations: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } } }));
+    await signIn(page, {
+      period: { date: '2026-12-07', timeZone: 'Asia/Kabul' },
+      appointments: { total: 7, scheduled: 2, checked_in: 1, in_progress: 1, completed: 1, cancelled: 1, no_show: 1 },
+      doctors: { total: 4, active: 3 }, prescriptions: { total: 18, catalogDrafts: 2 },
+      trend: { from: '2026-12-01', to: '2026-12-07', series: [{ key: 'registrations', label: 'Patient registrations' }, { key: 'appointments', label: 'Appointments' }], rows: Array.from({ length: 7 }, (_, index) => ({ date: '2026-12-0' + (index + 1), registrations: index + 2, appointments: index + 4 })) },
+    });
+    const charts = page.locator('.dashboard-charts > section');
+    const activity = await charts.first().boundingBox();
+    const distribution = await charts.last().boundingBox();
+    if (width >= 1366) expect(distribution.x).toBeGreaterThanOrEqual(activity.x + activity.width);
+    else expect(distribution.y).toBeGreaterThanOrEqual(activity.y + activity.height);
+    if (width >= 2560) {
+      const plot = await page.locator('.dashboard-activity-plot').boundingBox();
+      expect(plot.height).toBeGreaterThan(height * .4);
+      expect(plot.y + plot.height).toBeLessThan(height);
+    }
+    if (width === 2560) {
+      const original = await page.locator('#dashboard-title').boundingBox();
+      for (const language of ['ps', 'fa', 'en']) {
+        await page.locator('#ui-language').selectOption(language);
+        await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+        await expect(page.locator('html')).toHaveCSS('font-size', '16px');
+        expect((await page.locator('#dashboard-title').boundingBox()).x).toBe(original.x);
+      }
+      await page.screenshot({ path: info.outputPath('responsive-qhd-dashboard.png'), animations: 'disabled' });
+      await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+      await page.screenshot({ path: info.outputPath('responsive-qhd-dashboard-dark.png'), animations: 'disabled' });
+    }
+    for (const path of ['/', '/patients', '/patients/new', '/patients/' + patient._id, '/messages']) {
+      if (path !== '/') await page.goto(path);
+      const main = page.locator('#main-content');
+      await expect(main.locator('h1').first()).toBeVisible();
+      if (path === '/patients') await expect(main.getByRole('table')).toContainText(patient.name);
+      if (path === '/patients/new') await expect(page.locator('#patient-name')).toBeVisible();
+      const section = await main.locator('.workspace-content > section').boundingBox();
+      const workspace = await main.locator('.workspace-content').boundingBox();
+      expect(Math.abs(section.width - workspace.width)).toBeLessThanOrEqual(1);
+      expect(await main.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expectNoOverflow(page);
+      const header = await page.locator('.app-header-content').boundingBox();
+      expect(header.width).toBeGreaterThanOrEqual(width - 2);
+      if (width === 2560 && path === '/patients/new') await page.screenshot({ path: info.outputPath('responsive-qhd-patient-form.png'), animations: 'disabled' });
+    }
+  });
 }
 
 test('desktop main scrolling keeps navbar and sidebar profile fixed with an independently scrollable menu', async ({ page }, info) => {

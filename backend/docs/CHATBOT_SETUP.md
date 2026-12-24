@@ -1,6 +1,51 @@
 # د پروژې ځیرک مرستندوی
 
-## اوسنی فعال تنظیم: وړیا OpenRouter — ۲۰۲۶-۱۲-۲۴
+## نوی ټاکل شوی خدمت: Groq — ۲۰۲۶-۱۲-۲۴
+
+کاروونکي د OpenRouter د تکراري بوختیا وروسته د بل AI API غوښتنه وکړه.
+په موجود ignored `backend/.env` کې د Groq خپله کیلي شته او د همدې خدمت
+ملاتړ مخکې په controller او frontend کې جوړ دی؛ نوی API یا فولډر نه جوړېږي.
+د موجود controller له لارې `openai/gpt-oss-120b` په حقیقي ډول وازمویل شو:
+د ناروغ د ثبت پښتو پوښتنې او د frontend/backend د توپیر دري پوښتنې دواړو
+HTTP 200، completed او ښکاره، لوستل کېدونکی ځواب ورکړ. دا محدودې ازموینې دي؛
+د ټولو پوښتنو د کیفیت یا د خدمت د تلپاتې موجودیت ضمانت نه دی.
+
+نوی ټاکل شوی تنظیم:
+
+```dotenv
+CHATBOT_PROVIDER=groq
+GROQ_API_KEY=your_own_groq_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+همدا درې ارزښتونه په ignored محلي فایل او د Render د `bost` خدمت کې
+تنظیم او د سرور ارزښتونه بیا تایید شول. اصلي کیلي یوازې په سرور کې ده؛ GitHub او frontend ته نه ځي.
+نور environment ارزښتونه، پخوانۍ کیلي او DB نه بدلېږي. غوښتنې مستقیم
+`https://api.groq.com/openai/v1/responses` ته ځي؛ د ماډل په نوم کې `openai/`
+د ماډل خپروونکی ښيي، خو دا د OpenAI تادیه‌لرونکي API استعمال نه دی.
+د Groq د کیلي لینک https://console.groq.com/keys دی.
+
+د حقیقي ځواب headers د ورځې ۱۰۰ غوښتنې او د دقیقې ۸۰۰۰ tokens ښودل؛
+دا د Groq د اوسني Free Plan له جدول سره برابر دي. د حساب دقیق حدونه په
+https://console.groq.com/settings/limits کې وګورئ. نوی حساب، د تادیې پلان
+او paid fallback نه جوړېږي. د دې خدمت خپل حدونه لا پلي دي؛ د پخواني
+OpenRouter حدونه نه لوړېږي او پخواني API ته اتومات بیا هڅه نشته.
+
+Frontend د status له مخې د Groq خبرتیا او د کیلي سم لینک ښيي؛ د ناروغانو
+ریکارډونو ته نوی لاسرسی نشته. حقیقي ازموینې له محلي controller څخه بهرني
+Groq ته وې؛ د آنلاین Login له لارې بشپړه چټ ازموینه جلا ده. د خپرولو وروسته
+په آنلاین سیستم کې Ctrl + F5 ووهئ او یوه پښتو او یوه دري پوښتنه وکړئ.
+
+اړونده کتنه: د Groq د جلا کیلي/رسمي ادرس/پټ reasoning یوه backend ازموینه
+او د Groq د خبرتیا، کیلي لینک او خوندي خطا یوه browser ازموینه بریالۍ شوې.
+د غوښتنلیک source نه دی بدل شوی؛ بشپړ suite او محلي build بیا نه دي چلول شوي.
+
+رسمي سرچینې:
+- https://console.groq.com/docs/responses-api
+- https://console.groq.com/docs/rate-limits
+- https://console.groq.com/docs/billing-faqs
+
+## پخوانی فعال تنظیم: وړیا OpenRouter — ۲۰۲۶-۱۲-۲۴
 
 ### د وړیا ماډل موقتي بوختیا
 

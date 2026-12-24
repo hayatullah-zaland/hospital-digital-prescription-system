@@ -78,12 +78,15 @@ test('admin publishes the full logo and name to navbar and login, persists on re
   expect(writes[0].version).toBe(3);
   await expect(page.locator('header .hospital-brand img')).toHaveAttribute('src', current.logo);
   await expect(page.locator('header .hospital-brand')).toContainText('Fictional City Hospital');
+  await expect(page.locator('#hospital-favicon')).toHaveAttribute('href', current.logo);
   await page.screenshot({ path: info.outputPath('hospital-branding-desktop.png'), fullPage: true });
   await page.reload();
   await expect(page.locator('header .hospital-brand img')).toHaveAttribute('src', current.logo);
+  await expect(page.locator('#hospital-favicon')).toHaveAttribute('href', current.logo);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator('.hospital-brand img')).toHaveAttribute('src', current.logo);
+  await expect(page.locator('#hospital-favicon')).toHaveAttribute('href', current.logo);
   await expect(page.locator('.hospital-brand')).not.toContainText(current.hospitalName);
   await expect(page.getByText('Welcome back', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Sign in with your hospital account to continue.', { exact: true })).toBeVisible();
@@ -95,6 +98,7 @@ test('admin publishes the full logo and name to navbar and login, persists on re
   await expect(page.getByText('Version 5', { exact: true })).toBeVisible();
   expect(writes[1]).toEqual({ version: 4, reason: 'Remove fictional hospital logo', logo: '' });
   await expect(page.locator('header .hospital-brand img')).toHaveCount(0);
+  await expect(page.locator('#hospital-favicon')).toHaveAttribute('href', /data:image\/svg\+xml|favicon.*\.svg$/);
 });
 
 test('invalid logo files never publish, and a failed save keeps the previous public identity', async ({ page }) => {
@@ -135,17 +139,24 @@ test('a delayed public branding read cannot overwrite newer settings', async ({ 
   await expect(page.locator('header .hospital-brand')).not.toContainText('Outdated hospital name');
 });
 
-test('login loads public branding without authentication and survives an unavailable branding endpoint', async ({ page }) => {
+test('login loads public branding and the tab icon in every new tab, with a fallback when unavailable', async ({ page, context }) => {
   const logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZK0AAAAASUVORK5CYII=';
   await page.route('**/api/settings/branding', route => route.fulfill({ json: { branding: { hospitalName: 'Public Fictional Hospital', logo } } }));
   await page.goto('/login');
   await expect(page.locator('.hospital-brand img')).toHaveAttribute('src', logo);
+  await expect(page.locator('#hospital-favicon')).toHaveAttribute('href', logo);
+  const secondTab = await context.newPage();
+  await secondTab.route('**/api/settings/branding', route => route.fulfill({ json: { branding: { hospitalName: 'Public Fictional Hospital', logo } } }));
+  await secondTab.goto('/login');
+  await expect(secondTab.locator('#hospital-favicon')).toHaveAttribute('href', logo);
+  await secondTab.close();
   await expect(page.getByText('Public Fictional Hospital', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Email address', { exact: true })).toBeVisible();
   await page.route('**/api/settings/branding', route => route.fulfill({ status: 500, json: {} }));
   await page.reload();
   await expect(page.locator('.hospital-brand img')).toHaveCount(0);
   await expect(page.locator('.hospital-brand svg')).toBeVisible();
+  await expect(page.locator('#hospital-favicon')).toHaveAttribute('href', /data:image\/svg\+xml|favicon.*\.svg$/);
   await expect(page.locator('.hospital-brand')).toHaveText('');
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
 });

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import APP from '../http.js';
+import defaultFavicon from '../favicon.svg';
 
 const HospitalBrandContext = createContext(null);
 
@@ -10,6 +11,11 @@ export function HospitalBrandProvider({ children }) {
     revision.current++;
     setBranding({ hospitalName: settings.hospitalName || '', logo: settings.logo || '' });
   }, []);
+
+  useEffect(() => {
+    // د Login او ټولو پاڼو په براوزر ټب کې خوندي شوی لوګو ښیو.
+    document.getElementById('hospital-favicon').href = branding.logo || defaultFavicon;
+  }, [branding.logo]);
 
   useEffect(() => {
     const controller = new AbortController();

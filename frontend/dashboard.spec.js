@@ -26,7 +26,7 @@ async function signIn(page, role, fields) {
 }
 
 function card(page, label) {
-  return page.locator('dl > div').filter({ has: page.locator('dt').getByText(label, { exact: true }) });
+  return page.locator('.dashboard-metric').filter({ has: page.locator('dt').getByText(label, { exact: true }) });
 }
 
 test('admin dashboard uses server counts, Kabul date filter and responsive navigation', async ({ page }, testInfo) => {
@@ -157,27 +157,46 @@ for (const reducedMotion of ['no-preference', 'reduce']) test('dashboard motion 
   await expect(summaryCards.first().locator('dd').first()).toHaveText('0');
 });
 
-for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows real series and a status donut in a fixed responsive layout', async ({ page }, info) => {
+for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows colored record bars and a working distribution selector', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.clock.install({ time: new Date('2026-12-07T08:00:00Z') });
   await signIn(page, 'hospital_admin', { users: { total: 42 }, patients: { total: 284 }, doctors: { total: 12, active: 10 }, appointments: { total: 42, scheduled: 18, checked_in: 6, in_progress: 4, completed: 10, cancelled: 3, no_show: 1 }, prescriptions: { total: 128, catalogDrafts: 7 }, trend: chartData() });
   const t = key => translations[language]?.[key] || key;
   await page.locator('#ui-language').selectOption(language);
-  await expect(page.getByRole('img', { name: t('Seven-day activity chart') })).toBeVisible();
-  await expect(page.getByRole('img', { name: t('Status distribution chart') })).toBeVisible();
+  await expect(page.getByRole('img', { name: t('Record count chart') })).toBeVisible();
+  await expect(page.getByRole('img', { name: t('Record distribution chart') })).toBeVisible();
   // دواړه چارتونه باید په لومړي desktop سکرین کې ښکاره وي.
   await page.evaluate(() => scrollTo(0, 0));
-  for (const name of ['Seven-day activity chart', 'Status distribution chart']) {
+  for (const name of ['Record count chart', 'Record distribution chart']) {
     const bounds = await page.getByRole('img', { name: t(name) }).boundingBox();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize().height);
   }
-  const bars = page.getByRole('img', { name: t('Seven-day activity chart') }).locator('rect');
-  await expect(bars).toHaveCount(14);
-  await expect(bars.nth(7)).toHaveAttribute('aria-label', '2026-12-04 · ' + t('Appointments') + ': 48');
+  const chart = page.getByRole('img', { name: t('Record count chart') });
+  const bars = chart.locator('rect');
+  await expect(bars).toHaveCount(5);
+  const expected = [['Patients', 284], ['Doctors', 12], ['Users', 42], ['Prescriptions', 128], ['Appointments', 42]];
+  const shownNumbers = await page.evaluate(language => {
+    const locales = { en: 'en-GB', ps: 'ps-AF', fa: 'fa-AF' };
+    return [284, 12, 42, 128, 42, 508].map(value => new Intl.NumberFormat(locales[language]).format(value));
+  }, language);
+  for (let index = 0; index < expected.length; index++) {
+    const [label, value] = expected[index];
+    await expect(bars.nth(index)).toHaveAttribute('aria-label', t(label) + ': ' + value);
+  }
+  expect(new Set(await bars.evaluateAll(elements => elements.map(element => getComputedStyle(element).fill))).size).toBe(5);
+  await expect(chart.locator('.dashboard-bar-label')).toHaveText(expected.map(([label]) => t(label)));
+  await expect(chart.locator('.dashboard-bar-count')).toHaveText(shownNumbers.slice(0, 5));
+  await expect(page.getByRole('img', { name: t('Record distribution chart') }).locator('.dashboard-ring-segment')).toHaveCount(5);
+  const distribution = page.locator('[aria-labelledby="distribution-chart-title"]');
+  await expect(distribution.locator('.dashboard-distribution-plot')).toContainText(shownNumbers[5]);
   await page.getByText(t('View chart data'), { exact: true }).click();
-  await expect(page.getByRole('table')).toContainText('2026-12-04');
-  await expect(page.getByRole('table').getByRole('row').filter({ hasText: '2026-12-04' })).toContainText('48');
+  await expect(page.getByRole('table').getByRole('row').filter({ hasText: t('Patients') })).toContainText(shownNumbers[0]);
+  await expect(page.getByRole('table').getByRole('row').filter({ hasText: t('Appointments') })).toContainText('2026-12-07');
   await page.getByText(t('View chart data'), { exact: true }).click();
+  await page.getByLabel(t('Chart view'), { exact: true }).selectOption('status');
+  await expect(page.getByRole('img', { name: t('Status distribution chart') }).locator('.dashboard-ring-segment')).toHaveCount(6);
+  await expect(distribution.locator('.dashboard-distribution-plot')).toContainText(shownNumbers[2]);
+  await page.getByLabel(t('Chart view'), { exact: true }).selectOption('records');
   await expect(page.getByText('Revenue (MTD)', { exact: true })).toHaveCount(0);
   if (language === 'en') {
     await page.evaluate(() => scrollTo(0, 0));
@@ -193,18 +212,39 @@ for (const language of ['en', 'ps', 'fa']) test(language + ' dashboard shows rea
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath('dashboard-' + language + '-mobile.png'), fullPage: true });
+  if (language === 'ps') {
+    await page.locator('[aria-labelledby="activity-chart-title"]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('dashboard-ps-mobile-bars.png'), animations: 'disabled' });
+    await distribution.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('dashboard-ps-mobile-donut.png'), animations: 'disabled' });
+  }
 });
 
-test('empty charts show explicit zero activity and a neutral ring without invented values', async ({ page }) => {
-  await signIn(page, 'hospital_admin', { appointments: { total: 0, scheduled: 0, checked_in: 0, in_progress: 0, completed: 0, cancelled: 0, no_show: 0 }, trend: chartData(true) });
-  await expect(page.getByText('No recorded activity in this period.', { exact: true })).toBeVisible();
-  const bars = page.getByRole('img', { name: 'Seven-day activity chart' }).locator('rect');
-  await expect(bars).toHaveCount(14);
+test('empty charts show explicit zero record counts and a neutral ring without invented values', async ({ page }) => {
+  await signIn(page, 'hospital_admin', { patients: { total: 0 }, doctors: { total: 0, active: 0 }, users: { total: 0 }, prescriptions: { total: 0, catalogDrafts: 0 }, appointments: { total: 0, scheduled: 0, checked_in: 0, in_progress: 0, completed: 0, cancelled: 0, no_show: 0 } });
+  await expect(page.getByText('No records have been added yet.', { exact: true })).toHaveCount(2);
+  const bars = page.getByRole('img', { name: 'Record count chart' }).locator('rect');
+  await expect(bars).toHaveCount(5);
   for (const bar of await bars.all()) await expect(bar).toHaveAttribute('height', '0');
+  await expect(page.getByRole('img', { name: 'Record distribution chart' }).locator('circle')).toHaveCount(1);
+  await page.getByLabel('Chart view', { exact: true }).selectOption('status');
   await expect(page.getByText('No records in this period.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Status distribution chart' }).locator('circle')).toHaveCount(1);
   await page.route('**/api/dashboard/summary*', route => route.fulfill({ status: 403, json: {} }));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Seven-day activity chart' })).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Record count chart' })).toHaveCount(0);
+});
+
+test('an empty appointment day keeps existing patients and doctors visible in the record donut', async ({ page }) => {
+  await signIn(page, 'hospital_admin', { patients: { total: 12 }, doctors: { total: 4, active: 3 }, appointments: { total: 0, scheduled: 0, checked_in: 0, in_progress: 0, completed: 0, cancelled: 0, no_show: 0 } });
+  const ring = page.getByRole('img', { name: 'Record distribution chart' });
+  await expect(ring.locator('.dashboard-ring-segment')).toHaveCount(2);
+  await expect(page.locator('.dashboard-distribution-plot')).toContainText('16');
+  await page.getByLabel('Chart view', { exact: true }).selectOption('status');
+  await expect(page.getByRole('img', { name: 'Status distribution chart' }).locator('.dashboard-ring-segment')).toHaveCount(0);
+  await expect(page.getByText('No records in this period.', { exact: true })).toBeVisible();
+  await page.getByLabel('Chart view', { exact: true }).selectOption('records');
+  await page.getByLabel('Appointment date').fill('2026-12-01');
+  await expect(ring.locator('.dashboard-ring-segment')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: 'Record count chart' }).locator('rect').first()).toHaveAttribute('aria-label', 'Patients: 12');
 });

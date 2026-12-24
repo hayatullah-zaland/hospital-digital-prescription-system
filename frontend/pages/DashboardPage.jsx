@@ -72,6 +72,14 @@ export default function DashboardPage() {
       cards.push({ label: 'Inventory batches', value: summary.pharmacyData.batches, note: 'All batches · includes expired or empty' });
     }
   }
+  // په چارت کې د هرې برخې اصلي مجموعه یو ځل ښیو؛ فرعي شمېرې نه جمع کوو.
+  const chartLabels = ['Patients', 'Doctor profiles', 'Users', 'Prescriptions', 'Appointments', 'Medical records', 'My appointments', 'Signed prescriptions', 'My pharmacies', 'Inventory batches'];
+  if (user.role === 'patient') chartLabels.push('Finalized notes');
+  const chartRecords = [];
+  for (const label of chartLabels) {
+    const card = cards.find(item => item.label === label);
+    if (card) chartRecords.push(card);
+  }
   // مهم کارتونه لومړی ښیو؛ د نورو مجازو شمېرونو کوچني کارتونه لاندې دي.
   let priority = ['Patients', 'Appointments', 'Active doctors', 'Prescriptions'];
   if (user.role === 'doctor') priority = ['Appointments', 'Prescriptions', 'Medical records', 'Unread notifications'];
@@ -101,7 +109,7 @@ export default function DashboardPage() {
       {showDateFilter && (
         <div>
           <label htmlFor="dashboard-date" className="sr-only">{t('Appointment date')}</label>
-          <input id="dashboard-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink" title={t('Kabul date · daily appointments and the seven-day chart.')} />
+          <input id="dashboard-date" type="date" required value={date} onChange={event => setDate(event.target.value)} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink" title={t('Kabul date · appointment counts and status.')} />
         </div>
       )}
       <button type="button" className="button-secondary" disabled={!summary && !error} onClick={() => setAttempt(attempt + 1)}><RefreshCw size={16} aria-hidden="true" />{t('Refresh')}</button>
@@ -119,7 +127,7 @@ export default function DashboardPage() {
           <dl className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {primary.map((card, index) => <DashboardMetric key={card.label} card={card} index={index} />)}
           </dl>
-          <DashboardCharts summary={summary} />
+          <DashboardCharts summary={summary} records={chartRecords} />
           <div className="mt-4 flex justify-end"><Link to={workspaceLink} className="button-secondary">{t(workspaceLabel)}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
           {additional.length > 0 && <section className="mt-6" aria-labelledby="workspace-totals"><h2 id="workspace-totals" className="mb-4 text-sm font-semibold text-soft">{t('Workspace totals')}</h2><dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{additional.map((card, index) => <DashboardMetric key={card.label} card={card} index={index} compact />)}</dl></section>}
           <div className="dashboard-panel mt-6 flex flex-wrap items-center justify-between gap-4 p-5"><div className="flex items-center gap-3"><span className="rounded-xl bg-accent-soft p-3 text-accent"><Bell size={20} aria-hidden="true" /></span><div><p className="text-sm font-semibold">{t('Stay up to date')}</p><p className="mt-1 text-xs text-muted">{t('Announcements and updates for your account.')}</p></div></div><Link to="/notifications" className="button-secondary">{t('Open notification inbox')}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>

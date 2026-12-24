@@ -12,6 +12,15 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۴ چټ‌بوټ: د کاروونکي د محدود وړیا استعمال انتخاب لپاره
+OpenRouter Responses API ورزیات شو. `OPENROUTER_API_KEY` او اختیاري
+`OPENROUTER_MODEL` کاروي؛ لومړنی ماډل `openrouter/free` دی. Backend یوازې
+د ټاکل شوي خدمت کیلي خپل رسمي ادرس ته لېږي. Frontend د خدمت د کیلي لینک
+او د OpenRouter له لارې وروستي چمتو کوونکي ته د لېږلو درې‌ژبنی خبر ورکوي.
+په آنلاین کتنه کې هېڅ AI کیلي نه وه؛ فعال حقیقي ځواب او د ژبو کیفیت د نوې
+شخصي کیلي له تنظیم وروسته جلا ازموینه غواړي. لس Backend او لس browser focused
+ازموینې او frontend build بریالي دي؛ حقیقي خدمت نه دی ازمویل شوی. لارښود په CHATBOT_SETUP.md کې دی.
+
 د ۲۰۲۶-۱۲-۲۳ وړیا ازمایښتي deployment لپاره root `render.yaml` چمتو دی.
 Production کې Express د React build او API ګډ ادرس، SPA fallback، د DB
 چمتووالي `/healthz` او محدود Login هڅې لري. اختیاري startup bootstrap یوازې

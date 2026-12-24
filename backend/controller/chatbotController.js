@@ -5,6 +5,10 @@ const knowledge = readFileSync(new URL('../docs/CHATBOT_KNOWLEDGE.md', import.me
 
 function chatbotConfiguration() {
   const provider = (process.env.CHATBOT_PROVIDER || 'openai').trim().toLowerCase();
+  if (provider === 'openrouter') {
+    // نوی خدمت خپله کیلي او ثابت رسمي ادرس کاروي؛ وړیا ماډل لومړنی انتخاب دی.
+    return { provider, key: process.env.OPENROUTER_API_KEY?.trim(), model: process.env.OPENROUTER_MODEL?.trim() || 'openrouter/free', url: 'https://openrouter.ai/api/v1/responses' };
+  }
   if (provider === 'groq') return { provider, key: process.env.GROQ_API_KEY?.trim(), model: process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-20b', url: 'https://api.groq.com/openai/v1/responses' };
   if (provider === 'openai') return { provider, key: process.env.OPENAI_API_KEY?.trim(), model: process.env.OPENAI_MODEL?.trim() || 'gpt-5.4-mini', url: 'https://api.openai.com/v1/responses' };
   return { provider: 'invalid' };
@@ -40,7 +44,7 @@ PROJECT REFERENCE:\n${knowledge}`;
       signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) {
-      if (response.status === 429) return res.status(429).json({ code: 'provider_limit' });
+      if (response.status === 402 || response.status === 429) return res.status(429).json({ code: 'provider_limit' });
       if (response.status === 401) return res.status(503).json({ code: 'provider_auth' });
       if (response.status === 403) return res.status(503).json({ code: 'provider_access' });
       if (response.status === 404) return res.status(503).json({ code: 'provider_model' });

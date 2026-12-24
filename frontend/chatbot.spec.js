@@ -39,6 +39,26 @@ test('Groq setup points to the correct key page and discloses the active service
   await expect(page.getByRole('alert')).not.toContainText('OpenAI');
 });
 
+test('OpenRouter setup links to its own keys and explains who receives a generated question', async ({ page }) => {
+  await login(page, 'hospital_admin', false, 'openrouter');
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  await expect(page.getByRole('link', { name: 'Get an API key' })).toHaveAttribute('href', 'https://openrouter.ai/settings/keys');
+  await expect(page.getByRole('dialog')).toContainText('AI is not connected');
+  await page.route('**/api/chatbot/status', route => route.fulfill({ json: { enabled: true, provider: 'openrouter' } }));
+  await page.route('**/api/chatbot', route => {
+    expect(Object.keys(route.request().postDataJSON()).sort()).toEqual(['history', 'language', 'question']);
+    return route.fulfill({ json: { reply: 'A generated project explanation from the selected service.' } });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Messages are sent through OpenRouter to a model provider');
+  await expect(page.getByRole('link', { name: 'Get an API key' })).toHaveCount(0);
+  await page.getByLabel('Your question').fill('Explain this project');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(dialog.getByRole('log')).toContainText('A generated project explanation');
+});
+
 test('project agent offers role-specific choices after a greeting and follows sequential steps', async ({ page }, info) => {
   await login(page);
   await page.getByRole('button', { name: 'Open system chatbot' }).click();

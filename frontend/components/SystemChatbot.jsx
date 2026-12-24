@@ -10,6 +10,12 @@ import ChatbotMascot from './ChatbotMascot.jsx';
 import ProjectHelpChoices from './ProjectHelpChoices.jsx';
 import { getProjectHelpSteps } from '../projectHelp.js';
 
+const aiServices = {
+  openai: { notice: 'Messages are sent to OpenAI. Avoid personal data.', keyUrl: 'https://platform.openai.com/api-keys' },
+  groq: { notice: 'Messages are sent to Groq. Avoid personal data.', keyUrl: 'https://console.groq.com/keys' },
+  openrouter: { notice: 'Messages are sent through OpenRouter to a model provider. Avoid personal data.', keyUrl: 'https://openrouter.ai/settings/keys' },
+};
+
 export default function SystemChatbot() {
   const { user } = useAuth();
   const { t, language } = usePreferences();
@@ -20,6 +26,7 @@ export default function SystemChatbot() {
   const [error, setError] = useState('');
   const [aiEnabled, setAiEnabled] = useState(false);
   const [provider, setProvider] = useState('openai');
+  const aiService = aiServices[provider];
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -42,7 +49,10 @@ export default function SystemChatbot() {
 
   useEffect(() => {
     const controller = new AbortController();
-    APP.get('/chatbot/status', { signal: controller.signal }).then(({ data }) => { setAiEnabled(data.enabled === true); setProvider(data.provider === 'groq' ? 'groq' : 'openai'); }).catch(() => {});
+    APP.get('/chatbot/status', { signal: controller.signal }).then(({ data }) => {
+      setAiEnabled(data.enabled === true);
+      if (Object.hasOwn(aiServices, data.provider)) setProvider(data.provider);
+    }).catch(() => {});
     return () => { controller.abort(); pending.current?.abort(); pending.current = null; };
   }, []);
 
@@ -235,8 +245,8 @@ export default function SystemChatbot() {
           {error && <p id="system-chat-error" role="alert" className="field-error">{t(error)}</p>}
           <div className="mt-1.5 flex justify-between gap-2 text-[10px] text-muted"><span>{t('Enter to send · Shift + Enter for a new line')}</span><span aria-label={t('Question length')}>{question.length}/500</span></div>
           <p className="mt-2 text-center text-[11px] text-muted">{t('AI can make mistakes. Double-check replies.')}</p>
-          <p id="system-chat-description" className="mt-1 text-center text-[10px] leading-4 text-muted">{t(aiEnabled ? provider === 'groq' ? 'Messages are sent to Groq. Avoid personal data.' : 'Messages are sent to OpenAI. Avoid personal data.' : 'AI is not connected. I can help with saved project information.')}</p>
-          {!aiEnabled && user.role === 'hospital_admin' && <a href={provider === 'groq' ? 'https://console.groq.com/keys' : 'https://platform.openai.com/api-keys'} target="_blank" rel="noopener noreferrer" className="mx-auto mt-1 flex w-fit items-center gap-1 text-[10px] font-semibold text-accent underline underline-offset-4">{t('Get an API key')}<ArrowUpRight size={12} aria-hidden="true" /></a>}
+          <p id="system-chat-description" className="mt-1 text-center text-[10px] leading-4 text-muted">{t(aiEnabled ? aiService.notice : 'AI is not connected. I can help with saved project information.')}</p>
+          {!aiEnabled && user.role === 'hospital_admin' && <a href={aiService.keyUrl} target="_blank" rel="noopener noreferrer" className="mx-auto mt-1 flex w-fit items-center gap-1 text-[10px] font-semibold text-accent underline underline-offset-4">{t('Get an API key')}<ArrowUpRight size={12} aria-hidden="true" /></a>}
         </form>
       </div>
     </dialog>, document.body)}

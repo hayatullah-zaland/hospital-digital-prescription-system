@@ -8,10 +8,11 @@ import routes from '../routes/chatbotRoutes.js';
 
 const originalKey = process.env.OPENAI_API_KEY;
 const originalSettings = {};
-for (const key of ['CHATBOT_PROVIDER', 'GROQ_API_KEY', 'GROQ_MODEL', 'OPENAI_MODEL']) originalSettings[key] = process.env[key];
+for (const key of ['CHATBOT_PROVIDER', 'GROQ_API_KEY', 'GROQ_MODEL', 'OPENAI_MODEL', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL']) originalSettings[key] = process.env[key];
 beforeEach(() => {
   process.env.CHATBOT_PROVIDER = 'openai';
   delete process.env.GROQ_API_KEY; delete process.env.GROQ_MODEL; delete process.env.OPENAI_MODEL;
+  delete process.env.OPENROUTER_API_KEY; delete process.env.OPENROUTER_MODEL;
 });
 afterEach(() => {
   mock.restoreAll();
@@ -96,6 +97,69 @@ test('invalid provider fails without sending a key or falling back to another se
   const res = response(); await askChatbot(request(), res);
   assert.deepEqual(res.data, { code: 'provider_config' });
   assert.equal(stub.mock.callCount(), 0);
+});
+
+test('OpenRouter without its own key stays disabled despite other configured keys', async () => {
+  process.env.CHATBOT_PROVIDER = 'openrouter';
+  process.env.OPENAI_API_KEY = 'must-not-be-used';
+  process.env.GROQ_API_KEY = 'must-not-be-used-either';
+  const stub = mock.method(globalThis, 'fetch', () => assert.fail('unexpected service call'));
+  const status = response(); chatbotStatus({}, status);
+  assert.deepEqual(status.data, { enabled: false, provider: 'openrouter' });
+  const res = response(); await askChatbot(request(), res);
+  assert.deepEqual(res.data, { code: 'not_configured' });
+  assert.equal(stub.mock.callCount(), 0);
+});
+
+test('OpenRouter uses its private key and free default with project context and bounded history', async () => {
+  process.env.CHATBOT_PROVIDER = 'openrouter';
+  process.env.OPENROUTER_API_KEY = ' fictional-openrouter-key ';
+  process.env.OPENAI_API_KEY = 'must-not-be-forwarded';
+  const req = request();
+  req.body.language = 'fa';
+  req.body.history = [{ role: 'user', text: 'What is this system?' }, { role: 'assistant', text: 'A hospital project.' }];
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://openrouter.ai/api/v1/responses');
+    assert.equal(options.headers.Authorization, 'Bearer fictional-openrouter-key');
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'openrouter/free');
+    assert.equal(body.store, false);
+    assert.equal(body.max_output_tokens, 1200);
+    assert.equal(body.input.length, 3);
+    assert.equal(body.input[1].content, 'A hospital project.');
+    assert.match(body.instructions, /Dari/);
+    assert.match(body.instructions, /PROJECT REFERENCE/);
+    assert.doesNotMatch(options.body, /Never send this name|private@example|must-not-be-forwarded/);
+    return { ok: true, json: async () => ({ output: [
+      { type: 'reasoning', content: [{ text: 'Do not expose reasoning.' }] },
+      { type: 'message', content: [{ type: 'output_text', text: 'A useful answer.' }] },
+    ] }) };
+  });
+  const status = response(); chatbotStatus({}, status);
+  assert.deepEqual(status.data, { enabled: true, provider: 'openrouter' });
+  const res = response(); await askChatbot(req, res);
+  assert.deepEqual(res.data, { reply: 'A useful answer.' });
+});
+
+test('OpenRouter model override, credit errors and malformed replies stay bounded to that service', async () => {
+  process.env.CHATBOT_PROVIDER = 'openrouter';
+  process.env.OPENROUTER_API_KEY = 'fictional-openrouter-key';
+  process.env.OPENROUTER_MODEL = ' fictional/model:free ';
+  for (const [providerStatus, code] of [[402, 'provider_limit'], [429, 'provider_limit'], [401, 'provider_auth'], [403, 'provider_access'], [404, 'provider_model'], [500, 'unavailable']]) {
+    const stub = mock.method(globalThis, 'fetch', async (url, options) => {
+      assert.equal(url, 'https://openrouter.ai/api/v1/responses');
+      assert.equal(JSON.parse(options.body).model, 'fictional/model:free');
+      return { ok: false, status: providerStatus };
+    });
+    const res = response(); await askChatbot(request(), res);
+    assert.deepEqual(res.data, { code });
+    assert.equal(stub.mock.callCount(), 1);
+    stub.mock.restore();
+  }
+  mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ output: [{ type: 'reasoning' }] }) }));
+  const res = response(); await askChatbot(request(), res);
+  assert.equal(res.statusCode, 502);
+  assert.deepEqual(res.data, { code: 'unavailable' });
 });
 
 test('validation blocks oversized inputs, invalid language and instruction-role injection', () => {

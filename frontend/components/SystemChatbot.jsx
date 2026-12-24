@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router';
-import { ArrowUp, ArrowUpRight, Check, Copy, LoaderCircle, Maximize2, MessageSquarePlus, Minimize2, Plus, RotateCcw, Sparkles, Square, WandSparkles, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, CornerDownLeft, LifeBuoy, LoaderCircle, Maximize2, MessageSquarePlus, Minimize2, Plus, RotateCcw, Route, Sparkles, Square, UserRound, X } from 'lucide-react';
 import APP from '../http.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
@@ -44,9 +44,9 @@ export default function SystemChatbot() {
   const topics = guideTopics.filter(topic => canOpenGuideTopic(topic, user.role));
   const currentTopic = findPageGuide(pathname, user.role);
   const suggestions = [
-    { id: 'workflow', question: 'Explain the patient journey' },
-    { id: 'account', question: 'Help me with my account' },
-    { id: 'errors', question: 'Help me solve a system error' },
+    { id: 'workflow', question: 'Explain the patient journey', detail: 'From reception to pharmacy', icon: Route },
+    { id: 'account', question: 'Help me with my account', detail: 'Your profile, password and access', icon: UserRound },
+    { id: 'errors', question: 'Help me solve a system error', detail: 'Clear steps to get back on track', icon: LifeBuoy },
   ];
 
   useEffect(() => {
@@ -222,9 +222,9 @@ export default function SystemChatbot() {
     <button ref={trigger} type="button" className="chat-launcher" aria-label={t('Open system chatbot')} title={t('Open system chatbot')} aria-haspopup="dialog" aria-controls="system-chatbot" aria-expanded={open} onClick={() => setOpen(true)}><ChatbotMascot small /><span>{t('Ask AI')}</span></button>
     {createPortal(<dialog ref={dialog} id="system-chatbot" className={'system-chat-dialog' + (expanded ? ' chat-expanded' : '')} aria-labelledby="system-chat-title" aria-describedby="system-chat-description" onCancel={event => { event.preventDefault(); if (menuOpen) { setMenuOpen(false); optionsButton.current?.focus(); } else close(); }} onClose={() => { setOpen(false); setMenuOpen(false); trigger.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="flex h-full min-h-0 flex-col text-ink" dir="ltr">
-        <div className="chat-panel-header relative flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div className="chat-panel-header">
           <h2 id="system-chat-title" className="sr-only">{t('System chatbot')}</h2>
-          <div className="flex min-w-0 flex-1 items-center gap-3"><ChatbotMascot small /><div className="min-w-0"><p className="truncate text-sm font-bold">{t('Hospital Rx Agent')}</p><p className="mt-0.5 hidden truncate text-[10px] text-muted sm:block">{t('Project guidance and everyday help')}</p></div></div>
+          <div className="chat-agent-identity"><ChatbotMascot small /><div className="min-w-0"><p className="chat-agent-name">{t('Hospital Rx Agent')}</p><p className={'chat-agent-status' + (aiEnabled ? ' chat-agent-enabled' : '')}><span aria-hidden="true" />{t(aiEnabled ? 'AI enabled' : 'Project help available')}</p></div></div>
           <div className="flex shrink-0 gap-1.5">
           <div ref={options} className="relative z-10">
             <button ref={optionsButton} type="button" className="chat-round-button" aria-label={t('Chat options')} title={t('Chat options')} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls="chat-options-panel" onClick={() => setMenuOpen(!menuOpen)}><Plus size={21} aria-hidden="true" /></button>
@@ -236,39 +236,37 @@ export default function SystemChatbot() {
             <button type="button" className="chat-round-button" aria-label={t('Close chatbot')} onClick={close}><X size={20} aria-hidden="true" /></button>
           </div>
         </div>
-        {currentTopic && <div className="shrink-0 border-b border-line bg-canvas px-4 py-2.5"><button type="button" disabled={busy} className="flex w-full items-center justify-between gap-2 rounded-lg px-1 text-start text-xs text-accent disabled:opacity-50" onClick={() => showStep(currentTopic, 0, t('Help with this page'))}><span>{t('Help with this page')}</span><span className="flex min-w-0 items-center gap-1 truncate font-semibold">{t(currentTopic.title)}<ArrowUpRight size={13} className="shrink-0" /></span></button></div>}
-        <div ref={log} role="log" aria-label={t('Chat conversation')} aria-live="polite" aria-relevant="additions text" className="chat-conversation min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-2">
+        {currentTopic && <div className="chat-page-context"><button type="button" disabled={busy} onClick={() => showStep(currentTopic, 0, t('Help with this page'))}><BookOpen size={15} aria-hidden="true" /><span>{t('Help with this page')}</span><span className="ms-auto min-w-0 truncate font-semibold">{t(currentTopic.title)}</span><ChevronRight size={14} className="shrink-0" aria-hidden="true" /></button></div>}
+        <div ref={log} role="log" aria-label={t('Chat conversation')} aria-live="polite" aria-relevant="additions text" className="chat-conversation">
           {messages.length === 0 && <div className="chat-welcome">
-            <ChatbotMascot />
-            <h3 className="chat-greeting">{t('Hi! How can I help you today?')}</h3>
-            <div className="chat-suggestions">{suggestions.map((suggestion, index) => {
-              const Icon = [ArrowUpRight, WandSparkles, MessageSquarePlus][index];
-              return <button key={suggestion.id} type="button" className="chat-suggestion" onClick={() => ask(t(suggestion.question), aiEnabled ? undefined : topics.find(topic => topic.id === suggestion.id))}><Icon size={20} aria-hidden="true" /><span>{t(suggestion.question)}</span></button>;
+            <div className="chat-welcome-intro"><ChatbotMascot /><div><p className="chat-welcome-eyebrow">{t('A little help, a lot easier')}</p><h3 className="chat-greeting">{t('Hi! How can I help you today?')}</h3><p className="chat-welcome-description">{t('Your hospital workflow, made simple.')}</p></div></div>
+            <div className="chat-suggestions"><p className="chat-suggestions-label">{t('Start with a question')}</p>{suggestions.map(suggestion => {
+              const Icon = suggestion.icon;
+              return <button key={suggestion.id} type="button" className="chat-suggestion" aria-label={t(suggestion.question)} onClick={() => ask(t(suggestion.question), aiEnabled ? undefined : topics.find(topic => topic.id === suggestion.id))}><span className="chat-suggestion-icon"><Icon size={18} aria-hidden="true" /></span><span className="chat-suggestion-copy"><span className="chat-suggestion-title">{t(suggestion.question)}</span><span className="chat-suggestion-detail">{t(suggestion.detail)}</span></span><ArrowUpRight size={16} className="chat-suggestion-arrow" aria-hidden="true" /></button>;
             })}</div>
           </div>}
-          {messages.map((message, index) => <div key={index} data-chat-kind={message.kind} className={'flex items-end gap-2 ' + (message.kind === 'question' ? 'justify-end ps-7' : '')}>
-            {['topic', 'step', 'ai', 'error', 'restricted', 'stopped'].includes(message.kind) && <span className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Sparkles size={14} aria-hidden="true" /></span>}
-            <div className={message.kind === 'question' ? 'min-w-0 rounded-3xl bg-accent-soft px-4 py-2 text-sm leading-7 break-words whitespace-pre-wrap text-accent' : ['welcome', 'unknown'].includes(message.kind) ? 'min-w-0 flex-1 py-3 text-sm leading-7 break-words' : 'min-w-0 flex-1 rounded-2xl rounded-es-sm border border-line bg-surface p-4 text-sm leading-7 break-words shadow-sm'}>
-            <p className={['question', 'welcome', 'unknown'].includes(message.kind) ? 'sr-only' : 'mb-1 text-xs font-semibold text-muted'}>{t(message.kind === 'question' ? 'You' : 'Hospital Rx Agent')}</p>
+          {messages.map((message, index) => <div key={index} data-chat-kind={message.kind} className={'chat-message' + (message.kind === 'question' ? ' chat-message-user' : '')}>
+            {['topic', 'step', 'ai', 'error', 'restricted', 'stopped'].includes(message.kind) && <span className="chat-message-avatar"><Sparkles size={14} aria-hidden="true" /></span>}
+            <div className={'chat-bubble' + (['welcome', 'unknown'].includes(message.kind) ? ' chat-bubble-choices' : '')}>
+            <p className={['question', 'welcome', 'unknown'].includes(message.kind) ? 'sr-only' : 'chat-message-author'}>{t(message.kind === 'question' ? 'You' : 'Hospital Rx Agent')}</p>
             {message.kind === 'question' ? <p dir="auto">{message.text}</p> : answer(message)}
-            {['topic', 'step', 'ai'].includes(message.kind) && <div className="mt-3 border-t border-line pt-2"><button type="button" aria-label={t(copyNotice?.index === index && copyNotice.copied ? 'Answer copied' : 'Copy answer')} className="inline-flex items-center gap-1.5 rounded px-1 text-[11px] font-semibold text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-primary" onClick={() => copyAnswer(message, index)}>{copyNotice?.index === index && copyNotice.copied ? <Check size={13} /> : <Copy size={13} />}{t(copyNotice?.index === index && copyNotice.copied ? 'Answer copied' : 'Copy answer')}</button>{copyNotice?.index === index && !copyNotice.copied && <p role="status" className="mt-1 text-xs text-muted">{t('Unable to copy. Select the answer text instead.')}</p>}</div>}
+            {['topic', 'step', 'ai'].includes(message.kind) && <div className="chat-answer-actions"><button type="button" aria-label={t(copyNotice?.index === index && copyNotice.copied ? 'Answer copied' : 'Copy answer')} className="chat-copy-button" onClick={() => copyAnswer(message, index)}>{copyNotice?.index === index && copyNotice.copied ? <Check size={13} /> : <Copy size={13} />}{t(copyNotice?.index === index && copyNotice.copied ? 'Answer copied' : 'Copy answer')}</button>{copyNotice?.index === index && !copyNotice.copied && <p role="status" className="mt-1 text-xs text-muted">{t('Unable to copy. Select the answer text instead.')}</p>}</div>}
             </div>
           </div>)}
-          {busy && <div className="rounded-2xl border border-line bg-surface p-3"><p role="status" className="flex items-center gap-3 text-xs text-muted"><span className="flex gap-1" aria-hidden="true">{[0, 1, 2].map(dot => <span key={dot} className="chat-typing-dot h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-bounce" style={{ animationDelay: dot * 150 + 'ms' }} />)}</span>{t('Preparing an answer…')}</p><button type="button" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent" onClick={stop}><Square size={12} />{t('Stop answer')}</button></div>}
-          {messages.length > 0 && <details className="rounded-xl border border-line bg-surface p-3">
-            <summary className="cursor-pointer text-sm font-semibold text-soft">{t('Browse help topics')}</summary>
+          {busy && <div className="chat-message"><span className="chat-message-avatar"><Sparkles size={14} aria-hidden="true" /></span><div className="chat-bubble chat-typing"><p role="status" className="flex items-center gap-3 text-xs text-muted"><span className="flex gap-1" aria-hidden="true">{[0, 1, 2].map(dot => <span key={dot} className="chat-typing-dot h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-bounce" style={{ animationDelay: dot * 150 + 'ms' }} />)}</span>{t('Preparing an answer…')}</p><button type="button" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent" onClick={stop}><Square size={12} />{t('Stop answer')}</button></div></div>}
+          {messages.length > 0 && <details className="chat-topics">
+            <summary><BookOpen size={15} aria-hidden="true" /><span>{t('Browse help topics')}</span><ChevronDown size={14} className="ms-auto" aria-hidden="true" /></summary>
             <div className="mt-3 flex flex-wrap gap-2">{topics.map(topic => <button key={topic.id} type="button" className="rounded-lg border border-accent-line bg-accent-soft px-3 py-2 text-xs font-medium text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-primary" onClick={() => ask(t(topic.title), topic)}>{t(topic.title)}</button>)}</div>
           </details>}
         </div>
-        <form className="shrink-0 px-3 pb-3 pt-1" noValidate onSubmit={event => { event.preventDefault(); ask(question); }}>
+        <form className="chat-compose-area" noValidate onSubmit={event => { event.preventDefault(); ask(question); }}>
           <label htmlFor="system-chat-question" className="sr-only">{t('Your question')}</label>
           <div className="chat-composer"><textarea ref={input} id="system-chat-question" rows={2} maxLength={500} className="chat-textarea" value={question} onChange={event => { setQuestion(event.target.value); setError(''); }} aria-invalid={Boolean(error)} aria-describedby={error ? 'system-chat-error' : 'system-chat-description'} placeholder={t('Ask a question…')} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); if (!event.repeat) ask(question); } }} />
-            <button type="submit" disabled={busy} className="chat-send" aria-label={t('Send question')} title={t('Send question')}>{busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowUp size={19} aria-hidden="true" />}</button></div>
+            <div className="chat-composer-tools"><span className="chat-key-hint" title={t('Enter to send · Shift + Enter for a new line')}><CornerDownLeft size={12} aria-hidden="true" />{t('Enter to send')}</span><button type="submit" disabled={busy} className="chat-send" aria-label={t('Send question')} title={t('Send question')}>{busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowUp size={19} aria-hidden="true" />}</button></div></div>
           {error && <p id="system-chat-error" role="alert" className="field-error">{t(error)}</p>}
           {retrySeconds > 0 && <p role="status" className="mt-2 text-xs text-accent">{t('Try AI again in {seconds} seconds. Project help still works.', { seconds: retrySeconds })}</p>}
-          <div className="mt-1.5 flex justify-between gap-2 text-[10px] text-muted"><span>{t('Enter to send · Shift + Enter for a new line')}</span><span aria-label={t('Question length')}>{question.length}/500</span></div>
-          <p className="mt-2 text-center text-[11px] text-muted">{t('AI can make mistakes. Double-check replies.')}</p>
-          <p id="system-chat-description" className="mt-1 text-center text-[10px] leading-4 text-muted">{t(aiEnabled ? aiService.notice : 'AI is not connected. I can help with saved project information.')}</p>
+          <div className="chat-composer-meta"><span>{t('AI can make mistakes. Double-check replies.')}</span><span aria-label={t('Question length')}>{question.length}/500</span></div>
+          <p id="system-chat-description" className="chat-service-notice">{t(aiEnabled ? aiService.notice : 'AI is not connected. I can help with saved project information.')}</p>
           {!aiEnabled && user.role === 'hospital_admin' && <a href={aiService.keyUrl} target="_blank" rel="noopener noreferrer" className="mx-auto mt-1 flex w-fit items-center gap-1 text-[10px] font-semibold text-accent underline underline-offset-4">{t('Get an API key')}<ArrowUpRight size={12} aria-hidden="true" /></a>}
         </form>
       </div>

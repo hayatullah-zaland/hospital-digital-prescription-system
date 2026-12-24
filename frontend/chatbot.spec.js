@@ -150,8 +150,9 @@ test('one assistant sends bounded chat to the backend, displays errors and clear
   await expect(dialog).toContainText('sent to OpenAI');
   await expect(dialog.getByRole('heading', { name: 'Hi! How can I help you today?' })).toBeVisible();
   await expect(dialog.locator('.chat-suggestion')).toHaveCount(3);
-  await expect(dialog.locator('.chat-mascot-hat')).toBeVisible();
-  await page.screenshot({ path: info.outputPath('chatbot-welcome.png') });
+  await expect(dialog.locator('.chat-mascot-large .chat-mascot-badge')).toBeVisible();
+  await expect(dialog.locator('.chat-agent-status')).toHaveText('AI enabled');
+  await page.screenshot({ path: info.outputPath('chatbot-welcome.png'), animations: 'disabled' });
   await dialog.getByRole('button', { name: 'Explain the patient journey', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('connects reception, doctors');
   await expect(dialog.getByRole('log')).toContainText('<b>Plain text</b>');
@@ -181,6 +182,7 @@ test('navbar opens a floating right card with keyboard focus and guide navigatio
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'System chatbot' });
   await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS('transform', 'none');
   await expect(page.getByLabel('Your question')).toBeFocused();
   const bounds = await dialog.boundingBox();
   expect(bounds.x + bounds.width).toBe(1342);
@@ -190,7 +192,9 @@ test('navbar opens a floating right card with keyboard focus and guide navigatio
   const suggestions = await dialog.locator('.chat-suggestions').boundingBox();
   const composer = await dialog.locator('.chat-composer').boundingBox();
   expect(suggestions.y + suggestions.height).toBeLessThanOrEqual(composer.y);
-  await page.screenshot({ path: info.outputPath('chatbot-reference-desktop.png') });
+  const composeArea = await dialog.locator('.chat-compose-area').boundingBox();
+  expect(suggestions.y + suggestions.height).toBeLessThanOrEqual(composeArea.y - 4);
+  await page.screenshot({ path: info.outputPath('chatbot-reference-desktop.png'), animations: 'disabled' });
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => document.querySelector('#system-chatbot').contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
@@ -318,6 +322,9 @@ for (const [language, question, expected] of [
   const t = key => translations[language][key] || key;
   await page.getByRole('button', { name: t('Open system chatbot') }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.chat-welcome-eyebrow')).toHaveText(t('A little help, a lot easier'));
+  await expect(dialog.locator('.chat-agent-status')).toHaveText(t('Project help available'));
+  await page.screenshot({ path: info.outputPath('chatbot-' + language + '-welcome.png'), animations: 'disabled' });
   await expect(dialog.locator('.chat-mode-button')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: t('Expand chat'), exact: true })).toBeHidden();
   await page.getByLabel(t('Your question')).fill(question);
@@ -330,6 +337,10 @@ for (const [language, question, expected] of [
   await expect(dialog.getByRole('log')).toContainText(t(projectHelpSteps.patients[1]));
   const bounds = await dialog.boundingBox();
   expect(bounds.x).toBe(12); expect(bounds.width).toBe(296);
+  const send = await dialog.getByRole('button', { name: t('Send question') }).boundingBox();
+  expect(send.x + send.width).toBeLessThan(bounds.x + bounds.width);
+  expect(send.y + send.height).toBeLessThan(bounds.y + bounds.height);
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await page.locator('html').getAttribute('dir')).toBe('ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(dialog).toHaveCSS('font-family', /Bahij Zar/);

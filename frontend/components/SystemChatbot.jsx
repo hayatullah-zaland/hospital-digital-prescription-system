@@ -28,6 +28,8 @@ export default function SystemChatbot() {
   const [provider, setProvider] = useState('openai');
   const aiService = aiServices[provider];
   const [busy, setBusy] = useState(false);
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  const retryUntil = useRef(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [copyNotice, setCopyNotice] = useState(null);
@@ -55,6 +57,13 @@ export default function SystemChatbot() {
     }).catch(() => {});
     return () => { controller.abort(); pending.current?.abort(); pending.current = null; };
   }, []);
+
+  useEffect(() => {
+    if (retrySeconds <= 0) return;
+    // د براوزر له اوسني وخت څخه پاتې انتظار حسابوو؛ په خپله پوښتنه نه لېږو.
+    const timer = setTimeout(() => setRetrySeconds(Math.max(0, Math.ceil((retryUntil.current - Date.now()) / 1000))), 1000);
+    return () => clearTimeout(timer);
+  }, [retrySeconds]);
 
   useEffect(() => {
     // اصلي dialog د کیبورډ focus په چټ کې ساتي؛ ښی اړخ په ټولو ژبو ثابت دی.
@@ -120,6 +129,10 @@ export default function SystemChatbot() {
       }
     }
     if (aiEnabled && !topic) {
+      if (retryUntil.current > Date.now()) {
+        setError('The free AI model is temporarily busy. Please wait before retrying.');
+        return;
+      }
       const controller = new AbortController();
       pending.current = controller;
       activeQuestion.current = value;
@@ -135,7 +148,16 @@ export default function SystemChatbot() {
         if (pending.current === controller) setMessages(previous => [...previous, { kind: 'ai', text: data.reply }]);
       } catch (failure) {
         if (pending.current !== controller) return;
+        const failureData = failure.response?.data;
+        if (failureData?.code === 'provider_busy') {
+          const seconds = Number(failureData.retryAfterSeconds);
+          if (Number.isFinite(seconds) && seconds > 0) {
+            retryUntil.current = Date.now() + Math.ceil(seconds) * 1000;
+            setRetrySeconds(Math.ceil(seconds));
+          }
+        }
         const codes = { not_configured: 'AI is not configured. Ask your administrator to add the server API key.', provider_limit: 'AI service credits or request limits have been reached. Check your provider account limits.', provider_auth: 'The selected service rejected its API key. Check the provider and replace its key privately on the server.', provider_access: 'The selected service denied access. Check account permissions and service availability in your region.', provider_model: 'The selected model is unavailable. Check the model name and account access.', provider_config: 'The AI service rejected the request configuration. Ask your administrator to check the provider and model.', rate_limit: 'Too many questions. Try again in 15 minutes.' };
+        codes.provider_busy = 'The free AI model is temporarily busy. Please wait before retrying.';
         const message = codes[failure.response?.data?.code] || 'The AI service is unavailable. Try again, or use the help topics below.';
         // یو مرستندوی دی؛ د AI په ناکامۍ کې چمتو مرسته په خپله ورښیو.
         setMessages(previous => [...previous, { kind: 'error', text: message, question: value }, localReply]);
@@ -181,7 +203,7 @@ export default function SystemChatbot() {
   function answer(message) {
     if (message.kind === 'ai') return <p dir="auto" className="whitespace-pre-wrap">{message.text}</p>;
     if (message.kind === 'stopped') return <p role="status" className="text-muted">{t('Response stopped. You can edit your question and send again.')}</p>;
-    if (message.kind === 'error') return <><p role="alert" className="text-danger">{t(message.text)}</p><p className="mt-2 text-xs text-muted">{t('Project help is available below. You can keep chatting or retry your question.')}</p><button disabled={busy} onClick={() => ask(message.question)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1 text-xs font-semibold disabled:opacity-50"><RotateCcw size={13} />{t('Try again')}</button></>;
+    if (message.kind === 'error') return <><p role="alert" className="text-danger">{t(message.text)}</p><p className="mt-2 text-xs text-muted">{t('Project help is available below. You can keep chatting or retry your question.')}</p><button disabled={busy || retrySeconds > 0} onClick={() => ask(message.question)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1 text-xs font-semibold disabled:opacity-50"><RotateCcw size={13} />{t('Try again')}</button></>;
     const topic = guideTopics.find(item => item.id === message.topicId);
     if (message.kind === 'restricted') return <p>{t('This part is handled by another role. Your account cannot open it. Ask your hospital administrator for the correct workflow or access.')}</p>;
     if (message.kind === 'unknown' || message.kind === 'welcome') return <><p>{t(message.kind === 'welcome' ? 'Hi! Choose what you need below, and I will guide you through Hospital Rx.' : 'I could not identify the project section. Choose one below for accurate project guidance. General AI answers require a configured service.')}</p><ProjectHelpChoices topics={topics} busy={busy} onChoose={selected => ask(t(selected.title), selected)} /></>;
@@ -243,6 +265,7 @@ export default function SystemChatbot() {
           <div className="chat-composer"><textarea ref={input} id="system-chat-question" rows={2} maxLength={500} className="chat-textarea" value={question} onChange={event => { setQuestion(event.target.value); setError(''); }} aria-invalid={Boolean(error)} aria-describedby={error ? 'system-chat-error' : 'system-chat-description'} placeholder={t('Ask a question…')} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); if (!event.repeat) ask(question); } }} />
             <button type="submit" disabled={busy} className="chat-send" aria-label={t('Send question')} title={t('Send question')}>{busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ArrowUp size={19} aria-hidden="true" />}</button></div>
           {error && <p id="system-chat-error" role="alert" className="field-error">{t(error)}</p>}
+          {retrySeconds > 0 && <p role="status" className="mt-2 text-xs text-accent">{t('Try AI again in {seconds} seconds. Project help still works.', { seconds: retrySeconds })}</p>}
           <div className="mt-1.5 flex justify-between gap-2 text-[10px] text-muted"><span>{t('Enter to send · Shift + Enter for a new line')}</span><span aria-label={t('Question length')}>{question.length}/500</span></div>
           <p className="mt-2 text-center text-[11px] text-muted">{t('AI can make mistakes. Double-check replies.')}</p>
           <p id="system-chat-description" className="mt-1 text-center text-[10px] leading-4 text-muted">{t(aiEnabled ? aiService.notice : 'AI is not connected. I can help with saved project information.')}</p>

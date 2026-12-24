@@ -24,7 +24,7 @@ afterEach(() => {
   }
 });
 function response() {
-  return { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
+  return { statusCode: 200, headers: {}, set(name, value) { this.headers[name.toLowerCase()] = value; return this; }, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } };
 }
 const request = () => ({ user: { role: 'patient', name: 'Never send this name', email: 'private@example.test' }, body: { question: 'Explain this project', language: 'ps', history: [] } });
 
@@ -151,7 +151,7 @@ test('OpenRouter model override, credit errors and malformed replies stay bounde
     const stub = mock.method(globalThis, 'fetch', async (url, options) => {
       assert.equal(url, 'https://openrouter.ai/api/v1/responses');
       assert.equal(JSON.parse(options.body).model, 'fictional/model:free');
-      return { ok: false, status: providerStatus };
+      return { ok: false, status: providerStatus, json: async () => ({}) };
     });
     const res = response(); await askChatbot(request(), res);
     assert.deepEqual(res.data, { code });
@@ -162,6 +162,56 @@ test('OpenRouter model override, credit errors and malformed replies stay bounde
   const res = response(); await askChatbot(request(), res);
   assert.equal(res.statusCode, 502);
   assert.deepEqual(res.data, { code: 'unavailable' });
+});
+
+test('shared free capacity uses safe busy feedback, honors retry hints and blocks repeated upstream calls', async () => {
+  process.env.CHATBOT_PROVIDER = 'openrouter';
+  process.env.OPENROUTER_API_KEY = 'fictional-openrouter-key';
+  let now = Date.now();
+  mock.method(Date, 'now', () => now);
+  const cases = [['1', 15], ['http-date', 60], ['invalid-header', 30]];
+  for (let index = 0; index < cases.length; index++) {
+    const [retryValue, seconds] = cases[index];
+    const header = retryValue === 'http-date' ? new Date(now + 60000).toUTCString() : retryValue;
+    process.env.OPENROUTER_MODEL = 'fictional/shared-capacity-' + index + ':free';
+    let busy = true;
+    const stub = mock.method(globalThis, 'fetch', async () => {
+      if (!busy) return { ok: true, json: async () => ({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'Recovered answer.' }] }] }) };
+      return { ok: false, status: 429, headers: new Headers({ 'Retry-After': header }), json: async () => ({ error: { message: 'private upstream details', metadata: { limit_source: 'upstream_provider_shared_pool', raw: 'Never expose this raw response.' } } }) };
+    });
+    const first = response(); await askChatbot(request(), first);
+    assert.equal(first.statusCode, 503);
+    assert.equal(first.data.code, 'provider_busy');
+    // HTTP dates have second precision.
+    assert.ok(first.data.retryAfterSeconds >= seconds - 1 && first.data.retryAfterSeconds <= seconds);
+    assert.equal(first.headers['retry-after'], String(first.data.retryAfterSeconds));
+    assert.doesNotMatch(JSON.stringify(first.data), /private|raw response|fictional-openrouter-key/);
+    now += 1000;
+    const otherUser = request(); otherUser.user.role = 'doctor';
+    const waiting = response(); await askChatbot(otherUser, waiting);
+    assert.equal(waiting.data.code, 'provider_busy');
+    assert.equal(stub.mock.callCount(), 1);
+    now += first.data.retryAfterSeconds * 1000;
+    busy = false;
+    const recovered = response(); await askChatbot(request(), recovered);
+    assert.deepEqual(recovered.data, { reply: 'Recovered answer.' });
+    assert.equal(stub.mock.callCount(), 2);
+    stub.mock.restore();
+  }
+});
+
+test('account rate limits and malformed provider errors are not mislabeled as shared-capacity failures', async () => {
+  process.env.CHATBOT_PROVIDER = 'openrouter';
+  process.env.OPENROUTER_API_KEY = 'fictional-openrouter-key';
+  process.env.OPENROUTER_MODEL = 'fictional/account-limit:free';
+  const stub = mock.method(globalThis, 'fetch', async () => ({ ok: false, status: 429, json: async () => ({ error: { metadata: { limit_source: 'openrouter_guardrail_rate_limit' } } }) }));
+  const limited = response(); await askChatbot(request(), limited);
+  assert.equal(limited.statusCode, 429);
+  assert.deepEqual(limited.data, { code: 'provider_limit' });
+  stub.mock.restore();
+  mock.method(globalThis, 'fetch', async () => ({ ok: false, status: 429, json: async () => { throw new SyntaxError('private invalid JSON'); } }));
+  const malformed = response(); await askChatbot(request(), malformed);
+  assert.deepEqual(malformed.data, { code: 'provider_limit' });
 });
 
 test('validation blocks oversized inputs, invalid language and instruction-role injection', () => {

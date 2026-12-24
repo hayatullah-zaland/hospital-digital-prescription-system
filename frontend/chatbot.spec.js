@@ -59,6 +59,39 @@ test('OpenRouter setup links to its own keys and explains who receives a generat
   await expect(dialog.getByRole('log')).toContainText('A generated project explanation');
 });
 
+test('shared free capacity shows a cooldown, prevents repeated AI calls and keeps project help available', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/chatbot', route => {
+    calls++;
+    if (calls === 1) return route.fulfill({ status: 503, json: { code: 'provider_busy', retryAfterSeconds: 60 } });
+    return route.fulfill({ json: { reply: 'Answer after provider recovery.' } });
+  });
+  await login(page, 'hospital_admin', true, 'openrouter');
+  await page.clock.install();
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(now + 1000));
+  await page.getByRole('button', { name: 'Open system chatbot' }).click();
+  const dialog = page.getByRole('dialog');
+  await page.getByLabel('Your question').fill('How do I send messages?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(dialog.getByRole('log')).toContainText('free AI model is temporarily busy');
+  await expect(dialog.getByRole('log')).not.toContainText('credits or request limits');
+  await expect(dialog.getByRole('status')).toContainText('Try AI again in 60 seconds');
+  const retry = dialog.getByRole('button', { name: 'Try again', exact: true });
+  await expect(retry).toBeDisabled();
+  await page.getByLabel('Your question').press('Enter');
+  expect(calls).toBe(1);
+  await dialog.getByText('Browse help topics', { exact: true }).click();
+  await dialog.locator('details').getByRole('button', { name: 'Patients', exact: true }).click();
+  await expect(dialog.getByRole('log')).toContainText('Reception can save immediately');
+  expect(calls).toBe(1);
+  await page.clock.fastForward(60000);
+  await expect(retry).toBeEnabled();
+  await retry.click();
+  await expect(dialog.getByRole('log')).toContainText('Answer after provider recovery.');
+  expect(calls).toBe(2);
+});
+
 test('project agent offers role-specific choices after a greeting and follows sequential steps', async ({ page }, info) => {
   await login(page);
   await page.getByRole('button', { name: 'Open system chatbot' }).click();

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 // یوازې د پروژې عام لارښود لولو؛ د ناروغانو ریکارډونه نه لېږو.
 const knowledge = readFileSync(new URL('../docs/CHATBOT_KNOWLEDGE.md', import.meta.url), 'utf8');
+const providerBusyUntil = new Map();
 
 function chatbotConfiguration() {
   const provider = (process.env.CHATBOT_PROVIDER || 'openai').trim().toLowerCase();
@@ -23,6 +24,14 @@ export async function askChatbot(req, res) {
   const config = chatbotConfiguration();
   if (config.provider === 'invalid') return res.status(503).json({ code: 'provider_config' });
   if (!config.key) return res.status(503).json({ code: 'not_configured' });
+  // د هماغه بوخت ماډل لپاره ټول حسابونه لنډ ګډ انتظار کوي؛ بیا غوښتنه نه تکراروو.
+  const busyKey = config.provider + ':' + config.model;
+  const remainingSeconds = Math.ceil(((providerBusyUntil.get(busyKey) || 0) - Date.now()) / 1000);
+  if (remainingSeconds > 0) {
+    res.set('Retry-After', String(remainingSeconds));
+    return res.status(503).json({ code: 'provider_busy', retryAfterSeconds: remainingSeconds });
+  }
+  providerBusyUntil.delete(busyKey);
   const languages = { en: 'English', ps: 'Pashto', fa: 'Dari' };
   const instructions = `You are Hospital Rx's friendly project assistant. Explain clearly for an intermediate university student.
 Respond in ${languages[req.body.language]}, unless the user explicitly requests another language. Keep exact UI labels and API field names unchanged. Use short paragraphs or numbered steps, normally under 350 words. Plain text only.
@@ -46,6 +55,20 @@ PROJECT REFERENCE:\n${knowledge}`;
       signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) {
+      if (config.provider === 'openrouter' && response.status === 429) {
+        const details = await response.json().catch(() => ({}));
+        if (details?.error?.metadata?.limit_source === 'upstream_provider_shared_pool') {
+          // د وړیا چمتو کوونکي بوختیا د حساب له کریډیټ سره نه ګډوو.
+          const retryValue = response.headers.get('retry-after');
+          let retrySeconds = Number(retryValue);
+          if (!Number.isFinite(retrySeconds)) retrySeconds = Math.ceil((Date.parse(retryValue) - Date.now()) / 1000);
+          if (!Number.isFinite(retrySeconds) || retrySeconds <= 0) retrySeconds = 30;
+          retrySeconds = Math.max(15, Math.ceil(retrySeconds));
+          providerBusyUntil.set(busyKey, Date.now() + retrySeconds * 1000);
+          res.set('Retry-After', String(retrySeconds));
+          return res.status(503).json({ code: 'provider_busy', retryAfterSeconds: retrySeconds });
+        }
+      }
       if (response.status === 402 || response.status === 429) return res.status(429).json({ code: 'provider_limit' });
       if (response.status === 401) return res.status(503).json({ code: 'provider_auth' });
       if (response.status === 403) return res.status(503).json({ code: 'provider_access' });

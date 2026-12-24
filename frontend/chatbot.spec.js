@@ -223,6 +223,7 @@ test('navbar opens a floating right card with keyboard focus and guide navigatio
 
 test('one assistant provides local page help and general AI answers with plain-text copying', async ({ page }, info) => {
   let calls = 0;
+  const question = 'What is a computer\nnetwork?';
   await page.addInitScript(() => {
     window.chatCopies = [];
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
@@ -231,7 +232,7 @@ test('one assistant provides local page help and general AI answers with plain-t
   });
   await page.route('**/api/chatbot', async route => {
     calls++;
-    expect(route.request().postDataJSON().question).toBe('What is a computer network?');
+    expect(route.request().postDataJSON().question).toBe(question);
     await route.fulfill({ json: { reply: 'Plain answer\nWith a second line.' } });
   });
   await login(page, 'hospital_admin', true);
@@ -250,16 +251,17 @@ test('one assistant provides local page help and general AI answers with plain-t
   await dialog.getByRole('button', { name: 'Messages', exact: true }).click();
   await expect(dialog.getByRole('log')).toContainText('Silent recipient-only toasts');
   expect(calls).toBe(0);
-  await page.getByLabel('Your question').fill('What is a computer network?');
+  await page.getByLabel('Your question').fill(question);
   const original = await dialog.boundingBox();
   await dialog.getByRole('button', { name: 'Expand chat' }).click();
   const expanded = await dialog.boundingBox();
   expect(expanded.width).toBe(740);
   expect(expanded.x + expanded.width).toBe(original.x + original.width);
   expect(expanded.height).toBe(original.height);
-  await expect(page.getByLabel('Your question')).toHaveValue('What is a computer network?');
+  await expect(page.getByLabel('Your question')).toHaveValue(question);
   await page.getByLabel('Your question').press('Enter');
   await expect(dialog.getByRole('log')).toContainText('Plain answer');
+  expect(await dialog.locator('[data-chat-kind="question"] p[dir="auto"]').last().innerText()).toBe(question);
   await dialog.getByRole('button', { name: 'Copy answer', exact: true }).last().click();
   expect(await page.evaluate(() => window.chatCopies.at(-1))).toBe('Plain answer\nWith a second line.');
   await page.screenshot({ path: info.outputPath('chatbot-expanded.png') });

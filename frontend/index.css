@@ -187,7 +187,7 @@ body {
 .chat-bubble { min-width: 0; flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 5px 17px 17px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.85; overflow-wrap: anywhere; box-shadow: 0 2px 4px rgb(15 23 42 / 2%); }
 .chat-message-author { margin-bottom: 5px; color: var(--accent); font-size: 10px; font-weight: 700; }
 .chat-message-user { justify-content: flex-end; padding-inline-start: 28px; }
-.chat-message-user .chat-bubble { flex: initial; max-width: 92%; border-color: transparent; border-radius: 17px 17px 5px; background: var(--color-primary); color: #fff; box-shadow: 0 3px 8px #4f46e519; }
+.chat-message-user .chat-bubble { flex: initial; max-width: 92%; border-color: transparent; border-radius: 17px 17px 5px; background: var(--color-primary); color: #fff; white-space: pre-wrap; box-shadow: 0 3px 8px #4f46e519; }
 .chat-bubble-choices { border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
 .chat-answer-actions { margin-top: 10px; padding-top: 7px; border-top: 1px solid var(--line); }
 .chat-copy-button { display: inline-flex; align-items: center; gap: 5px; border-radius: 5px; padding: 2px 4px; color: var(--muted); font-size: 10px; font-weight: 600; cursor: pointer; }

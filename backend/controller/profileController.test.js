@@ -63,6 +63,7 @@ async function request(method, route, role, body, status = 200) {
 
 const password = 'ExamplePassphrase123!';
 const changedPassword = 'AnotherPassphrase456!';
+const dummyOtp = { challenge: 'a'.repeat(64), otp: '000000' };
 const avatar = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ZK0AAAAASUVORK5CYII=';
 beforeEach(async () => {
   const hash = await bcrypt.hash(password, 4);
@@ -110,19 +111,18 @@ test('admin edits profile using own password and stale edits are rejected', asyn
 });
 test('wrong confirmation password leaves account and session unchanged', async () => {
   await request('PATCH', '/me/profile', 'patient', { ...profile(), password: 'IncorrectPassword12!' }, 403);
-  await request('PATCH', '/me/password', 'patient', { password: 'IncorrectPassword12!', newPassword: changedPassword, version: 0 }, 403);
+  await request('PATCH', '/me/password', 'patient', { password: 'IncorrectPassword12!', newPassword: changedPassword, version: 0, ...dummyOtp }, 403);
   assert.equal((await request('GET', '/me/profile', 'patient')).user.profileVersion, 0);
 });
-test('self password change invalidates all sessions and changes login credentials', async () => {
-  const result = await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0 });
-  assert.equal(result.signinRequired, true);
-  await request('GET', '/me', 'patient', undefined, 401);
-  await request('POST', '/signin', null, { email: users.patient.email, password }, 401);
-  const login = await request('POST', '/signin', null, { email: users.patient.email, password: changedPassword });
+test('self password change cannot bypass email verification through the old API payload', async () => {
+  await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0 }, 400);
+  await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0, ...dummyOtp }, 403);
+  await request('GET', '/me', 'patient');
+  const login = await request('POST', '/signin', null, { email: users.patient.email, password });
   assert.ok(login.token);
   const stored = await User.findById(users.patient._id).select('+password +history');
-  assert.notEqual(stored.password, changedPassword); assert.ok(await bcrypt.compare(changedPassword, stored.password));
-  assert.equal(stored.history[0].action, 'user_password_changed');
+  assert.ok(await bcrypt.compare(password, stored.password));
+  assert.equal(stored.history.length, 0);
 });
 test('admin resets another password and keeps own login', async () => {
   await request('PATCH', '/users/' + users.doctor.id + '/password', 'hospital_admin', { password, newPassword: changedPassword, version: 0, reason: 'Fictional verified reset' });
@@ -167,7 +167,7 @@ test('concurrent edits have one winner and no secret or image enters audit/list 
   assert.ok(!JSON.stringify(list).includes(password));
 });
 test('account confirmation attempts are bounded per actor', async () => {
-  for (let index = 0; index < 20; index++) await request('PATCH', '/me/password', 'patient', { password: 'wrong', newPassword: changedPassword, version: 0 }, 403);
+  for (let index = 0; index < 20; index++) await request('PATCH', '/me/password', 'patient', { password: 'wrong', newPassword: changedPassword, version: 0, ...dummyOtp }, 403);
   await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0 }, 429);
   await request('GET', '/me/profile', 'patient');
   await request('PATCH', '/me/profile', 'doctor', profile('doctor'));

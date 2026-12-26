@@ -15,6 +15,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import AuthSession from '../models/AuthSession.js';
 import PasswordRecovery from '../models/PasswordRecovery.js';
+import PasswordChangeOtp from '../models/PasswordChangeOtp.js';
 import authRoutes from '../routes/authRoutes.js';
 import { createDatabaseBackup, openDatabaseBackup } from '../databaseBackup.js';
 
@@ -31,10 +32,10 @@ async function waitFor(check) {
   while (Date.now() < deadline) { if (await check()) return; await pause(20); }
   assert.fail('Recovery background work did not finish');
 }
-async function request(route, body, token) {
+async function request(route, body, token, method) {
   const headers = { 'Content-Type': 'application/json', 'X-Forwarded-For': testIp };
   if (token) headers.Authorization = 'Bearer ' + token;
-  const response = await originalFetch(baseUrl + '/api/auth/' + route, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await originalFetch(baseUrl + '/api/auth/' + route, { method: method || (body === undefined ? 'GET' : 'POST'), headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await response.json();
   assert.equal(response.headers.get('cache-control'), 'no-store');
   return { status: response.status, data };
@@ -54,7 +55,7 @@ before(async () => {
   global.fetch = async (url, options) => {
     if (url !== 'https://api.resend.com/emails') throw new Error('Unexpected external network request');
     assert.equal(options.headers.Authorization, 'Bearer ' + process.env.RESEND_API_KEY);
-    assert.match(options.headers['Idempotency-Key'], /^password-recovery\//);
+    assert.match(options.headers['Idempotency-Key'], /^password-(recovery|otp)\//);
     assert.equal(options.redirect, 'error');
     emails.push(JSON.parse(options.body));
     if (sendMode === 'hold') await new Promise(resolve => { releaseSend = resolve; });
@@ -77,6 +78,7 @@ before(async () => {
   server = app.listen(0, '127.0.0.1'); await once(server, 'listening'); baseUrl = 'http://127.0.0.1:' + server.address().port;
 }, { timeout: 90000 });
 beforeEach(async () => {
+  await PasswordChangeOtp.deleteMany({});
   await PasswordRecovery.deleteMany({}); await AuthSession.deleteMany({}); await User.deleteMany({});
   emails = []; sendMode = 'ok'; releaseSend = undefined; testIp = '203.0.113.' + (++serial);
   user = await User.create({ name: 'Fictional owner', email: 'owner@example.test', password: hash, role: 'patient' });
@@ -221,4 +223,118 @@ test('public reset and request routes enforce separate IP request limits', async
   assert.equal((await request('forgot-password', { email: 'missing@example.test' })).status, 429);
   for (let index = 0; index < 10; index++) assert.equal((await request('reset-password', { token: 'a'.repeat(64), newPassword })).status, 400);
   assert.equal((await request('reset-password', { token: 'a'.repeat(64), newPassword })).status, 429);
+});
+
+async function otpRequest() {
+  const result = await request('me/password/otp', { password, version: 0, language: 'ps' }, sessionToken);
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.match(result.data.challenge, /^[a-f0-9]{64}$/);
+  assert.equal(result.data.expiresIn, 300);
+  assert.equal(result.data.resendAfter, 60);
+  const otp = emails.at(-1).text.match(/\n\n([0-9]{6})$/)[1];
+  assert.equal(emails.at(-1).to[0], user.email);
+  return { password, version: 0, newPassword, challenge: result.data.challenge, otp };
+}
+function changeOwn(body, token = sessionToken) { return request('me/password', body, token, 'PATCH'); }
+
+test('OTP is mandatory and missing email configuration cannot silently change a password', async () => {
+  assert.equal((await changeOwn({ password, version: 0, newPassword })).status, 400);
+  const key = process.env.RESEND_API_KEY; delete process.env.RESEND_API_KEY;
+  try {
+    assert.equal((await request('me/password/otp', { password, version: 0 }, sessionToken)).status, 503);
+    assert.equal(await PasswordChangeOtp.countDocuments(), 0);
+  } finally { process.env.RESEND_API_KEY = key; }
+  assert.equal((await User.findById(user._id).select('+password')).password, hash);
+});
+
+test('OTP delivery requires current password, correct version and authenticated recipient', async () => {
+  for (const [body, status] of [
+    [{ password, version: 0, email: 'attacker@example.test' }, 400],
+    [{ password, version: 0, language: 'ar' }, 400],
+    [{ password: 'wrong', version: 0 }, 403],
+    [{ password, version: 5 }, 409],
+  ]) assert.equal((await request('me/password/otp', body, sessionToken)).status, status);
+  assert.equal((await request('me/password/otp', { password, version: 0 })).status, 401);
+  assert.equal(emails.length, 0);
+});
+
+test('correct OTP changes password once, ends old sessions and excludes secrets from backup and audit', async () => {
+  const body = await otpRequest();
+  const storedOtp = await PasswordChangeOtp.findById(user._id).select('+codeHash');
+  assert.notEqual(storedOtp.codeHash, body.otp);
+  assert.ok(await bcrypt.compare(body.otp, storedOtp.codeHash));
+  assert.equal((await PasswordChangeOtp.findById(user._id)).codeHash, undefined);
+  const backup = await openDatabaseBackup((await createDatabaseBackup(mongoose.connection.db, mongoose.connection.getClient(), 'Fictional backup password 123!')).buffer, 'Fictional backup password 123!');
+  assert.ok(!backup.collections.some(item => item.name === 'passwordchangeotps'));
+  const result = await changeOwn(body); assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.signinRequired, true);
+  assert.equal(await PasswordChangeOtp.countDocuments(), 0);
+  assert.equal((await request('me', undefined, sessionToken)).status, 401);
+  assert.equal((await request('signin', { email: user.email, password })).status, 401);
+  assert.equal((await request('signin', { email: user.email, password: newPassword })).status, 200);
+  const current = await User.findById(user._id).select('+history');
+  assert.equal(current.history[0].action, 'user_password_changed');
+  assert.ok(!JSON.stringify(current.history).includes(body.otp));
+  assert.equal((await changeOwn(body)).status, 401);
+});
+
+test('OTP guess budget survives requests and stops correct code after five wrong attempts', async () => {
+  const body = await otpRequest();
+  const wrong = body.otp === '000000' ? '999999' : '000000';
+  const results = await Promise.all(Array.from({ length: 7 }, () => changeOwn({ ...body, otp: wrong })));
+  assert.ok(results.every(result => result.status === 403));
+  assert.equal((await PasswordChangeOtp.findById(user._id)).attempts, 5);
+  assert.equal((await changeOwn(body)).status, 403);
+  assert.equal((await User.findById(user._id).select('+password')).password, hash);
+});
+
+test('OTP is bound to its session, account version, profile and expiry', async () => {
+  const body = await otpRequest();
+  const otherSession = await AuthSession.create({ user: user._id, authVersion: 0, lastActivityAt: new Date(), expiresAt: new Date(Date.now() + 3600000) });
+  const otherToken = jwt.sign({ id: user.id, sid: otherSession.id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  assert.equal((await changeOwn(body, otherToken)).status, 403);
+  assert.equal((await changeOwn({ ...body, version: 1 })).status, 403);
+  await PasswordChangeOtp.updateOne({ _id: user._id }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+  assert.equal((await changeOwn(body)).status, 403);
+  await PasswordChangeOtp.updateOne({ _id: user._id }, { $set: { expiresAt: new Date(Date.now() + 300000) } });
+  await User.updateOne({ _id: user._id }, { $inc: { authVersion: 1 } });
+  assert.equal((await changeOwn(body)).status, 401);
+});
+
+test('OTP resend respects cooldown and invalidates the old challenge', async () => {
+  const first = await otpRequest();
+  assert.equal((await request('me/password/otp', { password, version: 0 }, sessionToken)).status, 429);
+  assert.equal(emails.length, 1);
+  await PasswordChangeOtp.updateOne({ _id: user._id }, { $set: { requestedAt: new Date(Date.now() - 61000) } });
+  const second = await otpRequest();
+  assert.notEqual(first.challenge, second.challenge);
+  assert.equal((await changeOwn(first)).status, 403);
+  assert.equal((await changeOwn(second)).status, 200);
+});
+
+test('unconfirmed or rejected OTP email cannot authorize a password change', async () => {
+  sendMode = 'fail';
+  assert.equal((await request('me/password/otp', { password, version: 0 }, sessionToken)).status, 503);
+  assert.equal(await PasswordChangeOtp.countDocuments(), 0);
+  sendMode = 'hold';
+  const pending = request('me/password/otp', { password, version: 0 }, sessionToken);
+  await waitFor(() => Boolean(releaseSend));
+  const stored = await PasswordChangeOtp.findById(user._id);
+  const otp = emails.at(-1).text.match(/\n\n([0-9]{6})$/)[1];
+  try { assert.equal((await changeOwn({ password, newPassword, version: 0, challenge: stored.challenge, otp })).status, 403); }
+  finally { releaseSend(); }
+  assert.equal((await pending).status, 200);
+});
+
+test('concurrent OTP confirmations have one winner and audit failure rolls back consumption', async () => {
+  const body = await otpRequest();
+  const originalSave = User.prototype.save;
+  User.prototype.save = async function () { throw new Error('Fictional audit failure'); };
+  try { assert.equal((await changeOwn(body)).status, 500); }
+  finally { User.prototype.save = originalSave; }
+  assert.equal(await PasswordChangeOtp.countDocuments(), 1);
+  assert.equal((await User.findById(user._id).select('+password')).password, hash);
+  const responses = await Promise.all([changeOwn(body), changeOwn(body)]);
+  assert.equal(responses.filter(result => result.status === 200).length, 1);
+  assert.equal(await PasswordChangeOtp.countDocuments(), 0);
 });

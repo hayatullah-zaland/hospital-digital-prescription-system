@@ -3,7 +3,7 @@ import { createUser, signin, logout, getMe, getAdmin, recordActivity } from '../
 import { protect, allowRoles } from '../middleware/authMiddleware.js';
 import { listUsers, changeUserStatus, listMySessions, revokeMySession } from '../controller/accountController.js';
 import { workflowPage, workflowId, workflowBody } from '../middleware/workflowValidation.js';
-import { getProfile, updateProfile, changePassword, deleteUser } from '../controller/profileController.js';
+import { getProfile, updateProfile, requestPasswordOtp, changePassword, deleteUser } from '../controller/profileController.js';
 import { validateProfileAction, profileAttemptLimiter } from '../middleware/profileValidation.js';
 import { getRecoveryStatus, forgotPassword, resetPassword } from '../controller/passwordRecoveryController.js';
 import { validateRecovery, forgotPasswordLimiter, resetPasswordLimiter } from '../middleware/recoveryValidation.js';
@@ -29,6 +29,7 @@ router.patch('/users/:id/password', protect, allowRoles('hospital_admin'), workf
 router.delete('/users/:id', protect, allowRoles('hospital_admin'), workflowId, profileAttemptLimiter, validateProfileAction('delete'), deleteUser);
 router.get('/me/profile', protect, getProfile);
 router.patch('/me/profile', protect, profileAttemptLimiter, validateProfileAction('profile'), updateProfile);
+router.post('/me/password/otp', protect, profileAttemptLimiter, validateProfileAction('otp'), requestPasswordOtp);
 router.patch('/me/password', protect, profileAttemptLimiter, validateProfileAction('password'), changePassword);
 router.patch('/users/:id/status', protect, allowRoles('hospital_admin'), workflowId, workflowBody(['isActive', 'version', 'reason', 'password'], ['isActive', 'version', 'reason', 'password']), changeUserStatus);
 router.get('/sessions', protect, workflowPage, listMySessions);

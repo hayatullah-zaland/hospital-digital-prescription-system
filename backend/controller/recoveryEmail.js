@@ -23,10 +23,24 @@ export async function sendRecoveryEmail(config, email, token, language, requestI
   };
   // ادرس یوازې له باوري environment اخلو؛ د request Host نه کاروو.
   const link = config.origin + '/reset-password#token=' + token;
+  await sendEmail(config, email, subjects[language], instructions[language] + '\n\n' + link, 'password-recovery/' + requestId);
+}
+
+export async function sendPasswordOtpEmail(config, email, code, language, requestId) {
+  const subjects = { en: 'Hospital Rx: password verification code', ps: 'Hospital Rx: د پاسورډ د تایید کوډ', fa: 'Hospital Rx: کد تأیید رمز عبور' };
+  const instructions = {
+    en: 'Your password verification code is below. It expires in 5 minutes. Do not share it. If you did not request this, ignore this email. Your password has not changed.',
+    ps: 'ستاسو د پاسورډ د تایید کوډ لاندې دی. تر ۵ دقیقو معتبر دی؛ له چا سره یې مه شریکوئ. که مو غوښتنه نه وي کړې، ایمیل له پامه وغورځوئ. پاسورډ مو نه دی بدل شوی.',
+    fa: 'کد تأیید رمز شما در پایین است. تا ۵ دقیقه اعتبار دارد؛ با کسی شریک نسازید. اگر درخواست نداده‌اید، ایمیل را نادیده بگیرید. رمز شما تغییر نکرده است.',
+  };
+  await sendEmail(config, email, subjects[language], instructions[language] + '\n\n' + code, 'password-otp/' + requestId);
+}
+
+async function sendEmail(config, email, subject, text, requestId) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST', signal: AbortSignal.timeout(10000), redirect: 'error',
-    headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json', 'Idempotency-Key': 'password-recovery/' + requestId },
-    body: JSON.stringify({ from: config.from, to: [email], subject: subjects[language], text: instructions[language] + '\n\n' + link }),
+    headers: { Authorization: 'Bearer ' + config.key, 'Content-Type': 'application/json', 'Idempotency-Key': requestId },
+    body: JSON.stringify({ from: config.from, to: [email], subject, text }),
   });
   if (!response.ok) { await response.body?.cancel(); throw new Error('Recovery email service rejected the request.'); }
   const result = await response.json();

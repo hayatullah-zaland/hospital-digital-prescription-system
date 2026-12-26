@@ -27,7 +27,8 @@ reset کوي او غیر اډمین حساب ړنګوي. د اډمین خپل پ
 | --- | --- | --- |
 | GET | `/api/auth/me/profile` | خپل بشپړ پروفایل |
 | PATCH | `/api/auth/me/profile` | خپل پروفایل او د خپل پاسورډ تایید |
-| PATCH | `/api/auth/me/password` | خپل پاسورډ بدلول |
+| POST | `/api/auth/me/password/otp` | خپل پاسورډ تایید او ایمیل ته کوډ غوښتل |
+| PATCH | `/api/auth/me/password` | د ایمیل کوډ په تایید خپل پاسورډ بدلول |
 | GET | `/api/auth/users/:id/profile` | یوازې اډمین |
 | PATCH | `/api/auth/users/:id/profile` | اډمین، خپل پاسورډ او دلیل |
 | PATCH | `/api/auth/users/:id/password` | اډمین د بل کاروونکي پاسورډ reset کوي |
@@ -59,22 +60,26 @@ Password، history، hash او authVersion نه ورکوي. خپل login/getMe �
 د اډمین خپل اوسنی پاسورډ دی. نامعلوم fields رد کېږي. تلیفون تش یا د اختیاري +
 سره ۷–۱۵ شمېرې دی. نوم ۲–۱۰۰، تخلص ۰–۱۰۰، پته ۰–۳۰۰ plain-text توري دي.
 
-د پاسورډ بدلولو body:
+د خپل پاسورډ د بدلولو مخکې `POST /api/auth/me/password/otp` ته اوسنی `password`،
+د profile `version` او اختیاري `language` ولېږئ. له بریالي ځوابه challenge واخلئ،
+او کوډ له ایمیل څخه ولیکئ. بیا د پاسورډ بدلولو body:
 
 ```json
 {
   "password": "ExamplePassphrase123!",
   "newPassword": "AnotherPassphrase456!",
-  "version": 0
+  "version": 0,
+  "challenge": "CHALLENGE_FROM_RESPONSE",
+  "otp": "CODE_FROM_EMAIL"
 }
 ```
 
 نوی پاسورډ لږ تر لږه ۱۲ توري او تر ۷۲ UTF-8 بایټو پورې وي. تشې نه ترې لرې
-کېږي. د اډمین reset ته `reason` هم ورزیات کړئ. دا د login شویو حسابونو change
+کېږي. د بل حساب د اډمین reset ته `reason` ورزیات او `challenge`/`otp` ترې لرې کړئ. دا د login شویو حسابونو change
 او د اډمین تایید شوی reset دی؛ د عام forgot-password/email recovery د جلا
 بهیر او د ایمیل خدمت د تنظیم لپاره [PASSWORD_RECOVERY_PS.md](PASSWORD_RECOVERY_PS.md) وګورئ.
 اډمین باید د حساب مالک په جلا ډول وپېژني او نوی پاسورډ په مناسب شخصي ډول ورکړي.
-سیستم په اتومات email نه استوي او د بل login پر وخت forced password change نه لري.
+د بل حساب admin reset په اتومات email نه استوي او د بل login پر وخت forced password change نه لري؛ د خپل حساب بدلون اوس د ایمیل OTP غواړي.
 
 DELETE body:
 
@@ -127,7 +132,7 @@ version، وخت او د اډمین دلیل ثبتېږي. Audit history د مو
 ۲. په خیالي patient حساب `My account` پرانیزئ؛ تخلص، تلیفون، پته او انځور ورکړئ.
 ۳. خپل پاسورډ ولیکئ او `Save profile` ووهئ. Header باید نوم/انځور تازه کړي؛ refresh یې وساتي.
 ۴. ناسم اوسنی پاسورډ ورکړئ؛ خطا ښکاري، معلومات نه بدلېږي او login پاتې وي.
-۵. په `Change password` کې اوسنی، نوی او د نوي تایید ولیکئ. باید بیا login ته ولاړ شي.
+۵. په `Change password` کې اوسنی پاسورډ ولیکئ او `Send verification code` ووهئ؛ ایمیل ته لېږل شوی کوډ، نوی پاسورډ او تکرار یې ولیکئ. `Verify and change password` باید بیا login ته یوسي. حقیقي ایمیل لومړی تنظیم غواړي؛ [د OTP لارښود](PASSWORD_RECOVERY_PS.md).
 ۶. زوړ پاسورډ باید ناکام او نوی بریالی شي. په دوهم browser کې پخوانی token هم باید 401 شي.
 ۷. اډمین `Users → Edit profile` کې د بل حساب نوم/تماس سم کړي؛ خپل پاسورډ او دلیل ولیکي.
 ۸. د بل حساب پاسورډ reset کړي؛ د هغه token باطلېږي، د اډمین login پاتې کېږي.

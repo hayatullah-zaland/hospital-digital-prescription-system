@@ -57,20 +57,28 @@ test('own profile saves photo and fields, refreshes header and keeps secrets out
 });
 test('password mismatch prevents submit, valid change clears session and returns to login', async ({ page }) => {
   await setup(page); let sent;
+  await page.route('**/api/auth/me/password/otp', route => {
+    expect(route.request().postDataJSON()).toEqual({ password, version: 0, language: 'en' });
+    return route.fulfill({ json: { challenge: 'a'.repeat(64), expiresIn: 300, resendAfter: 60 } });
+  });
   await page.route('**/api/auth/me/password', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { user: { ...original, profileVersion: 1 }, signinRequired: true } }); });
   await page.goto('/account');
   await page.getByRole('button', { name: 'Change password', exact: true }).click();
   const form = page.locator('#own-password-form form');
   await form.getByLabel('Your current password').fill(password);
+  await expect(form.getByLabel('New password', { exact: true })).toHaveCount(0);
+  await form.getByRole('button', { name: 'Send verification code', exact: true }).click();
+  await expect(form.getByText('Verification code sent', { exact: true })).toBeVisible();
+  await form.getByLabel('Email verification code').fill('123456');
   await form.getByLabel('New password', { exact: true }).fill(newPassword);
   await form.getByLabel('Confirm new password', { exact: true }).fill('different');
-  await form.getByRole('button', { name: 'Change password', exact: true }).click();
+  await form.getByRole('button', { name: 'Verify and change password', exact: true }).click();
   await expect(page.getByText('Passwords do not match.', { exact: true })).toBeVisible(); expect(sent).toBeUndefined();
   await form.getByLabel('Confirm new password', { exact: true }).fill(newPassword);
-  await form.getByRole('button', { name: 'Change password', exact: true }).click();
+  await form.getByRole('button', { name: 'Verify and change password', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Account updated. Sign in again with your current email and password.')).toBeVisible();
-  expect(sent).toEqual({ password, newPassword, version: 0 });
+  expect(sent).toEqual({ password, newPassword, version: 0, challenge: 'a'.repeat(64), otp: '123456' });
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBeNull();
 });
 test('wrong password and stale profile fail visibly without logging out or retrying automatically', async ({ page }) => {
@@ -125,3 +133,74 @@ test('profile remains LTR and usable on mobile in three languages and themes', a
   }
   await page.screenshot({ path: info.outputPath('profile-mobile.png'), fullPage: true, animations: 'disabled' });
 });
+
+test('OTP request blocks duplicate sends and unavailable email remains an explicit error', async ({ page }) => {
+  await setup(page);
+  let sends = 0, release;
+  await page.route('**/api/auth/me/password/otp', async route => {
+    sends++;
+    await new Promise(resolve => { release = resolve; });
+    await route.fulfill({ status: 503, json: { message: 'Email recovery is not configured. Contact the hospital administrator.' } });
+  });
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Change password', exact: true }).click();
+  const form = page.locator('#own-password-form form');
+  await form.getByLabel('Your current password').fill(password);
+  await form.getByRole('button', { name: 'Send verification code', exact: true }).click();
+  await expect(form.getByRole('button', { name: 'Please wait…', exact: true })).toBeDisabled();
+  expect(sends).toBe(1); release();
+  await expect(form.getByRole('alert')).toHaveText('Email recovery is not configured. Contact the hospital administrator.');
+  await expect(form.getByLabel('Your current password')).toHaveValue('');
+  await expect(form.getByLabel('Email verification code')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-profile-token');
+});
+
+test('wrong OTP clears sensitive fields, preserves login and allows a deliberate resend after cooldown', async ({ page }) => {
+  await setup(page); let writes = 0;
+  await page.route('**/api/auth/me/password/otp', route => route.fulfill({ json: { challenge: 'a'.repeat(64), expiresIn: 300, resendAfter: 1 } }));
+  await page.route('**/api/auth/me/password', route => { writes++; return route.fulfill({ status: 403, json: { message: 'Verification code is incorrect, expired or exhausted. Request a new code.' } }); });
+  await page.goto('/account'); await page.getByRole('button', { name: 'Change password', exact: true }).click();
+  const form = page.locator('#own-password-form form');
+  await form.getByLabel('Your current password').fill(password);
+  await form.getByRole('button', { name: 'Send verification code', exact: true }).click();
+  await form.getByLabel('Email verification code').fill('123456');
+  await form.getByLabel('New password', { exact: true }).fill(newPassword);
+  await form.getByLabel('Confirm new password', { exact: true }).fill(newPassword);
+  const storage = await page.evaluate(() => JSON.stringify({ local: localStorage, session: sessionStorage }));
+  for (const secret of [password, newPassword, '123456', 'a'.repeat(64)]) expect(storage).not.toContain(secret);
+  expect(page.url()).not.toContain('123456');
+  await form.getByRole('button', { name: 'Verify and change password' }).click();
+  await expect(form.getByRole('alert')).toHaveText('Verification code is incorrect, expired or exhausted. Request a new code.');
+  await expect(form.getByLabel('Email verification code')).toHaveValue('');
+  await expect(form.getByLabel('New password', { exact: true })).toHaveValue('');
+  expect(writes).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-profile-token');
+  await form.getByRole('button', { name: 'Request another code', exact: true }).click();
+  await expect(form.getByLabel('Email verification code')).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Send verification code', exact: true })).toBeEnabled();
+});
+
+for (const language of ['en', 'ps', 'fa']) {
+  test('OTP form is translated and fits a narrow phone in ' + language, async ({ page }, info) => {
+    await setup(page);
+    await page.setViewportSize({ width: 320, height: 850 });
+    await page.addInitScript(lang => localStorage.setItem('hospital-rx-preferences', JSON.stringify({ language: lang, theme: 'dark' })), language);
+    await page.route('**/api/auth/me/password/otp', route => {
+      expect(route.request().postDataJSON().language).toBe(language);
+      return route.fulfill({ json: { challenge: 'a'.repeat(64), expiresIn: 300, resendAfter: 60 } });
+    });
+    const t = text => translations[language]?.[text] || text;
+    await page.goto('/account');
+    await page.getByRole('button', { name: t('Change password'), exact: true }).click();
+    const form = page.locator('#own-password-form form');
+    await form.getByLabel(t('Your current password')).fill(password);
+    await form.getByRole('button', { name: t('Send verification code'), exact: true }).click();
+    await expect(form.getByLabel(t('Email verification code'))).toBeVisible();
+    await expect(form.getByRole('button', { name: t('Verify and change password'), exact: true })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('password-otp-' + language + '.png'), fullPage: true, animations: 'disabled' });
+    await form.getByRole('button', { name: t('Verify and change password'), exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('password-otp-' + language + '-actions.png'), animations: 'disabled' });
+  });
+}

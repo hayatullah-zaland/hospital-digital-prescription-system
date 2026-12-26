@@ -12,6 +12,13 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ OTP اضافه: د خپل پاسورډ بدلولو لپاره authenticated POST
+`/api/auth/me/password/otp` او په PATCH کې لازمي `challenge`/`otp` ورزیات شول.
+شپږ عددي bcrypt-hashed کوډ پنځه دقیقې/پنځه هڅې او یوه دقیقه resend وقفه لري؛
+هماغه حساب، session او نسخه تاییدوي. کوډ، password او audit په transaction کې
+مصرفېږي؛ OTP collection بیک‌اپ ته نه ځي. د بل حساب admin reset او د هېر شوي
+پاسورډ ایمیل لینک موجودې لارې پاتې دي. حقیقي ایمیل لا د خدمت تنظیم ته منتظر دی.
+
 د ۲۰۲۶-۱۲-۲۶ د پاسورډ recovery: عام recovery-status، forgot-password او
 reset-password لارې، لنډمهالی hashed token model او درې‌ژبنۍ پاڼې اضافه شوې.
 Resend HTTPS API ته چمتو دی؛ کاروونکی د ایمیل خدمت حساب نه لري، نو حقیقي

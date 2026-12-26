@@ -31,7 +31,7 @@
 - `routes/patientAllergyRoutes.js`: څلور د ثبت/کتنې لارې او یو preview؛ په `patientRoutes.js` کې نښلي.
 - `controller/allergyCheckController.js`: simulated exact ingredient ID پرتله.
 - `middleware/jsonErrorHandler.js`: ناسم JSON ته ساده `400` JSON ځواب.
-- `controller/patientAllergyController.test.js`: دایمي ازموینې.
+- `tests/patientAllergyController.test.js`: دایمي ازموینې.
 
 ```text
 Postman → patientRoutes (protect) → allergyRoutes (doctor role)
@@ -277,7 +277,7 @@ GET عادي DB نه بدلوي. په پخوانۍ history کې د mapping field
 د دې بدلون اړوند focused ازموینې:
 
 ```powershell
-node --test controller/patientAllergyController.test.js controller/medicineController.test.js
+node --test tests/patientAllergyController.test.js tests/medicineController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۴ پایله **۷۸ بریالۍ، صفر ناکامې** ده: ۵۱ allergies او ۲۷ catalog.

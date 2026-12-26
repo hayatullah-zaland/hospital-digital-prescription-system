@@ -97,7 +97,7 @@ Body مه لېږئ یا تش JSON `{}` ولېږئ. `200` او د خبرتیا `r
 ## د دواړو برخو ازموینې
 
 ```powershell
-node --test controller/dashboardNotificationController.test.js
+node --test tests/dashboardNotificationController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۹ پایله: **۲۷ بریالۍ، صفر ناکامې**. Role/ownership، کابل ورځ،

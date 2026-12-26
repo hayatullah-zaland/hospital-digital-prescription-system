@@ -101,7 +101,7 @@ MongoDB د TTL index په وسیله ختم شوي sessions وروسته پاک�
 - `controller/authController.js`: signin session جوړوي او logout یې بندوي.
 - `middleware/authMiddleware.js`: JWT، session او د User موجودیت چک کوي.
 - `routes/authRoutes.js`: د logout لاره او `Cache-Control: no-store`.
-- `controller/authController.test.js`: د login او logout د سم کار ازموینې.
+- `tests/authController.test.js`: د login او logout د سم کار ازموینې.
 
 د signin ترتیب: input validation → password چک → session او token جوړول →
 session په DB کې ثبتول → ځواب. که token جوړ نه شي یا session ثبت نه شي،

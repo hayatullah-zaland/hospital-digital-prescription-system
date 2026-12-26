@@ -3,7 +3,7 @@ import Appointment, { appointmentStatuses } from '../models/Appointment.js';
 import Doctor from '../models/Doctor.js';
 import Patient from '../models/Patient.js';
 import { isAppointmentDate } from '../middleware/appointmentValidation.js';
-import { getDayBounds, getWorkingSlots } from './appointmentTime.js';
+import { getDayBounds, getWorkingSlots } from '../utils/appointmentTime.js';
 
 // ناروغ او فعال ډاکټر پیدا کوو، کاري وخت ګورو، بیا ملاقات ثبتوو.
 export const createAppointment = async (req, res) => {

@@ -1,0 +1,40 @@
+import { Link } from 'react-router';
+import { Menu } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext.jsx';
+import { usePreferences } from '../contexts/PreferencesContext.jsx';
+import { roleNames } from '../utils/roles.js';
+import Brand from './Brand.jsx';
+import AppearanceControls from './AppearanceControls.jsx';
+import NotificationBell from './NotificationBell.jsx';
+import NavbarClock from './NavbarClock.jsx';
+import MessageIndicator from './MessageIndicator.jsx';
+import { messageRoles } from '../utils/messages.js';
+import UserAvatar from './UserAvatar.jsx';
+import SystemChatbot from './SystemChatbot.jsx';
+
+export default function Header({ isSidebarOpen, onToggleSidebar }) {
+  const { user } = useAuth();
+  const { t } = usePreferences();
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 shadow-sm backdrop-blur-xl">
+      <div className="h-1 bg-linear-to-r from-primary via-indigo-400 to-secondary" />
+      <div className="app-header-content flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-5 xl:grid xl:grid-cols-[minmax(0,1fr)_17rem_auto]">
+        <div className="app-header-brand flex min-w-0 items-center gap-3">
+          <button type="button" className="icon-button" aria-label={t('Toggle navigation')} aria-controls="app-sidebar" aria-expanded={isSidebarOpen} onClick={onToggleSidebar}><Menu size={20} aria-hidden="true" /></button>
+          <Brand />
+        </div>
+        <div className="app-header-clock order-last flex w-full justify-center border-t border-line pt-3 xl:order-none xl:w-68 xl:border-0 xl:pt-0"><NavbarClock /></div>
+        <div className="app-header-actions flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+          <AppearanceControls />
+          <NotificationBell key={user.id || user._id} />
+          {messageRoles.includes(user.role) && <MessageIndicator key={'messages-' + (user.id || user._id)} />}
+          <Link to="/account" className="hidden w-52 shrink-0 items-center gap-3 rounded-xl border-s border-line ps-4 lg:flex">
+            <UserAvatar user={user} className="h-10 w-10" />
+            <span className="min-w-0 flex-1"><bdi className="block truncate text-sm font-semibold">{user.name} {user.lastName}</bdi><span className="block truncate text-xs text-muted">{t(roleNames[user.role])}</span></span>
+          </Link>
+          <SystemChatbot key={'chatbot-' + (user.id || user._id)} />
+        </div>
+      </div>
+    </header>
+  );
+}

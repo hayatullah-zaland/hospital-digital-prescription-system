@@ -161,7 +161,7 @@ PATCH نه مني. Clinical signed lifecycle، correction او cancellation پا
 - Body اضافي fields او query parameters نه مني؛ server-owned fields نه جعلېږي.
 
 پخوانی `POST /api/prescriptions` د free-text مثال لپاره پاتې دی او په
-[PRESCRIPTION_API.md](../PRESCRIPTION_API.md) کې مستند دی. پخوانی record په
+[PRESCRIPTION_API.md](PRESCRIPTION_API.md) کې مستند دی. پخوانی record په
 خپله Draft، signed یا catalog-mapped نه ګرځي. نوی PATCH یوازې catalog_v1
 Draft مني؛ legacy یا non-draft record ته `409` ورکوي. پخوانی create د
 نوي appointment/catalog جریان بدیل نه دی؛ د signing لپاره explicit migration
@@ -176,7 +176,7 @@ revision یا state conflict `409` او generic DB failure `500` دی.
 ## ۵. ازموینې او راتلونکی ګام
 
 ```powershell
-node --test controller/prescriptionDraftController.test.js controller/doctorController.test.js controller/medicineController.test.js
+node --test tests/prescriptionDraftController.test.js tests/doctorController.test.js tests/medicineController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۶ پایله: **۱۰۹ بریالۍ، صفر ناکامې**؛ ۲۹ نوې Draft ازموینې،

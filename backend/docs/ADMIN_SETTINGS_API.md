@@ -224,7 +224,7 @@ scope او format لري. Audit GET خپله نوې event نه جوړوي، څو
 ## ازموینې
 
 ```powershell
-node --test controller/reportsAdminController.test.js
+node --test tests/reportsAdminController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۳۰ پایله: **۳۴ بریالۍ، صفر ناکامې**. Report scopes، CSV، کابل

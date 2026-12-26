@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import app from './app.js';
-import { initializeAdmin } from './controller/initialAdmin.js';
+import { initializeAdmin } from './services/initialAdmin.js';
 
 const port = Number(process.env.PORT || 5000);
 

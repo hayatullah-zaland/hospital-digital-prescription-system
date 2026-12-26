@@ -2,8 +2,8 @@ import bcrypt from 'bcrypt';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import User from '../models/User.js';
 import PasswordChangeOtp from '../models/PasswordChangeOtp.js';
-import { recoveryEmailConfig, sendPasswordOtpEmail } from './recoveryEmail.js';
-import { workflowError, workflowFailure, workflowTransaction } from './pharmacyWorkflow.js';
+import { recoveryEmailConfig, sendPasswordOtpEmail } from '../services/recoveryEmail.js';
+import { workflowError, workflowFailure, workflowTransaction } from '../services/pharmacyWorkflow.js';
 
 export function loginUser(user) {
   const result = { id: user.id, name: user.name, email: user.email, role: user.role };

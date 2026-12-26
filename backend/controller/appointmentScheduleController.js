@@ -2,7 +2,7 @@ import validator from 'validator';
 import Appointment from '../models/Appointment.js';
 import Doctor from '../models/Doctor.js';
 import { isAppointmentDate } from '../middleware/appointmentValidation.js';
-import { getDayBounds, getWorkingSlots, slotMinutes } from './appointmentTime.js';
+import { getDayBounds, getWorkingSlots, slotMinutes } from '../utils/appointmentTime.js';
 
 // تش وختونه ښیو؛ د نورو ناروغانو نومونه یا معلومات نه ورسره لېږو.
 export const getDoctorSlots = async (req, res) => {

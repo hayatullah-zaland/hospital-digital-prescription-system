@@ -16,8 +16,8 @@
 - `models/SafetyCheck.js`: د هرې کتنې ثابت record، hashes، وخت، سرچینه او پایلې.
 - `middleware/prescriptionSafetyValidation.js`: د IDs او numeric revision کتنه؛ اضافي fields نه مني.
 - `controller/prescriptionSafetyController.js`: اجازه، محاسبه، save او د زړې پایلې پېژندل.
-- `controller/prescriptionSafetyData.js`: د اړوندو inputs لوستل او ثابت content hash جوړول.
-- `controller/medicationSafety.js`: د حساسیت او تعامل پخوانی ګډ منطق؛ previews یې هم کاروي.
+- `services/prescriptionSafetyData.js`: د اړوندو inputs لوستل او ثابت content hash جوړول.
+- `services/medicationSafety.js`: د حساسیت او تعامل پخوانی ګډ منطق؛ previews یې هم کاروي.
 
 Prescription، patient، doctor او appointment د موجود Draft څخه اخیستل کېږي.
 Client یوازې revision لېږي؛ status، دواوې، findings او hashes نه شي ټاکلای.
@@ -135,7 +135,7 @@ controls لا نه دي جوړ شوي؛ ارزونه د dispensing اجازه ن
 ## د Backend پخوانۍ ازموینې
 
 ```powershell
-node --test controller/prescriptionDraftController.test.js controller/patientAllergyController.test.js controller/medicineController.test.js
+node --test tests/prescriptionDraftController.test.js tests/patientAllergyController.test.js tests/medicineController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۸ پایله: **۱۶۷ بریالۍ، صفر ناکامې**؛ ۴۷ Draft/SafetyCheck،

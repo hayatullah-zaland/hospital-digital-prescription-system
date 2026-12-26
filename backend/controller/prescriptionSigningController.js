@@ -9,8 +9,8 @@ import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
 import PrescriptionCorrection from '../models/PrescriptionCorrection.js';
 import SafetyCheck, { safetyAlgorithmVersion } from '../models/SafetyCheck.js';
 import { catalogSource } from '../models/Ingredient.js';
-import { hashSafetyValue, prescriptionSafetyContent, loadPrescriptionSafetyData, hasCurrentMedicineSnapshots } from './prescriptionSafetyData.js';
-import { signatureNotice, signatureKeyId, prescriptionSigningKey, attestPrescription, verifyPrescriptionSignature } from './prescriptionSignature.js';
+import { hashSafetyValue, prescriptionSafetyContent, loadPrescriptionSafetyData, hasCurrentMedicineSnapshots } from '../services/prescriptionSafetyData.js';
+import { signatureNotice, signatureKeyId, prescriptionSigningKey, attestPrescription, verifyPrescriptionSignature } from '../services/prescriptionSignature.js';
 
 export async function signPrescription(req, res) {
   try {

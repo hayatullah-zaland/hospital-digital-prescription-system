@@ -17,7 +17,7 @@ CareAssignment د کاروونکي د ۲۰۲۶-۱۱-۰۵ د پرېکړې له م
 - `middleware/medicalRecordValidation.js`: د `validator` په وسیله input چک.
 - `controller/medicalRecordController.js`: ثبت، کتنه، سمون، finalize او correction.
 - `routes/medicalRecordRoutes.js`: لارې، session او doctor role.
-- `controller/medicalRecordController.test.js`: د دې برخې اتومات ازموینې.
+- `tests/medicalRecordController.test.js`: د دې برخې اتومات ازموینې.
 
 ```text
 Postman → route → protect → doctor role → active profile (writes) → validation → controller → MedicalRecord → DB

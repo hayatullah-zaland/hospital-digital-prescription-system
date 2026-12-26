@@ -4,7 +4,7 @@ import path from 'node:path';
 
 // Live tests خپل Vite او API لري؛ پر اصلي 5173/5000 سرورونو نه ننوځي.
 export default defineConfig({
-  testDir: '.',
+  testDir: './tests/e2e',
   testMatch: 'live-api.e2e.js',
   workers: 1,
   fullyParallel: false,

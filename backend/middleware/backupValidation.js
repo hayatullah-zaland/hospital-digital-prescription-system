@@ -1,5 +1,5 @@
 import validator from 'validator';
-import { validBackupPassword } from '../databaseBackup.js';
+import { validBackupPassword } from '../services/databaseBackup.js';
 
 export function validateBackup(req, res, next) {
   const body = req.body;

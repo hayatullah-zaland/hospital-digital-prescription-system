@@ -23,7 +23,7 @@
 - `middleware/appointmentValidation.js`: د `validator` په وسیله د input چک.
 - `controller/appointmentController.js`: ثبت، لېست، کتنه او د حالت بدلون.
 - `controller/appointmentScheduleController.js`: تش وختونه او reschedule.
-- `controller/appointmentTime.js`: د ۳۰ دقیقو وختونه او د کابل د ورځې حساب.
+- `utils/appointmentTime.js`: د ۳۰ دقیقو وختونه او د کابل د ورځې حساب.
 - `routes/appointmentRoutes.js`: د ملاقات لارې او د رول اجازه.
 - `routes/doctorRoutes.js`: د ډاکټر د تشو وختونو لاره.
 
@@ -232,7 +232,7 @@ atomic save کې کېږي، څو جلا multi-document transaction ته اړتی
 npm test
 ```
 
-`controller/appointmentController.test.js` خپل جلا temporary MongoDB او خیالي
+`tests/appointmentController.test.js` خپل جلا temporary MongoDB او خیالي
 ریکارډونه کاروي. د application `.env` نه لولي او عادي DB نه پاکوي. `mongod`
 باید په PATH کې وي یا یې path په `MONGOD_BINARY` کې ورکړئ.
 

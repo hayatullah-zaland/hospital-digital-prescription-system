@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import PasswordRecovery from '../models/PasswordRecovery.js';
-import { recoveryEmailConfig, sendPasswordOtpEmail } from './recoveryEmail.js';
+import { recoveryEmailConfig, sendPasswordOtpEmail } from '../services/recoveryEmail.js';
 
 const accepted = 'If an active account matches this email, a verification code will be sent to the hospital administrator. Contact the administrator to receive your code.';
 const invalid = 'Verification code is incorrect, expired or exhausted. Request a new code.';

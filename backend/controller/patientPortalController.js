@@ -11,8 +11,8 @@ import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import DispenseRecord from '../models/DispenseRecord.js';
 import PatientAllergy from '../models/PatientAllergy.js';
 import AuditLog from '../models/AuditLog.js';
-import { prescriptionSigningKey, verifyPrescriptionSignature, signatureNotice } from './prescriptionSignature.js';
-import { workflowFailure, workflowError, workflowTransaction, workflowAudit } from './pharmacyWorkflow.js';
+import { prescriptionSigningKey, verifyPrescriptionSignature, signatureNotice } from '../services/prescriptionSignature.js';
+import { workflowFailure, workflowError, workflowTransaction, workflowAudit } from '../services/pharmacyWorkflow.js';
 
 export async function changePatientLink(req, res) {
   try {

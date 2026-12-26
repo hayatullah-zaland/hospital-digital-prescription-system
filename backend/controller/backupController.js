@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import AuditLog from '../models/AuditLog.js';
 import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
-import { createDatabaseBackup, backupLimits } from '../databaseBackup.js';
+import { createDatabaseBackup, backupLimits } from '../services/databaseBackup.js';
 import AutomaticBackup from '../models/AutomaticBackup.js';
 import { automaticBackupConfig } from './automaticBackupController.js';
 

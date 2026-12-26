@@ -180,7 +180,7 @@ name، strength، form، ingredientIds، notes او isActive بدلېدای شي
 یوازې د دې برخې اړوند اتومات ازموینې:
 
 ```powershell
-node --test controller/medicineController.test.js
+node --test tests/medicineController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۳ پایله: **۲۷ بریالۍ ازموینې، صفر ناکامې**. په دې پړاو کې

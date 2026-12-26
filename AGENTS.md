@@ -25,10 +25,16 @@ start frontend implementation, as requested by the user on 2026-11-02.
 On 2026-12-03 the user explicitly started frontend development and requested
 React with Vite, JavaScript and Tailwind CSS. This supersedes the earlier
 plain-CSS-only preference. Keep CSS theme variables, the Indigo/Emerald palette,
-and the restriction against DaisyUI. On 2026-12-05 the user requested exactly
-three frontend source folders: `components`, `contexts`, and `pages`. Keep all
-frontend files in these folders or the frontend root. Do not add other source
-folders or nested folders.
+and the restriction against DaisyUI. On 2026-12-26 the user explicitly requested
+categorizing frontend and backend files into folders. This supersedes the earlier
+three-folder/no-new-folder restriction. Keep frontend application code in
+`frontend/src/`: `components`, `contexts`, `pages`, `api`, `utils`, `locales`,
+`styles`, and `assets/fonts`. Keep browser tests in `frontend/tests/e2e`, Node
+tests in `frontend/tests/unit`, and static public files in `frontend/public`.
+Keep npm/Vite/Playwright config and `index.html` at the frontend root.
+Browser API mocks must match server-root `/api/` requests, for example
+`/^https?:\/\/[^/]+\/api\//`. Avoid the broad `**/api/**` glob, which also
+intercepts Vite's `/src/api/http.js` source module.
 
 On 2026-12-07 the user requested polished, modern interfaces for every new part,
 while keeping the code understandable. Reuse the shared theme color variables
@@ -48,6 +54,9 @@ sizes across all three languages. Use the bundled Bahij Zar Regular/Bold for
 both Pashto and Dari. Keep a shared CSS size scale; use the common font-face
 adjustment for readability instead of language-specific root sizes or zoom.
 
-Do not create further folders. Use the existing project directories for new files,
-including `backend/models`, `backend/controller`, `backend/routes`,
-`backend/middleware`, and `backend/docs`.
+Use the established backend directories: `models`, `controller`, `routes`,
+`middleware`, `services`, `utils`, `config`, `scripts`, `tests`, and `docs`.
+Keep `app.js`, `server.js`, npm files and the ignored `.env` at the backend root.
+Keep the singular `controller` name. Prefer these categories over creating
+more folders, and update imports, file URLs, test configuration and documentation
+when moving files. See `backend/docs/PROJECT_STRUCTURE_PS.md` for the folder map.

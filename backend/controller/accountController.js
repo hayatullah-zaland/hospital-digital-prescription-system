@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import validator from 'validator';
 import User from '../models/User.js';
 import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
-import { workflowError } from './pharmacyWorkflow.js';
+import { workflowError } from '../services/pharmacyWorkflow.js';
 
 export async function listUsers(req, res) {
   try {

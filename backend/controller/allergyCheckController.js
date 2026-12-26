@@ -1,4 +1,4 @@
-import { evaluateAllergies } from './medicationSafety.js';
+import { evaluateAllergies } from '../services/medicationSafety.js';
 import PatientAllergy from '../models/PatientAllergy.js';
 import Medicine from '../models/Medicine.js';
 import Ingredient, { catalogSource } from '../models/Ingredient.js';

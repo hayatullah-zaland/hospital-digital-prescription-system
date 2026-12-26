@@ -1,4 +1,4 @@
-import { evaluateInteractions } from './medicationSafety.js';
+import { evaluateInteractions } from '../services/medicationSafety.js';
 import KnowledgeRule, { interactionSource } from '../models/KnowledgeRule.js';
 import Ingredient, { catalogSource } from '../models/Ingredient.js';
 import Medicine from '../models/Medicine.js';

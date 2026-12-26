@@ -1,5 +1,11 @@
 # Hospital Digital Prescription Management System — Backend
 
+د ۲۰۲۶-۱۲-۲۶ د فایلونو تنظیم: HTTP handlers په `controller` کې پاتې دي؛ ګډ منطق
+په `services`، کوچنۍ محاسبې په `utils`، hosting په `config`، عملیاتي وسیلې په `scripts`
+او ټولې اتومات ازموینې په `tests` کې دي. `models`، `routes`، `middleware` او `docs`
+هماغه پېژندل شوي ځایونه دي. npm کمانډونه د backend له اصلي فولډر څخه چلېږي.
+[د پروژې د فولډرونو نقشه](docs/PROJECT_STRUCTURE_PS.md) وګورئ.
+
 د ۲۰۲۶-۱۲-۲۲ بدلون: عامه حساب ثبت لرې شو. موجود اډمین په Users یا
 `POST /api/auth/users` کې حسابونه جوړوي. عامه bootstrap لاره نه شته؛
 د تش DB لومړی اډمین د باوري مسؤول کنټرول شوې تنظیمونه غواړي.
@@ -10,13 +16,13 @@ Future development follows this specification and [AGENTS.md](AGENTS.md).
 
 د Backend معماري، collections، API لارې، اجازې او مرحله‌وار پلان په
 [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md) کې دي. لومړی ټول Backend او
-ازموینې بشپړوو، وروسته Frontend. نوي فولډرونه نه جوړوو.
+ازموینې بشپړوو، وروسته Frontend. د فایلونو اوسنی تنظیم د ۲۰۲۶-۱۲-۲۶ د نوې غوښتنې له مخې دی.
 
 Patient registration, search, and record viewing are documented in
-[PATIENT_API.md](PATIENT_API.md), including role permissions and Postman examples.
+[PATIENT_API.md](docs/PATIENT_API.md), including role permissions and Postman examples.
 
 Doctor prescription creation and viewing are documented in
-[PRESCRIPTION_API.md](PRESCRIPTION_API.md).
+[PRESCRIPTION_API.md](docs/PRESCRIPTION_API.md).
 
 د فهرست له دواوو سره د نسخې Draft جوړول، سمون، revision او Postman ازموینه:
 [docs/PRESCRIPTION_DRAFT_API.md](docs/PRESCRIPTION_DRAFT_API.md).
@@ -97,7 +103,7 @@ pharmacy processing لا د پورته پلان برخه دي.
 د طبي ریکارډ ازموینه په [MEDICAL_RECORD_API.md](docs/MEDICAL_RECORD_API.md) کې ده.
 د حساسیتونو ازموینه په [PATIENT_ALLERGY_API.md](docs/PATIENT_ALLERGY_API.md) کې ده.
 
-د دواوو فهرست focused ازموینه `node --test controller/medicineController.test.js`
+د دواوو فهرست focused ازموینه `node --test tests/medicineController.test.js`
 ده؛ د ۲۰۲۶-۱۱-۲۳ ټولې ۲۷ ازموینې بریالۍ شوې. د دې بدلون لپاره پخواني
 suites بیا نه دي چلول شوي. د هرې برخې اړوند tests چلوو؛ بشپړ `npm test`
 د پراخ اغېز لرونکو بدلونونو او مهمو پړاوونو لپاره دی.
@@ -168,9 +174,9 @@ JWT_SECRET شخصي وساتئ. موجودې protected غوښتنې token په A
 
 د ۲۰۲۶-۱۱-۲۸ برخه: `POST /api/prescriptions/:id/check-safety` پایلې له revision، contentHash او inputHash سره ساتي. د `/safety-checks/latest` او `/safety-checks/:checkId` له لارې خپل doctor پایله او freshness لولي. زړې/نیمګړې پایلې د sign اجازه نه ورکوي. [د Postman بشپړ لارښود](docs/PRESCRIPTION_SAFETY_API.md). درې focused suites: ۱۶۷ بریالۍ، صفر ناکامې؛ ۱۸ نوې SafetyCheck cases.
 
-د ۲۰۲۶-۱۱-۲۹ دوه برخې: [Dashboard API](docs/DASHBOARD_API.md) د role/ownership له مخې شمېرې ښيي؛ [Notifications API](docs/NOTIFICATION_API.md) د admin عمومي announcements، خپل inbox او mark-read برابروي. `GET /api/dashboard/summary`، `POST/GET /api/notifications`، `GET /api/notifications/:id` او `PATCH /api/notifications/:id/read` موجود دي. Patient/pharmacy clinical counters تر verified اړیکو پورې نه شته؛ clinical event notifications او email/SMS/push راتلونکي کارونه دي. Focused test: `node --test controller/dashboardNotificationController.test.js`، ۲۷ بریالۍ، صفر ناکامې.
+د ۲۰۲۶-۱۱-۲۹ دوه برخې: [Dashboard API](docs/DASHBOARD_API.md) د role/ownership له مخې شمېرې ښيي؛ [Notifications API](docs/NOTIFICATION_API.md) د admin عمومي announcements، خپل inbox او mark-read برابروي. `GET /api/dashboard/summary`، `POST/GET /api/notifications`، `GET /api/notifications/:id` او `PATCH /api/notifications/:id/read` موجود دي. Patient/pharmacy clinical counters تر verified اړیکو پورې نه شته؛ clinical event notifications او email/SMS/push راتلونکي کارونه دي. Focused test: `node --test tests/dashboardNotificationController.test.js`، ۲۷ بریالۍ، صفر ناکامې.
 
-د ۲۰۲۶-۱۱-۳۰ دوه برخې: [Reports API](docs/REPORTS_API.md) د ملاقاتونو، نسخو او simulated safety attempts د ۱–۹۰ کابل ورځو JSON/CSV شمېرې ورکوي؛ [Audit او Hospital Settings](docs/ADMIN_SETTINGS_API.md) عام contact معلومات، admin version-safe PATCH او report/settings audit list برابروي. `GET /api/reports/:type`، `GET/PATCH /api/settings/hospital` او `GET /api/audit-logs` موجود دي. د پخوانیو modules عمومي audit، clinical/policy settings او pharmacy reports لا پاتې دي. Focused suite `node --test controller/reportsAdminController.test.js`: ۳۴ بریالۍ، صفر ناکامې.
+د ۲۰۲۶-۱۱-۳۰ دوه برخې: [Reports API](docs/REPORTS_API.md) د ملاقاتونو، نسخو او simulated safety attempts د ۱–۹۰ کابل ورځو JSON/CSV شمېرې ورکوي؛ [Audit او Hospital Settings](docs/ADMIN_SETTINGS_API.md) عام contact معلومات، admin version-safe PATCH او report/settings audit list برابروي. `GET /api/reports/:type`، `GET/PATCH /api/settings/hospital` او `GET /api/audit-logs` موجود دي. د پخوانیو modules عمومي audit، clinical/policy settings او pharmacy reports لا پاتې دي. Focused suite `node --test tests/reportsAdminController.test.js`: ۳۴ بریالۍ، صفر ناکامې.
 
 د همدې ورځې بل پړاو: [تعلیمي Prescription Signing](docs/PRESCRIPTION_SIGNING_API.md) د خپل فعال doctor له password confirmation، څرګند simulation consent او تازه بشپړ clear demo check سره `POST /api/prescriptions/:id/sign` برابروي. `GET /api/prescriptions/:id/signature` د HMAC-SHA256 integrity تصدیق کوي. Content snapshots، status او embedded audit یو atomic update دی؛ signed record عادي PATCH نه مني. له کارولو مخکې خپل جلا `PRESCRIPTION_SIGNING_KEY_V1` تنظیم کړئ؛ key GitHub ته نه ځي. دا یوازې simulated server attestation ده، د واقعي درملنې منظوري یا د ډاکټر شخصي certificate نه ده. Clinical signing، correction/cancellation او transmission پاتې دي. Draft/Safety/Signing او report/audit دوه focused suites: ۱۰۵ بریالۍ، صفر ناکامې؛ نور suites نه دي بیا چلول شوي.
 

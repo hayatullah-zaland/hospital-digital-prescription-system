@@ -238,7 +238,7 @@ Admin د عمومي PATCH له لارې `{"isActive": false}` لېږي. غیرف
 npm test
 ```
 
-ازموینې په موجود `controller/doctorController.test.js` کې دي. `mongod`
+ازموینې په موجود `tests/doctorController.test.js` کې دي. `mongod`
 باید په PATH کې وي؛ که نه وي، `MONGOD_BINARY` ته د executable بشپړ path
 ورکړئ. ازموینه خپل local MongoDB په OS temporary directory کې چلوي، خیالي
 حسابونه جوړوي او وروسته یې پاکوي. د عادي application `.env` نه لولي.

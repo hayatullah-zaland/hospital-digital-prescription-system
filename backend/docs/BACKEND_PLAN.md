@@ -8,9 +8,16 @@
 دا د `PROJECT_REQUIREMENTS.txt` پر بنسټ طرحه ده. «موجود» اوسنی کوډ ښيي؛
 «پلان» هغه کار دی چې لا نه دی جوړ شوی. د endpoint طرحه د هغه implementation
 نه دی. لومړی ټول Backend او ازموینې بشپړوو، وروسته Frontend ته ځو.
-نوي فولډرونه نه جوړوو؛ د اصلي غوښتنو متن هماغسې ساتو.
+د ۲۰۲۶-۱۲-۲۶ نوې غوښتنه: فایلونه د کار له مخې په فولډرونو کې منظم شوي؛ دا د پخواني
+«نوي فولډرونه مه جوړوه» شرط بدلوي. د اصلي غوښتنو متن هماغسې ساتو.
 
 ## ۱. اوسنی حالت
+
+د ۲۰۲۶-۱۲-۲۶ د فایلونو تنظیم: frontend کوډ په `src` کې، ژباړې په `src/locales`،
+سبکونه په `src/styles` او ازموینې په `tests/e2e` او `tests/unit` کې دي. په backend کې
+HTTP controller، routes، middleware او models خپل ځایونه لري؛ ګډ منطق `services`،
+مرستندویه محاسبې `utils`، hosting تنظیم `config`، عملیاتي وسیلې `scripts` او ازموینې `tests` ته لاړې.
+د معلوماتو جوړښت، API ادرسونه او اجازې نه دي بدل شوي. [د فولډرونو نقشه](PROJECT_STRUCTURE_PS.md) وګورئ.
 
 د ۲۰۲۶-۱۲-۲۶ اوونیز بیک‌اپ: موجوده encrypted snapshot بیا کارول کېږي؛ Google Apps Script
 هره شنبه د کابل ۲–۳ بجې په شخصي Drive کې فایل ساتي. اډمین اوسنی پاسورډ تایید او private setup
@@ -48,7 +55,7 @@ tokens په بیک‌اپ کې نه شاملېږي. تنظیم او محدودی
 د ۲۰۲۶-۱۲-۲۶ بیک‌اپ: په موجود Settings کې admin-only GET/POST `/api/settings/backups`
 او د اوسني پاسورډ له تایید وروسته د جلا پاسورډ په وسیله ساتل شوی فایل اضافه شو.
 د کوچني DB ریکارډونه له یوه snapshot څخه اخلي؛ تر لېږلو مخکې audit ثبتوي.
-د سرور `.env` او پخوانۍ ناستې نه نقلېږي. د backend په root کې `restoreBackup.js`
+د سرور `.env` او پخوانۍ ناستې نه نقلېږي. د backend په root کې `scripts/restoreBackup.js`
 فایل offline ارزوي یا یوازې نوي جلا DB ته یې راګرځوي، محتوا او indexes ساتي؛
 روان DB نه پاکوي او آنلاین URI نه بدلوي. دا لاسي بیک‌اپ دی، اتومات مهالویش او
 د لوی DB/native cloud recovery بدیل نه دی. ګامونه او حدود په
@@ -192,7 +199,7 @@ pagination سره اضافه شو؛ د نالوستل شوو خبرو server fil
 د ۲۰۲۶-۱۲-۲۱ غوښتنه: د یوه خپلوان نوم، د خپلولۍ ډول، شمېره، پته او
 اضافي معلومات د Patient په جلا اختیاري فیلډونو کې ثبت او سمېږي.
 د پخواني `relatives` متن او موجودو اجازو ملاتړ ساتل شوی دی؛ جزییات په
-[PATIENT_API.md](../PATIENT_API.md) کې دي.
+[PATIENT_API.md](PATIENT_API.md) کې دي.
 
 د ۲۰۲۶-۱۲-۲۰ غوښتنه: د Patient اختیاري `relatives` متن (تر ۳۰۰ تورو)
 ثبت، کتنه او سمون لري؛ د ناروغ موجودې role/relationship اجازې پرې پلي کېږي.
@@ -776,12 +783,12 @@ mapping، inventory یا بشپړ AuditLog د بشپړېدو معنا نه لر�
 
 ## ۹. ازموینې، migration او د Backend بشپړتیا
 
-موجود Postman لارښودونه `PATIENT_API.md`، `PRESCRIPTION_API.md` او
+موجود Postman لارښودونه `docs/PATIENT_API.md`، `docs/PRESCRIPTION_API.md` او
 `docs/DOCTOR_API.md`، `docs/APPOINTMENT_API.md`، `docs/AUTH_API.md` او
 `docs/MEDICAL_RECORD_API.md`، `docs/PATIENT_ALLERGY_API.md`، `docs/MEDICINE_API.md`
 او `docs/ALLERGY_CHECK_API.md`، `docs/INTERACTION_API.md` او `docs/PRESCRIPTION_DRAFT_API.md` دي. Auth/session، Doctor، appointment، Medical Records، allergies، interactions، catalog او Draft suites په
-`controller/authController.test.js`، `controller/doctorController.test.js` او
-`controller/appointmentController.test.js`، `controller/medicalRecordController.test.js`، `controller/patientAllergyController.test.js`، `controller/medicineController.test.js` او `controller/prescriptionDraftController.test.js` کې ساتل شوې او د `npm test` له لارې
+`tests/authController.test.js`، `tests/doctorController.test.js` او
+`tests/appointmentController.test.js`، `tests/medicalRecordController.test.js`، `tests/patientAllergyController.test.js`، `tests/medicineController.test.js` او `tests/prescriptionDraftController.test.js` کې ساتل شوې او د `npm test` له لارې
 چلېږي. هر suite خپل موقتي MongoDB کاروي؛ `mongod` یا `MONGOD_BINARY` ورته پکار دی.
 د patient/prescription پخواني پراخ checks موقتي وو؛ د نورو modules دایمي
 coverage لا پاتې دی. نوي test فایلونه په همدې موجودو code فولډرونو کې راځي.
@@ -850,7 +857,7 @@ Migration کې explicit defaults او د unique index تر جوړولو مخکې
 
 Notification نوی collection دی: admin عمومي اداري پیغام یوه User حساب ته لېږي، recipient خپل inbox/detail لولي او readAt نښه کوي. د sender/requestId unique index تکراري send بندوي؛ لومړی readAt د concurrent retry پر مهال ساتل کېږي. اعلانونه د طبي معلوماتو بدیل نه دي؛ اتومات appointment/prescription events او email/SMS/push لا پاتې دي. بشپړ قراردادونه په `DASHBOARD_API.md` او `NOTIFICATION_API.md` کې دي.
 
-Focused suite `node --test controller/dashboardNotificationController.test.js`: ۲۷ بریالۍ، صفر ناکامې، جلا موقتي DB. پخواني controllers/auth نه دي بدل شوي او نور suites بیا نه دي چلول شوي. اوس د ۱۶ required modules له ډلې ۱۰ بنسټیز Backend APIs لري؛ شپږ modules لا نه دي پیل شوي، او په پخوانیو برخو کې signing، clinical provider، اړیکې او نور مستند gaps پاتې دي. Frontend لا نه دی پیل شوی.
+Focused suite `node --test tests/dashboardNotificationController.test.js`: ۲۷ بریالۍ، صفر ناکامې، جلا موقتي DB. پخواني controllers/auth نه دي بدل شوي او نور suites بیا نه دي چلول شوي. اوس د ۱۶ required modules له ډلې ۱۰ بنسټیز Backend APIs لري؛ شپږ modules لا نه دي پیل شوي، او په پخوانیو برخو کې signing، clinical provider، اړیکې او نور مستند gaps پاتې دي. Frontend لا نه دی پیل شوی.
 
 ### د ۲۰۲۶-۱۱-۳۰ Reports او Audit/Settings
 
@@ -858,7 +865,7 @@ Focused suite `node --test controller/dashboardNotificationController.test.js`: 
 
 HospitalSettings singleton عام hospital contacts او ثابت timezone ساتي. GET نه لیکي؛ لومړی PATCH default version 0 په version 1 بدلوي. Settings update او embedded before/after audit د هماغه سند یو atomic عملیات دی. Concurrent insert/edit یوازې یو winner لري. ګډ GET /audit-logs د AuditLog report events او settings.history د date/actor/action له filters سره یوځای paginate کوي. عمومي auth/clinical/security audit، archival او د نورو policy settings کارونه پاتې دي؛ اوسنی audit د هغو د بشپړېدو ادعا نه کوي. لارښودونه `REPORTS_API.md` او `ADMIN_SETTINGS_API.md` دي.
 
-Focused suite `node --test controller/reportsAdminController.test.js`: ۳۴ بریالۍ، صفر ناکامې، جلا موقتي DB؛ syntax checks هم تېر دي. نور suites بیا نه دي چلول شوي، ځکه shared auth او پخواني controllers/models نه دي بدل شوي. د ۱۶ required modules له ډلې ۱۲ اوس بنسټیز APIs لري؛ څلور (transmission، pharmacy processing، inventory، patient portal) لا نه دي پیل شوي. Signing، clinical knowledge، verified links او نور مستند gaps لا پاتې دي؛ Frontend نه دی پیل شوی.
+Focused suite `node --test tests/reportsAdminController.test.js`: ۳۴ بریالۍ، صفر ناکامې، جلا موقتي DB؛ syntax checks هم تېر دي. نور suites بیا نه دي چلول شوي، ځکه shared auth او پخواني controllers/models نه دي بدل شوي. د ۱۶ required modules له ډلې ۱۲ اوس بنسټیز APIs لري؛ څلور (transmission، pharmacy processing، inventory، patient portal) لا نه دي پیل شوي. Signing، clinical knowledge، verified links او نور مستند gaps لا پاتې دي؛ Frontend نه دی پیل شوی.
 
 ### د ۲۰۲۶-۱۱-۳۰ تعلیمي Signing بنسټ
 
@@ -870,7 +877,7 @@ Prescription status:signed، signature او embedded signature.audit په یوه
 
 څو source/relationship reads ګډ transaction نه دي؛ یوازې د Prescription لیکنه atomic ده. له وروستي read وروسته allergy/catalog/visit بدلون ممکن دی؛ دا د واقعي clinical approval concurrency ضمانت نه دی. Clinical provider/signing، correction/cancellation، signed history، key rotation، distributed limiter، عمومي security audit او approved pharmacy transmission لا پاتې دي. څلور اصلي modules لا نه دي پیل شوي او frontend لا نه دی پیل شوی. بشپړ قرارداد او Postman ترتیب په PRESCRIPTION_SIGNING_API.md کې دی.
 
-ازموینه: `node --test controller/prescriptionDraftController.test.js controller/reportsAdminController.test.js`؛ ۷۱ Draft/Safety/Signing او ۳۴ Report/Audit/Settings، ټولې **۱۰۵ بریالۍ، صفر ناکامې**. د signing ۲۴ نوې cases ownership/roles/session، explicit consent، password/limiter، stale content/catalog/allergy/rule، keys، integrity tampering، signed immutability، concurrent sign/edit، atomic failure او audit/report integration پوښي. ټولې خپل موقتي MongoDB او خیالي fixtures کاروي، .env/عادي DB نه لولي. Syntax checks هم تېر دي؛ shared auth او د safety evaluator منطق نه دي بدل شوي، نور suites نه دي بیا چلول شوي.
+ازموینه: `node --test tests/prescriptionDraftController.test.js tests/reportsAdminController.test.js`؛ ۷۱ Draft/Safety/Signing او ۳۴ Report/Audit/Settings، ټولې **۱۰۵ بریالۍ، صفر ناکامې**. د signing ۲۴ نوې cases ownership/roles/session، explicit consent، password/limiter، stale content/catalog/allergy/rule، keys، integrity tampering، signed immutability، concurrent sign/edit، atomic failure او audit/report integration پوښي. ټولې خپل موقتي MongoDB او خیالي fixtures کاروي، .env/عادي DB نه لولي. Syntax checks هم تېر دي؛ shared auth او د safety evaluator منطق نه دي بدل شوي، نور suites نه دي بیا چلول شوي.
 
 ### د ۲۰۲۶-۱۲-۰۱ Pharmacy بنسټ او غړیتوب
 

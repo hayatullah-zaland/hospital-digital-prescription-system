@@ -5,7 +5,7 @@ import path from 'node:path';
 const existingServer = process.env.PLAYWRIGHT_BASE_URL;
 
 export default defineConfig({
-  testDir: '.',
+  testDir: './tests/e2e',
   testMatch: '*.spec.js',
   fullyParallel: false,
   workers: 1,

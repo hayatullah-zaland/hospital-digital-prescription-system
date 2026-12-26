@@ -16,7 +16,7 @@
 - `routes/prescriptionRoutes.js`: د sign او signature دوې لارې.
 - `middleware/prescriptionSigningValidation.js`: validator، allowlist او د پاسورډ هڅو محدودیت.
 - `controller/prescriptionSigningController.js`: بیا authentication، اجازه، evidence او atomic save.
-- `controller/prescriptionSignature.js`: HMAC-SHA256 جوړول او timing-safe verification.
+- `services/prescriptionSignature.js`: HMAC-SHA256 جوړول او timing-safe verification.
 - `models/Prescription.js`: د نسخې دننه signature payload او audit.
 
 `Prescription → Patient/User/Doctor/Appointment` هماغه موجودې اړیکې دي.
@@ -180,7 +180,7 @@ metadata لوستل کېږي؛ د جوړولو controls هم اوس په TRANSMI
 ### د Backend ازموینې
 
 ```powershell
-node --test controller/prescriptionDraftController.test.js controller/reportsAdminController.test.js
+node --test tests/prescriptionDraftController.test.js tests/reportsAdminController.test.js
 ```
 
 د Draft/SafetyCheck/Signing او report/audit اړوند suites جلا موقتي MongoDB

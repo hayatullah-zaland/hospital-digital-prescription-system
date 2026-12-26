@@ -179,7 +179,7 @@ revision سره جلا simulated check اوس شته؛ `PRESCRIPTION_SAFETY_API.
 د sourceVersion مقدار د demo بڼه ده، clinical freshness نه دی.
 
 ```powershell
-node --test controller/patientAllergyController.test.js controller/medicineController.test.js
+node --test tests/patientAllergyController.test.js tests/medicineController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۶ focused run: **۱۲۰ بریالۍ، صفر ناکامې**؛ ۹۳ د allergy/mapping/

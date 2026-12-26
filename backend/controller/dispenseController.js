@@ -3,11 +3,11 @@ import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import InventoryBatch from '../models/InventoryBatch.js';
 import InventoryMovement from '../models/InventoryMovement.js';
 import DispenseRecord from '../models/DispenseRecord.js';
-import { signatureNotice } from './prescriptionSignature.js';
-import { notifyPatient } from './workflowNotification.js';
-import { hashSafetyValue } from './prescriptionSafetyData.js';
+import { signatureNotice } from '../services/prescriptionSignature.js';
+import { notifyPatient } from '../services/workflowNotification.js';
+import { hashSafetyValue } from '../services/prescriptionSafetyData.js';
 import { transmissionFilter } from './transmissionController.js';
-import { workflowFailure, workflowError, workflowTransaction, requireWorkflowPharmacy, requireSignedPrescription, workflowAudit } from './pharmacyWorkflow.js';
+import { workflowFailure, workflowError, workflowTransaction, requireWorkflowPharmacy, requireSignedPrescription, workflowAudit } from '../services/pharmacyWorkflow.js';
 
 export async function dispensePrescription(req, res) {
   try {

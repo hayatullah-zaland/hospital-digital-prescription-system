@@ -6,7 +6,7 @@ import validator from 'validator';
 import User from '../models/User.js';
 import AuditLog from '../models/AuditLog.js';
 import AutomaticBackup from '../models/AutomaticBackup.js';
-import { createDatabaseBackup, validBackupPassword } from '../databaseBackup.js';
+import { createDatabaseBackup, validBackupPassword } from '../services/databaseBackup.js';
 
 export function automaticBackupConfig() {
   const token = process.env.WEEKLY_BACKUP_TOKEN;
@@ -47,7 +47,7 @@ export async function downloadGoogleDriveSetup(req, res) {
     if (!await bcrypt.compare(body.password, actor.password)) return res.status(403).json({ message: 'Your current password is incorrect.' });
     const origin = new URL(process.env.WEEKLY_BACKUP_APP_URL || process.env.RENDER_EXTERNAL_URL);
     if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('Invalid application origin');
-    let script = await readFile(new URL('../weeklyBackupGoogleDrive.gs', import.meta.url), 'utf8');
+    let script = await readFile(new URL('../scripts/weeklyBackupGoogleDrive.gs', import.meta.url), 'utf8');
     script = script.replace('__BACKUP_URL__', JSON.stringify(origin.origin + '/api/settings/backups/automatic'));
     script = script.replace('__BACKUP_TOKEN__', JSON.stringify(config.token));
     await AuditLog.create({ actor: actor._id, action: 'database_backup_setup_downloaded', targetType: 'database_backup', targetId: randomUUID(), reason: 'Private Google Drive weekly backup setup downloaded.' });

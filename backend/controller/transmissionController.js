@@ -2,9 +2,9 @@ import Pharmacy from '../models/Pharmacy.js';
 import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import Prescription from '../models/Prescription.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
-import { signatureNotice } from './prescriptionSignature.js';
-import { notifyPatient } from './workflowNotification.js';
-import { workflowFailure, workflowError, workflowTransaction, pharmacyScope, requireWorkflowPharmacy, requireSignedPrescription, workflowAudit } from './pharmacyWorkflow.js';
+import { signatureNotice } from '../services/prescriptionSignature.js';
+import { notifyPatient } from '../services/workflowNotification.js';
+import { workflowFailure, workflowError, workflowTransaction, pharmacyScope, requireWorkflowPharmacy, requireSignedPrescription, workflowAudit } from '../services/pharmacyWorkflow.js';
 
 export async function transmissionFilter(user) {
   if (user.role === 'doctor') return { doctor: user._id };

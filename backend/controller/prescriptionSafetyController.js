@@ -2,8 +2,8 @@ import Prescription from '../models/Prescription.js';
 import Appointment from '../models/Appointment.js';
 import Patient from '../models/Patient.js';
 import SafetyCheck, { safetyAlgorithmVersion } from '../models/SafetyCheck.js';
-import { evaluateAllergies, evaluateInteractions } from './medicationSafety.js';
-import { hashSafetyValue, prescriptionSafetyContent, loadPrescriptionSafetyData, hasCurrentMedicineSnapshots } from './prescriptionSafetyData.js';
+import { evaluateAllergies, evaluateInteractions } from '../services/medicationSafety.js';
+import { hashSafetyValue, prescriptionSafetyContent, loadPrescriptionSafetyData, hasCurrentMedicineSnapshots } from '../services/prescriptionSafetyData.js';
 
 // یوازې لیکونکی ډاکټر د هماغه روان ملاقات نسخه کتلای شي.
 async function findOwnDraft(id, doctor) {

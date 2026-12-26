@@ -1,5 +1,19 @@
 # د Frontend پیل
 
+## د فایلونو نوی تنظیم — ۲۰۲۶-۱۲-۲۶
+
+د اپلېکېشن ټول کوډ اوس په `src` کې دی: `components`، `contexts`، `pages`،
+`api`، `utils`، `locales`، `styles` او `assets/fonts`. د براوزر ازموینې په
+`tests/e2e`، د Node ازموینې په `tests/unit` او ثابت favicon په `public` کې دي.
+دا د کاروونکي د نویو فولډرونو ښکاره غوښتنه ده؛ پخوانی درې-folder شرط بدل شو.
+`npm run dev`، `npm run build` او د Playwright npm کمانډونه هماغه دي.
+[د frontend او backend بشپړه نقشه](../backend/docs/PROJECT_STRUCTURE_PS.md) وګورئ.
+لاندې پخواني نېټه‌لرونکي یادښتونه د هماغو پړاوونو تاریخچه ده.
+
+د تنظیم تایید: ۷ unit، ۴۹ ټاکلې mock/browser او ۱۱ حقیقي محلي browser/API/DB کتنې
+بریالۍ شوې؛ production build هم بریالی دی. د لوی bundle پخوانی خبر لا شته.
+د API عمومي جعلي فلټرونه یوازې د سرور `/api/` نیسي، څو د `src/api` سرچینه بنده نه کړي.
+
 ## اوونیز Google Drive بیک‌اپ — ۲۰۲۶-۱۲-۲۶
 
 Settings → Database backup اوس د Google Drive جلا کارت لري: د نښلېدو حالت، وروستی
@@ -294,7 +308,7 @@ Refresh پاتې وخت ساتي، او د همدې browser ټبونه activity/
 لاسي ازموینه: Login → فورم کې لیکل → تر ۲۸ دقیقو بې‌فعالیتي → خبرداری →
 Continue working → فورم باید هماغسې پاتې وي. بیا ۳۰ دقیقې هېڅ فعالیت مه کوئ؛
 Login ته ستنېدل او د token پاکېدل وګورئ. د مجازي ساعت اتومات ازموینې په
-`session.spec.js` کې ۸۰ دقیقې فعال کار، Refresh، دوه ټبونه او شبکه هم ګوري.
+`tests/e2e/session.spec.js` کې ۸۰ دقیقې فعال کار، Refresh، دوه ټبونه او شبکه هم ګوري.
 د Backend قرارداد په [AUTH_API.md](../backend/docs/AUTH_API.md) کې دی.
 
 ## د سیستم مرستندوی چټ — ۲۰۲۶-۱۲-۲۱
@@ -312,7 +326,7 @@ Login ته ستنېدل او د token پاکېدل وګورئ. د مجازي س�
 یا refresh سره پاکېږي. د کیبورډ Escape، د تړلو تڼۍ او د پینل بهر کلیک یې تړي.
 د سیسټم کارول تشریح کوي؛ حقیقي طبي مشوره نه ورکوي.
 
-اړوند فایلونه: `components/SystemChatbot.jsx` او `systemGuide.js`.
+اړوند فایلونه: `src/components/SystemChatbot.jsx` او `src/utils/systemGuide.js`.
 د محدودو ازموینو قومانده: `npm run test:chatbot`.
 
 ## د ناروغ د خپلوان تفصیلي معلومات — ۲۰۲۶-۱۲-۲۱
@@ -464,7 +478,7 @@ Focused checks: `npx playwright test messages.spec.js notification-bell.spec.js 
 خبرتیا په خپله لوستل شوې نه نښه کوي. له logout وروسته timer او غوښتنې بندېږي.
 دا عادي polling دی؛ WebSocket یا د browser بهر push notification نه دی.
 
-د browser ازموینو ګډ `browserTest.js` د navbar لوستل له اصلي database څخه جلا
+د browser ازموینو ګډ `tests/e2e/browserTest.js` د navbar لوستل له اصلي database څخه جلا
 ساتي؛ د خبرتیاوو ځانګړې ازموینې خپل واقعي شکلي mock ځوابونه کاروي.
 
 ازموینه: د bell اته، Appearance شپږ، Notifications نولس، او د login، portal
@@ -492,8 +506,8 @@ Catalog، Interaction rules، Pharmacies، Transmissions، Users، Sessions او
 
 React، JavaScript، Vite او Tailwind CSS. د کاروونکي د ۲۰۲۶-۱۲-۰۳ غوښتنې له مخې
 Tailwind د پخوانۍ plain CSS پرېکړې پر ځای وکارول شو. DaisyUI نه کاروو.
-د ۲۰۲۶-۱۲-۰۵ غوښتنې له مخې یوازې درې source فولډرونه کاروو:
-`components`، `contexts` او `pages`. نور source یا nested فولډرونه نه جوړوو.
+د ۲۰۲۶-۱۲-۰۵ پخوانی درې source فولډرونو شرط د ۲۰۲۶-۱۲-۲۶ د فایلونو د تنظیم
+نوې غوښتنې بدل کړ؛ اوسنی جوړښت د دې سند په پیل کې دی.
 
 ## د Dashboard پخوانۍ اووه ورځنۍ بڼه — ۲۰۲۶-۱۲-۱۷
 
@@ -572,7 +586,7 @@ synthetic check یا academic HMAC د حقیقي طبي استعمال اجاز�
 ## رښتینی API او Database integration — ۲۰۲۶-۱۲-۱۶
 
 `npm run test:live` له frontend څخه رښتینی browser، Vite proxy، د اصلي Express
-app لارې او جلا MongoDB replica set یوځای چلوي. `live-api.e2e.js` هېڅ mock
+app لارې او جلا MongoDB replica set یوځای چلوي. `tests/e2e/live-api.e2e.js` هېڅ mock
 `page.route` نه کاروي. عادي mock suite هماغه `npm run test:ui` دی؛ live فایل
 `.e2e.js` نوم لري او یوازې خپل `playwright.live.config.js` یې ټاکي.
 
@@ -585,7 +599,7 @@ app لارې او جلا MongoDB replica set یوځای چلوي. `live-api.e2e.
 - `backend/app.js` اوس هماغه موجود Express middleware/routes صادر کوي.
   `backend/server.js` عادي .env، MONGO_URI، index initialization او port 5000
   startup ساتي. د API قرارداد او صلاحیتونه په دې جلا کولو نه بدلېږي.
-- `backend/browserTestServer.js` د Playwright worker دننه خپل mongod په تصادفي
+- `backend/tests/browserTestServer.js` د Playwright worker دننه خپل mongod په تصادفي
   loopback port، خپل mkdtemp فولډر او `hospital_rx_browser_tests` Database جوړوي.
   .env/MONGO_URI نه لولي. لنډمهالې JWT/signing keys او شپږ خیالي role حسابونه لري.
   د هر case reset یوازې له خپل نوم/host تایید وروسته کېږي. د ازموینې پای کې
@@ -1689,7 +1703,7 @@ Database سره end-to-end ازموینه نه وه او د ناروغانو م�
 په DB کې UTC وختونه خپل ځای لري. پښتو، دري، انګلیسي، Light/Dark او موبایل شته؛
 ژبه د مخ ترتیب نه اړوي او طبي نومونه، دلیلونه او API ارزښتونه نه ژباړل کېږي.
 
-فایلونه: `appointments.js` د ګډو حالتونو او کابل وخت لپاره،
+فایلونه: `src/utils/appointments.js` د ګډو حالتونو او کابل وخت لپاره،
 `AppointmentPersonPicker` د ناروغ/ډاکټر لټون لپاره، `AppointmentBookingForm`
 د ثبت او reschedule لپاره، `AppointmentActions` د حالتونو لپاره او `AppointmentStatus`
 د حالت نښې لپاره کارېږي. درې پاڼې `AppointmentsPage`، `AppointmentBookingPage` او
@@ -1734,7 +1748,7 @@ Receptionist او نور ډاکټران یوازې مجاز وختونه وین�
 د ناکامې غوښتنې پر مهال لیکلي وختونه ساتل کېږي، د خوندي کولو پر مهال تڼۍ بندېږي،
 او د ختمې شوې ناستې 401 ځواب بېرته Login ته بیایي.
 
-فورمه `components/DoctorAvailabilityForm.jsx` کې ده؛ React Hook Form او Zod کاروي.
+فورمه `src/components/DoctorAvailabilityForm.jsx` کې ده؛ React Hook Form او Zod کاروي.
 نوې کتابخانه، فولډر یا Backend بدلون نشته. په درې واړو ژبو، Light/Dark او موبایل
 کې د پخواني LTR ترتیب او Bahij Zar فونټ مراعات شوي.
 د Backend اوسنی قرارداد د فورمې له پرانیستلو څخه د هر زوړ بدلون مخنیوی نه تضمینوي؛
@@ -1893,7 +1907,7 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
   تڼۍ او د جدول ستونونه نه اړوي. Sidebar تل چپ لوري ته دی او د موبایل مېنو خپل پخوانی چلند لري.
 - پښتو او دري متن د Bahij Zar اصلي Regular/Bold WOFF2 فونټونه کاروي. فایلونه د frontend
   په root کې دي او له خپل server څخه پورته کېږي؛ په وسیله کې د فونټ نصب ته اړتیا نشته.
-  English خپل پخوانی فونټ ساتي. د فونټ سرچینه او اندازې په `FONT_NOTES.txt` کې دي.
+  English خپل پخوانی فونټ ساتي. د فونټ سرچینه او اندازې په `src/assets/fonts/FONT_NOTES.txt` کې دي.
 
   د دې وروستي بدلون Build او پنځه focused appearance ازموینې بریالۍ شوې.
   ازموینې د Navbar، Sidebar، لومړي کارت او د جدول د لومړي ستون ثابت ځای تاییدوي؛
@@ -1909,7 +1923,7 @@ Navbar اوس د پروژې نښه، د Sidebar تڼۍ، د ژبې انتخاب�
   کېږي، څو د لومړي ځل ښکته کېدونکی کوډ بې ضرورته لوی نه شي.
 
 د راتلونکې پاڼې لپاره `usePreferences()` څخه `t` واخلئ او د ښکاره متن پر ځای
-`t('English text')` ولیکئ؛ پښتو او دري متن په `translations.js` کې زیات کړئ.
+`t('English text')` ولیکئ؛ پښتو او دري متن په `src/locales/translations.js` کې زیات کړئ.
 د theme لپاره `bg-surface`، `bg-canvas`، `text-ink`، `text-soft` او `border-line`
 وکاروئ. موجود Indigo/Emerald رنګونه ساتل شوي دي.
 
@@ -1979,34 +1993,34 @@ desktop، پښتو Dark او دري mobile screenshots بڼه وکتل شوه. �
 ## فایلونه
 
 - `index.html`: د browser لومړنی HTML او root.
-- `main.jsx`: React پیلوي او CSS رااخلي.
-- `App.jsx`: د Login، Signup، Dashboard، حساب، ناروغانو او ډاکټرانو routes.
-- `http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
-- `components/Brand.jsx`: د پروژې نوم او نښه.
-- `components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
-- `components/Header.jsx`: سرلیک، Logout او د هغې خطا.
-- `components/AppLayout.jsx`: ګډ Header، Sidebar او د خوندي پاڼو ځای.
-- `components/StatCard.jsx`: د Dashboard د یوه count کارت.
-- `components/ProtectedRoute.jsx`: مېلمه Login ته لېږي او د پاڼې allowed roles چک کوي.
-- `components/PatientForm.jsx`: د ناروغ د ثبت او سمون ګډ فورم او validation.
-- `components/AccountForm.jsx`: د Signup او Doctor account د ثبت ګډ فورم.
-- `components/DoctorAccountPicker.jsx`: د admin له موجود account لېست څخه د Doctor ټاکنه.
-- `components/DoctorForm.jsx`: د پروفایل ثبت/سمون او د رول مطابق fields.
-- `contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
-- `contexts/PreferencesContext.jsx`: ګډه بڼه، ژبه، ژباړه او د انتخابونو ساتل.
-- `translations.js`: د اوسني UI پښتو او دري ژباړې؛ English اصلي متن دی.
-- `components/AppearanceControls.jsx`: د ژبې انتخاب او Light/Dark ګډې تڼۍ.
-- `pages/LoginPage.jsx`: د ننوتلو فورم او validation.
-- `pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
-- `pages/DashboardPage.jsx`: د role summary، د نېټې filter او د خطا اداره.
-- `pages/PatientsPage.jsx`: لټون، pagination او د ناروغانو لېست.
-- `pages/PatientDetailsPage.jsx`: د یوه ناروغ معلومات.
-- `pages/PatientFormPage.jsx`: د ثبت/سمون پاڼه او د API لیکل.
-- `pages/DoctorsPage.jsx`: د ډاکټرانو directory، Search، filter او pagination.
-- `pages/DoctorProfilePage.jsx`: د پروفایل کتنه، ثبت، سمون او د اوونیزو وختونو ښودل.
-- `pages/DoctorAccountPage.jsx`: د Admin له خوا Doctor login حساب جوړول.
-- `roles.js`: د roleونو ګډ ښودنیز نومونه.
-- `index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
+- `src/main.jsx`: React پیلوي او CSS رااخلي.
+- `src/App.jsx`: د Login، Signup، Dashboard، حساب، ناروغانو او ډاکټرانو routes.
+- `src/api/http.js`: ګډ Axios client، `/api` او ۱۵ ثانیې timeout.
+- `src/components/Brand.jsx`: د پروژې نوم او نښه.
+- `src/components/AuthCard.jsx`: د Login او Signup ګډ کوچنی کارت.
+- `src/components/Header.jsx`: سرلیک، Logout او د هغې خطا.
+- `src/components/AppLayout.jsx`: ګډ Header، Sidebar او د خوندي پاڼو ځای.
+- `src/components/StatCard.jsx`: د Dashboard د یوه count کارت.
+- `src/components/ProtectedRoute.jsx`: مېلمه Login ته لېږي او د پاڼې allowed roles چک کوي.
+- `src/components/PatientForm.jsx`: د ناروغ د ثبت او سمون ګډ فورم او validation.
+- `src/components/AccountForm.jsx`: د Signup او Doctor account د ثبت ګډ فورم.
+- `src/components/DoctorAccountPicker.jsx`: د admin له موجود account لېست څخه د Doctor ټاکنه.
+- `src/components/DoctorForm.jsx`: د پروفایل ثبت/سمون او د رول مطابق fields.
+- `src/contexts/AuthContext.jsx`: په ګډه user، Login، Logout او باطل session اداره کوي.
+- `src/contexts/PreferencesContext.jsx`: ګډه بڼه، ژبه، ژباړه او د انتخابونو ساتل.
+- `src/locales/translations.js`: د اوسني UI پښتو او دري ژباړې؛ English اصلي متن دی.
+- `src/components/AppearanceControls.jsx`: د ژبې انتخاب او Light/Dark ګډې تڼۍ.
+- `src/pages/LoginPage.jsx`: د ننوتلو فورم او validation.
+- `src/pages/AccountPage.jsx`: له backend څخه د خپل حساب معلومات.
+- `src/pages/DashboardPage.jsx`: د role summary، د نېټې filter او د خطا اداره.
+- `src/pages/PatientsPage.jsx`: لټون، pagination او د ناروغانو لېست.
+- `src/pages/PatientDetailsPage.jsx`: د یوه ناروغ معلومات.
+- `src/pages/PatientFormPage.jsx`: د ثبت/سمون پاڼه او د API لیکل.
+- `src/pages/DoctorsPage.jsx`: د ډاکټرانو directory، Search، filter او pagination.
+- `src/pages/DoctorProfilePage.jsx`: د پروفایل کتنه، ثبت، سمون او د اوونیزو وختونو ښودل.
+- `src/pages/DoctorAccountPage.jsx`: د Admin له خوا Doctor login حساب جوړول.
+- `src/utils/roles.js`: د roleونو ګډ ښودنیز نومونه.
+- `src/styles/index.css`: Tailwind import او د پروژې primary/secondary رنګونه.
 - `vite.config.js`: د React او Tailwind Vite plugins.
 - `package.json` او `package-lock.json`: dependencies، دقیق حل شوي versions او npm commands.
 

@@ -169,7 +169,7 @@ signing، transmission او د معتبر provider checking نه بشپړوي. �
 interaction preview اوس په [INTERACTION_API.md](INTERACTION_API.md) کې مستند دی.
 
 ```powershell
-node --test controller/patientAllergyController.test.js controller/medicineController.test.js
+node --test tests/patientAllergyController.test.js tests/medicineController.test.js
 ```
 
 د ۲۰۲۶-۱۱-۲۴ پایله: **۹۹ بریالۍ ازموینې، صفر ناکامې**. ۷۲ د allergy

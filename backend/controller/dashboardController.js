@@ -9,8 +9,8 @@ import PatientAccountLink from '../models/PatientAccountLink.js';
 import Pharmacy from '../models/Pharmacy.js';
 import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import InventoryBatch from '../models/InventoryBatch.js';
-import { pharmacyScope } from './pharmacyWorkflow.js';
-import { dashboardTrends } from './dashboardTrends.js';
+import { pharmacyScope } from '../services/pharmacyWorkflow.js';
+import { dashboardTrends } from '../utils/dashboardTrends.js';
 
 export async function getDashboardSummary(req, res) {
   try {

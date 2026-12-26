@@ -1,5 +1,10 @@
 # د Backend اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ د فایلونو تنظیم: ګډ منطق `services`، مرستندویه محاسبې `utils`، hosting
+په `config`، عملیاتي وسیلې `scripts` او ازموینې `tests` ته انتقال شوې. API ادرسونه او
+ډیټابېس جوړښت هماغه دي. د backend ټولې ۵۷۹ ازموینې بریالۍ شوې؛
+[د frontend/backend د فولډرونو نقشه او تایید](PROJECT_STRUCTURE_PS.md) وګورئ.
+
 د ۲۰۲۶-۱۲-۲۶ اوونیز بیک‌اپ: Google Apps Script قالب، admin-only شخصي setup ډاونلوډ،
 محدود job token، رمز شوی export، ګډ lease او د Drive رسید ورزیات شول. د بیک‌اپ حالت
 له snapshot/restore څخه ایستل کېږي. ۲۲ اړوند backend/سکرېپټ ازموینې بریالۍ دي.
@@ -44,7 +49,7 @@ Frontend نه دی جوړ شوی. نوي project فولډرونه او dependenc
 | --- | --- | --- |
 | ۱. Authentication / Users | Signin، یوازې admin account creation، JWT/session/logout، خپل sessions list/revoke، admin users list/active status او authVersion | [Auth](AUTH_API.md) |
 | ۲. Hospital Dashboard | Admin/staff/doctor counts، verified patient او own pharmacy counts | [Dashboard](DASHBOARD_API.md) |
-| ۳. Patients | ثبت/search/pagination/detail/PATCH، doctor demographic scope او admin account link | [Patients](../PATIENT_API.md)، [Portal](PATIENT_PORTAL_API.md) |
+| ۳. Patients | ثبت/search/pagination/detail/PATCH، doctor demographic scope او admin account link | [Patients](PATIENT_API.md)، [Portal](PATIENT_PORTAL_API.md) |
 | ۴. Doctors | linked profile، availability، active state او slots | [Doctors](DOCTOR_API.md) |
 | ۵. Appointments | slot booking، check-in/start/complete، cancel/no-show/reschedule او history | [Appointments](APPOINTMENT_API.md) |
 | ۶. Medical Records / History | خپل doctor draft/finalize/corrections او patient ته خپل finalized history | [Medical records](MEDICAL_RECORD_API.md) |

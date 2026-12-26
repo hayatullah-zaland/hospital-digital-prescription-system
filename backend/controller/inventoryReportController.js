@@ -3,7 +3,7 @@ import validator from 'validator';
 import InventoryBatch from '../models/InventoryBatch.js';
 import AuditLog from '../models/AuditLog.js';
 import { catalogSource } from '../models/Ingredient.js';
-import { requireWorkflowPharmacy, workflowError } from './pharmacyWorkflow.js';
+import { requireWorkflowPharmacy, workflowError } from '../services/pharmacyWorkflow.js';
 
 export async function getInventoryReport(req, res) {
   for (const field of Object.keys(req.query)) {

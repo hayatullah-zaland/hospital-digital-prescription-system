@@ -4,13 +4,28 @@
 
 ```text
 Digital Prescription System/
-  backend/    Node.js, Express, MongoDB APIs
-  frontend/   React, Vite, Tailwind CSS
+  backend/
+    controller/  HTTP handlers
+    models/      MongoDB schemas
+    routes/      API routes
+    middleware/  Validation and access
+    services/    Shared workflows, email and backup
+    utils/       Time and chart calculations
+    config/      Production hosting
+    scripts/     Backup operator tools
+    tests/       Backend automated checks
+    docs/        Requirements and guides
+  frontend/
+    src/         React application code
+    public/      Static favicon
+    tests/       Browser and unit checks
 ```
 
 دواړه برخې په هماغه GitHub repository کې دي. د ۲۰۲۶-۱۲-۰۳ frontend setup پخوانۍ
 backend تاریخچه ساتلې او د backend فایلونه یې د repository دننه په backend/ prefix کې ثبت کړي دي.
-پر دې کمپیوټر د دواړو برخو موجود folder paths نه دي بدل شوي.
+د ۲۰۲۶-۱۲-۲۶ نوې غوښتنې له مخې دننه فایلونه د کار په فولډرونو کې منظم شول؛
+دا د پخواني درې-folder/no-new-folder شرط ځای نیسي. npm کمانډونه لا هم له
+`backend` او `frontend` څخه چلېږي. [د فولډرونو بشپړه نقشه](backend/docs/PROJECT_STRUCTURE_PS.md) وګورئ.
 
 ## Frontend
 

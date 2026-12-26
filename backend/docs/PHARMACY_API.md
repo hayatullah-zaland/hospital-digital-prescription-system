@@ -134,7 +134,7 @@ duplicate code/state/version `409` او DB failure عمومي `500` ورکوي. 
 ## ازموینې
 
 ```powershell
-node --test controller/pharmacyController.test.js controller/reportsAdminController.test.js
+node --test tests/pharmacyController.test.js tests/reportsAdminController.test.js
 ```
 
 لومړۍ پایله: ۲۰ Pharmacy او ۳۴ Report/Audit/Settings، ټولې **۵۴ بریالۍ،

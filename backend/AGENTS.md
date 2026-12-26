@@ -16,11 +16,14 @@ order. Keep its descriptions of existing and planned functionality accurate.
 
 ## Working style
 
-- Do not create new folders. Add files only within the existing `models`,
-  `controller`, `routes`, `middleware`, and `docs` directories, or the existing
-  backend root when appropriate. Keep the singular `controller` directory.
-  Do not add `services`, `config`, `validators`, `scripts`, or `tests` folders.
-  Place future test files beside the relevant code in the existing directories.
+- On 2026-12-26 the user requested categorizing all files. This supersedes the
+  earlier restriction on new folders. Use `models`, `controller`, `routes`,
+  `middleware`, `services`, `utils`, `config`, `scripts`, `tests`, and `docs`.
+  Keep HTTP handlers in the singular `controller` directory, shared workflow
+  logic in `services`, small reusable calculations in `utils`, host setup in
+  `config`, operator tools in `scripts`, and automated checks in `tests`.
+  Keep `app.js`, `server.js`, npm files and ignored environment files at the
+  backend root. See `docs/PROJECT_STRUCTURE_PS.md`; update paths when moving files.
 - Complete and test all required backend modules before starting frontend
   implementation, as requested on 2026-11-02. Cover the backend APIs for every
   required module, including the patient portal, dashboards, notifications,

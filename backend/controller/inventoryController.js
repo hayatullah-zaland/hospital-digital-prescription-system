@@ -4,8 +4,8 @@ import InventoryBatch from '../models/InventoryBatch.js';
 import InventoryMovement from '../models/InventoryMovement.js';
 import HospitalSettings, { defaultHospitalSettings } from '../models/HospitalSettings.js';
 import { catalogSource } from '../models/Ingredient.js';
-import { hashSafetyValue } from './prescriptionSafetyData.js';
-import { workflowFailure, workflowError, workflowTransaction, requireWorkflowPharmacy, workflowAudit } from './pharmacyWorkflow.js';
+import { hashSafetyValue } from '../services/prescriptionSafetyData.js';
+import { workflowFailure, workflowError, workflowTransaction, requireWorkflowPharmacy, workflowAudit } from '../services/pharmacyWorkflow.js';
 
 export async function receiveInventory(req, res) {
   try {

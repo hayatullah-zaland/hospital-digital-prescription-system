@@ -139,7 +139,7 @@ recipient receipt/acceptance، dispensing او inventory لا نه دي جوړ �
 ## ازموینې
 
 ```powershell
-node --test controller/pharmacyController.test.js controller/reportsAdminController.test.js
+node --test tests/pharmacyController.test.js tests/reportsAdminController.test.js
 ```
 
 وروستۍ پایله: **۴۳ Pharmacy/ Membership + ۳۴ Report/Audit/Settings = ۷۷

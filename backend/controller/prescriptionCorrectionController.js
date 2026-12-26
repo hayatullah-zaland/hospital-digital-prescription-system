@@ -3,9 +3,9 @@ import PrescriptionTransmission from '../models/PrescriptionTransmission.js';
 import PrescriptionCancellation from '../models/PrescriptionCancellation.js';
 import PrescriptionCorrection from '../models/PrescriptionCorrection.js';
 import Appointment from '../models/Appointment.js';
-import { notifyPatient } from './workflowNotification.js';
-import { signatureNotice } from './prescriptionSignature.js';
-import { workflowFailure, workflowError, workflowTransaction, requireSignedPrescription, workflowAudit } from './pharmacyWorkflow.js';
+import { notifyPatient } from '../services/workflowNotification.js';
+import { signatureNotice } from '../services/prescriptionSignature.js';
+import { workflowFailure, workflowError, workflowTransaction, requireSignedPrescription, workflowAudit } from '../services/pharmacyWorkflow.js';
 
 export async function correctPrescription(req, res) {
   try {

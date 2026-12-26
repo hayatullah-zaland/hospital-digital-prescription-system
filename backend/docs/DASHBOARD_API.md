@@ -107,7 +107,7 @@ Pharmacist د خپلو approved/active/type-matched pharmacies شمېر، batche
 هماغه GET اوس اختیاري `summary.trend` هم ورکوي: `from`، `to`، `timeZone`،
 `series: [{key,label}]` او اووه `rows: [{date,...counts}]`. ټاکل شوې ورځ او تر
 هغې شپږ مخکینۍ کابل ورځې شاملې دي. حدود start-inclusive/end-exclusive دي؛
-د همدې مجازې مودې تشې ورځې صفر لري. `controller/dashboardTrends.js` یوازې
+د همدې مجازې مودې تشې ورځې صفر لري. `utils/dashboardTrends.js` یوازې
 د نېټې مجموعې راوباسي؛ نوم، تشخیص، Patient/User ID نه راستانه کوي.
 
 - Admin/Receptionist: د Patient.createdAt ثبتونه او Appointment.startAt ملاقاتونه.

@@ -23,7 +23,7 @@ import inventoryRoutes from './routes/inventoryRoutes.js';
 import patientPortalRoutes from './routes/patientPortalRoutes.js';
 import chatbotRoutes from './routes/chatbotRoutes.js';
 import { handleJsonErrors } from './middleware/jsonErrorHandler.js';
-import { serveFrontend } from './frontendHosting.js';
+import { serveFrontend } from './config/frontendHosting.js';
 
 
 const app = express();

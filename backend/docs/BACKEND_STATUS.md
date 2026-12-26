@@ -1,5 +1,11 @@
 # د Backend اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ اضافه: د کوچني ډیټابېس admin-only لاسي encrypted بیک‌اپ او
+جلا نوي DB ته د محتوا د تایید سره restore وسیله جوړه شوه؛ پخوانۍ ناستې نه
+نقلېږي. اتومات scheduler، cloud retention او د لوی DB recovery لا جلا کار دی.
+تفصیل په [BACKUP_RECOVERY_PS.md](BACKUP_RECOVERY_PS.md) کې دی. لاندې د ۱۲-۰۲
+milestone شمېرې او د frontend د نه جوړېدو یادښت تاریخي دي.
+
 د ۲۰۲۶-۱۲-۲۲ وروستی بدلون: عامه حساب ثبت حذف شو؛ حسابونه یوازې اډمین په
 POST /api/auth/users کې جوړوي. لاندې نېټه د پخواني milestone تاریخ دی.
 

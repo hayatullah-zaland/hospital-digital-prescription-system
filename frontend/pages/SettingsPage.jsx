@@ -7,6 +7,7 @@ import { useHospitalBrand } from '../contexts/HospitalBrandContext.jsx';
 import { appointmentTime } from '../appointments.js';
 import HospitalSettingsForm from '../components/HospitalSettingsForm.jsx';
 import PersonalSettings from '../components/PersonalSettings.jsx';
+import DatabaseBackup from '../components/DatabaseBackup.jsx';
 import api from '../http.js';
 
 export default function SettingsPage() {
@@ -61,6 +62,7 @@ export default function SettingsPage() {
           <section className="settings-card settings-time-card"><h2 className="flex items-center gap-2 text-sm font-bold"><Clock3 size={18} className="text-accent" aria-hidden="true" />{t('Date and time')}</h2><p className="mt-3 text-xs text-muted">{t('Fixed time zone')}</p><p className="mt-2 text-sm font-semibold"><bdi>{settings.timeZone}</bdi></p></section>
         </aside>
       </div>
+      {user.role === 'hospital_admin' && <div className="mt-5"><DatabaseBackup /></div>}
     </>}
   </section>;
 }

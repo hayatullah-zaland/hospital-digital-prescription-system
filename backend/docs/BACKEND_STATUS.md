@@ -1,5 +1,9 @@
 # د Backend اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ اضافه: email password recovery کوډ او پاڼې چمتو دي؛ د کاروونکي
+د ایمیل خدمت حساب/کیلي د نه موجودیت له امله حقیقي لېږل غیر فعال دي. دا محدودیت
+په Login → Forgot password کې ښکاره دی. [لارښود](PASSWORD_RECOVERY_PS.md).
+
 د ۲۰۲۶-۱۲-۲۶ اضافه: د کوچني ډیټابېس admin-only لاسي encrypted بیک‌اپ او
 جلا نوي DB ته د محتوا د تایید سره restore وسیله جوړه شوه؛ پخوانۍ ناستې نه
 نقلېږي. اتومات scheduler، cloud retention او د لوی DB recovery لا جلا کار دی.

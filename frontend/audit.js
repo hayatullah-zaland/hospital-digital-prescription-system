@@ -1,5 +1,6 @@
 // سرور همدا ثابت actions مني؛ اصلي API ارزښتونه نه ژباړو.
 export const auditLabels = {
+  user_password_recovered: 'Password recovered by email',
   database_backup_prepared: 'Database backup prepared',
   user_profile_updated: 'User profile updated', user_password_changed: 'User password changed', user_password_reset: 'User password reset', user_deleted: 'User deleted',
   report_viewed: 'Report viewed', report_exported: 'Report exported', hospital_settings_updated: 'Hospital settings updated', prescription_signed: 'Academic prescription signed',

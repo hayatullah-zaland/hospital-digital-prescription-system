@@ -2,10 +2,12 @@ import { guideTranslations } from './systemGuide.js';
 import { chatbotTranslations } from './chatbotTranslations.js';
 import { messageTranslations } from './messages.js';
 import { backupTranslations } from './backupTranslations.js';
+import { recoveryTranslations } from './recoveryTranslations.js';
 
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    ...recoveryTranslations.ps,
     ...backupTranslations.ps,
     'Print prescription': 'نسخه چاپ کړه',
     'Printable prescription': 'د چاپ نسخه',
@@ -1530,6 +1532,7 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    ...recoveryTranslations.fa,
     ...backupTranslations.fa,
     'Print prescription': 'چاپ نسخه',
     'Printable prescription': 'نسخه قابل چاپ',

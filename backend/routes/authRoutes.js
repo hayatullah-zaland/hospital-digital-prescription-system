@@ -5,6 +5,8 @@ import { listUsers, changeUserStatus, listMySessions, revokeMySession } from '..
 import { workflowPage, workflowId, workflowBody } from '../middleware/workflowValidation.js';
 import { getProfile, updateProfile, changePassword, deleteUser } from '../controller/profileController.js';
 import { validateProfileAction, profileAttemptLimiter } from '../middleware/profileValidation.js';
+import { getRecoveryStatus, forgotPassword, resetPassword } from '../controller/passwordRecoveryController.js';
+import { validateRecovery, forgotPasswordLimiter, resetPasswordLimiter } from '../middleware/recoveryValidation.js';
 
 const router = express.Router();
 
@@ -14,6 +16,9 @@ router.use((req, res, next) => {
 });
 
 router.post('/signin', signin);
+router.get('/recovery-status', getRecoveryStatus);
+router.post('/forgot-password', forgotPasswordLimiter, validateRecovery('forgot'), forgotPassword);
+router.post('/reset-password', resetPasswordLimiter, validateRecovery('reset'), resetPassword);
 router.post('/logout', protect, logout);
 router.post('/activity', protect, recordActivity);
 router.post('/users', protect, allowRoles('hospital_admin'), createUser);

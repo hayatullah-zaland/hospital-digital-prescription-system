@@ -71,7 +71,8 @@ Password، history، hash او authVersion نه ورکوي. خپل login/getMe �
 
 نوی پاسورډ لږ تر لږه ۱۲ توري او تر ۷۲ UTF-8 بایټو پورې وي. تشې نه ترې لرې
 کېږي. د اډمین reset ته `reason` هم ورزیات کړئ. دا د login شویو حسابونو change
-او د اډمین تایید شوی reset دی؛ عام forgot-password/email recovery لا نشته.
+او د اډمین تایید شوی reset دی؛ د عام forgot-password/email recovery د جلا
+بهیر او د ایمیل خدمت د تنظیم لپاره [PASSWORD_RECOVERY_PS.md](PASSWORD_RECOVERY_PS.md) وګورئ.
 اډمین باید د حساب مالک په جلا ډول وپېژني او نوی پاسورډ په مناسب شخصي ډول ورکړي.
 سیستم په اتومات email نه استوي او د بل login پر وخت forced password change نه لري.
 

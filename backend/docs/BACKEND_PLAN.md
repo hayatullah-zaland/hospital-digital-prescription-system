@@ -12,6 +12,14 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ د پاسورډ recovery: عام recovery-status، forgot-password او
+reset-password لارې، لنډمهالی hashed token model او درې‌ژبنۍ پاڼې اضافه شوې.
+Resend HTTPS API ته چمتو دی؛ کاروونکی د ایمیل خدمت حساب نه لري، نو حقیقي
+لېږل تر کیلي/تایید شوي لېږونکي پورې غیر فعال دي. پاسورډ، د لینک مصرف او audit
+په یوه transaction کې خوندي کېږي؛ authVersion زاړه sessions باطلوي. Recovery
+tokens په بیک‌اپ کې نه شاملېږي. تنظیم او محدودیتونه په
+[PASSWORD_RECOVERY_PS.md](PASSWORD_RECOVERY_PS.md) کې دي.
+
 د ۲۰۲۶-۱۲-۲۶ بیک‌اپ: په موجود Settings کې admin-only GET/POST `/api/settings/backups`
 او د اوسني پاسورډ له تایید وروسته د جلا پاسورډ په وسیله ساتل شوی فایل اضافه شو.
 د کوچني DB ریکارډونه له یوه snapshot څخه اخلي؛ تر لېږلو مخکې audit ثبتوي.

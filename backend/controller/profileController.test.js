@@ -116,7 +116,7 @@ test('wrong confirmation password leaves account and session unchanged', async (
 });
 test('self password change cannot bypass email verification through the old API payload', async () => {
   await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0 }, 400);
-  await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0, ...dummyOtp }, 403);
+  await request('PATCH', '/me/password', 'patient', { password, newPassword: changedPassword, version: 0, ...dummyOtp }, 503);
   await request('GET', '/me', 'patient');
   const login = await request('POST', '/signin', null, { email: users.patient.email, password });
   assert.ok(login.token);

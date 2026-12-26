@@ -14,7 +14,7 @@ const otpErrors = [
   'Unable to send a verification code. Try again later.',
   'Request a new verification code.',
   'Verification code is incorrect, expired or exhausted. Request a new code.',
-  'Enter the six-digit verification code sent to your email.',
+  'Enter the six-digit code provided by the hospital administrator.',
 ];
 
 export default function PasswordChangeForm({ account, admin = false, onSaved }) {
@@ -26,7 +26,7 @@ export default function PasswordChangeForm({ account, admin = false, onSaved }) 
     password: currentPassword,
     newPassword: verifying ? newPassword : z.string(),
     confirmPassword: z.string(),
-    otp: !admin && challenge ? z.string().regex(/^[0-9]{6}$/, 'Enter the six-digit verification code sent to your email.') : z.string(),
+    otp: !admin && challenge ? z.string().regex(/^[0-9]{6}$/, 'Enter the six-digit code provided by the hospital administrator.') : z.string(),
     reason: z.string().trim().max(500, 'Use at most 500 characters.'),
   }).refine(value => !verifying || value.newPassword === value.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match.' });
   const { register, handleSubmit, setError, clearErrors, reset, resetField, formState: { errors, isSubmitting } } = useForm({
@@ -68,16 +68,16 @@ export default function PasswordChangeForm({ account, admin = false, onSaved }) 
 
   return <form className="workspace-form rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-7" noValidate onSubmit={handleSubmit(submit)}>
     <FormHeader icon={KeyRound} title={admin ? 'Reset user password' : 'Change password'} />
-    <p className="mt-3 text-sm leading-7 text-muted">{t(admin ? 'Use at least 12 characters and at most 72 UTF-8 bytes. All existing sessions will end.' : 'First confirm your current password. We will email you a verification code before changing it.')}</p>
+    <p className="mt-3 text-sm leading-7 text-muted">{t(admin ? 'Use at least 12 characters and at most 72 UTF-8 bytes. All existing sessions will end.' : 'First confirm your current password. Your verification code will be emailed to the hospital administrator.')}</p>
     {!admin && <div className="mt-4 flex items-start gap-3 rounded-xl border border-line bg-canvas p-4 text-sm">
       {challenge ? <MailCheck className="mt-1 size-5 shrink-0 text-primary" /> : <ShieldCheck className="mt-1 size-5 shrink-0 text-primary" />}
-      <div className="min-w-0"><p className="font-semibold">{t(challenge ? 'Verification code sent' : 'Email verification required')}</p>
-        <p className="mt-1 break-all text-muted" dir="ltr">{account.email}</p>
-        {challenge && <p role="status" className="mt-2 leading-6 text-muted">{t('Check your inbox and spam folder. The code expires in 5 minutes and allows 5 attempts.')}</p>}
+      <div className="min-w-0"><p className="font-semibold">{t(challenge ? 'Code sent to administrator' : 'Administrator verification required')}</p>
+        <p className="mt-1 break-all text-muted">{t('Account email')}: <bdi>{account.email}</bdi></p>
+        {challenge && <p role="status" className="mt-2 leading-6 text-muted">{t('Contact the hospital administrator for your code. It expires in 5 minutes and allows 5 attempts.')}</p>}
       </div>
     </div>}
     <fieldset disabled={isSubmitting} className="mt-5 space-y-5">
-      {!admin && challenge && <div><label htmlFor="security-otp" className="form-label">{t('Email verification code')}</label>
+      {!admin && challenge && <div><label htmlFor="security-otp" className="form-label">{t('Administrator verification code')}</label>
         <input id="security-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="form-input tracking-widest" dir="ltr" {...register('otp')} aria-invalid={Boolean(errors.otp)} aria-describedby={errors.otp ? 'security-otp-error' : undefined} />
         {errors.otp && <p id="security-otp-error" role="alert" className="field-error">{t(errors.otp.message)}</p>}
       </div>}

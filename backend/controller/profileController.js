@@ -77,14 +77,14 @@ export async function requestPasswordOtp(req, res) {
     try {
       // نوی کوډ پخوانی باطلوي؛ تر یوې دقیقې مخکې بل کوډ نه لېږو.
       await PasswordChangeOtp.findOneAndUpdate({ _id: user._id, requestedAt: { $lte: new Date(now.getTime() - 60000) } },
-        { $set: { challenge, codeHash: await bcrypt.hash(code, 12), email: user.email, authSession: req.authSession._id,
+        { $set: { challenge, codeHash: await bcrypt.hash(code, 12), email: user.email, recipient: config.recipient, authSession: req.authSession._id,
           authVersion: user.authVersion, profileVersion: user.profileVersion || 0, attempts: 0,
           requestedAt: now, expiresAt: new Date(now.getTime() + 5 * 60000), sent: false } }, { upsert: true, runValidators: true });
     } catch (error) {
       if (error.code === 11000) return res.status(429).json({ message: 'Wait one minute before requesting another verification code.' });
       throw error;
     }
-    await sendPasswordOtpEmail(config, user.email, code, req.body.language || 'en', randomUUID());
+    await sendPasswordOtpEmail(config, code, req.body.language || 'en', randomUUID(), user.email, 'change');
     const result = await PasswordChangeOtp.updateOne({ _id: user._id, challenge }, { $set: { sent: true } });
     if (result.matchedCount !== 1) workflowFailure(409, 'Request a new verification code.');
     res.json({ challenge, expiresIn: 300, resendAfter: 60 });
@@ -99,8 +99,10 @@ export async function changePassword(req, res) {
   try {
     await confirmedActor(req);
     if (!req.params.id) {
+      const config = recoveryEmailConfig();
+      if (!config) workflowFailure(503, 'Email recovery is not configured. Contact the hospital administrator.');
       // هڅه له transaction مخکې شمېرل کېږي؛ ناسم کوډ بېرته نه کمېږي.
-      const otp = await PasswordChangeOtp.findOneAndUpdate({ _id: req.user._id, challenge: req.body.challenge,
+      const otp = await PasswordChangeOtp.findOneAndUpdate({ _id: req.user._id, challenge: req.body.challenge, recipient: config.recipient,
         authSession: req.authSession._id, authVersion: req.user.authVersion, profileVersion: req.body.version,
         sent: true, expiresAt: { $gt: new Date() }, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } }, { new: true }).select('+codeHash');
       if (!otp || !(await bcrypt.compare(req.body.otp, otp.codeHash))) workflowFailure(403, 'Verification code is incorrect, expired or exhausted. Request a new code.');

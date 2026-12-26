@@ -6,6 +6,7 @@ const schema = new mongoose.Schema({
   challenge: { type: String, required: true },
   codeHash: { type: String, required: true, select: false },
   email: { type: String, required: true },
+  recipient: { type: String, required: true },
   authSession: { type: mongoose.Schema.Types.ObjectId, required: true },
   authVersion: { type: Number, required: true },
   profileVersion: { type: Number, required: true },

@@ -1,5 +1,7 @@
 # د کاروونکو پروفایل، پاسورډ او ړنګول
 
+د ۲۰۲۶-۱۲-۲۶ وروستی ترتیب: د ټولو حسابونو OTP د اډمین مرکزي ایمیل ته ځي؛ اخیستونکی د سرور PASSWORD_RESET_ADMIN_EMAIL دی. اډمین هویت تاییدوي او د سم حساب کوډ ورکوي. Login → Forgot password هم د لینک پر ځای ایمیل/OTP/نوی پاسورډ کاروي؛ تفصیل په PASSWORD_RECOVERY_PS.md کې دی. حقیقي لېږل لا د Resend کیلي ته منتظر دي.
+
 نېټه: ۲۰۲۶-۱۲-۱۹
 
 ## بشپړ شوی کار
@@ -62,7 +64,7 @@ Password، history، hash او authVersion نه ورکوي. خپل login/getMe �
 
 د خپل پاسورډ د بدلولو مخکې `POST /api/auth/me/password/otp` ته اوسنی `password`،
 د profile `version` او اختیاري `language` ولېږئ. له بریالي ځوابه challenge واخلئ،
-او کوډ له ایمیل څخه ولیکئ. بیا د پاسورډ بدلولو body:
+او کوډ له اډمین څخه واخلئ. بیا د پاسورډ بدلولو body:
 
 ```json
 {
@@ -70,7 +72,7 @@ Password، history، hash او authVersion نه ورکوي. خپل login/getMe �
   "newPassword": "AnotherPassphrase456!",
   "version": 0,
   "challenge": "CHALLENGE_FROM_RESPONSE",
-  "otp": "CODE_FROM_EMAIL"
+  "otp": "CODE_FROM_ADMINISTRATOR"
 }
 ```
 
@@ -132,7 +134,7 @@ version، وخت او د اډمین دلیل ثبتېږي. Audit history د مو
 ۲. په خیالي patient حساب `My account` پرانیزئ؛ تخلص، تلیفون، پته او انځور ورکړئ.
 ۳. خپل پاسورډ ولیکئ او `Save profile` ووهئ. Header باید نوم/انځور تازه کړي؛ refresh یې وساتي.
 ۴. ناسم اوسنی پاسورډ ورکړئ؛ خطا ښکاري، معلومات نه بدلېږي او login پاتې وي.
-۵. په `Change password` کې اوسنی پاسورډ ولیکئ او `Send verification code` ووهئ؛ ایمیل ته لېږل شوی کوډ، نوی پاسورډ او تکرار یې ولیکئ. `Verify and change password` باید بیا login ته یوسي. حقیقي ایمیل لومړی تنظیم غواړي؛ [د OTP لارښود](PASSWORD_RECOVERY_PS.md).
+۵. په `Change password` کې اوسنی پاسورډ ولیکئ او `Send verification code` ووهئ؛ اډمین ته لېږل شوی کوډ، نوی پاسورډ او تکرار یې ولیکئ. `Verify and change password` باید بیا login ته یوسي. حقیقي ایمیل لومړی تنظیم غواړي؛ [د OTP لارښود](PASSWORD_RECOVERY_PS.md).
 ۶. زوړ پاسورډ باید ناکام او نوی بریالی شي. په دوهم browser کې پخوانی token هم باید 401 شي.
 ۷. اډمین `Users → Edit profile` کې د بل حساب نوم/تماس سم کړي؛ خپل پاسورډ او دلیل ولیکي.
 ۸. د بل حساب پاسورډ reset کړي؛ د هغه token باطلېږي، د اډمین login پاتې کېږي.

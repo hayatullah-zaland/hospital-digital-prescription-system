@@ -68,8 +68,8 @@ test('password mismatch prevents submit, valid change clears session and returns
   await form.getByLabel('Your current password').fill(password);
   await expect(form.getByLabel('New password', { exact: true })).toHaveCount(0);
   await form.getByRole('button', { name: 'Send verification code', exact: true }).click();
-  await expect(form.getByText('Verification code sent', { exact: true })).toBeVisible();
-  await form.getByLabel('Email verification code').fill('123456');
+  await expect(form.getByText('Code sent to administrator', { exact: true })).toBeVisible();
+  await form.getByLabel('Administrator verification code').fill('123456');
   await form.getByLabel('New password', { exact: true }).fill(newPassword);
   await form.getByLabel('Confirm new password', { exact: true }).fill('different');
   await form.getByRole('button', { name: 'Verify and change password', exact: true }).click();
@@ -151,7 +151,7 @@ test('OTP request blocks duplicate sends and unavailable email remains an explic
   expect(sends).toBe(1); release();
   await expect(form.getByRole('alert')).toHaveText('Email recovery is not configured. Contact the hospital administrator.');
   await expect(form.getByLabel('Your current password')).toHaveValue('');
-  await expect(form.getByLabel('Email verification code')).toHaveCount(0);
+  await expect(form.getByLabel('Administrator verification code')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-profile-token');
 });
 
@@ -163,7 +163,7 @@ test('wrong OTP clears sensitive fields, preserves login and allows a deliberate
   const form = page.locator('#own-password-form form');
   await form.getByLabel('Your current password').fill(password);
   await form.getByRole('button', { name: 'Send verification code', exact: true }).click();
-  await form.getByLabel('Email verification code').fill('123456');
+  await form.getByLabel('Administrator verification code').fill('123456');
   await form.getByLabel('New password', { exact: true }).fill(newPassword);
   await form.getByLabel('Confirm new password', { exact: true }).fill(newPassword);
   const storage = await page.evaluate(() => JSON.stringify({ local: localStorage, session: sessionStorage }));
@@ -171,12 +171,12 @@ test('wrong OTP clears sensitive fields, preserves login and allows a deliberate
   expect(page.url()).not.toContain('123456');
   await form.getByRole('button', { name: 'Verify and change password' }).click();
   await expect(form.getByRole('alert')).toHaveText('Verification code is incorrect, expired or exhausted. Request a new code.');
-  await expect(form.getByLabel('Email verification code')).toHaveValue('');
+  await expect(form.getByLabel('Administrator verification code')).toHaveValue('');
   await expect(form.getByLabel('New password', { exact: true })).toHaveValue('');
   expect(writes).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem('hospital-rx-token'))).toBe('fictional-profile-token');
   await form.getByRole('button', { name: 'Request another code', exact: true }).click();
-  await expect(form.getByLabel('Email verification code')).toHaveCount(0);
+  await expect(form.getByLabel('Administrator verification code')).toHaveCount(0);
   await expect(form.getByRole('button', { name: 'Send verification code', exact: true })).toBeEnabled();
 });
 
@@ -195,7 +195,7 @@ for (const language of ['en', 'ps', 'fa']) {
     const form = page.locator('#own-password-form form');
     await form.getByLabel(t('Your current password')).fill(password);
     await form.getByRole('button', { name: t('Send verification code'), exact: true }).click();
-    await expect(form.getByLabel(t('Email verification code'))).toBeVisible();
+    await expect(form.getByLabel(t('Administrator verification code'))).toBeVisible();
     await expect(form.getByRole('button', { name: t('Verify and change password'), exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

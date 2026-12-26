@@ -1,4 +1,4 @@
-import { test, expect } from './browserTest.js';
+import { test, expect, isWorkspaceBackgroundRequest } from './browserTest.js';
 import { translations } from './translations.js';
 
 // خیالي API ځوابونه؛ د کاروونکي database نه بدلوو.
@@ -201,7 +201,7 @@ for (const scenario of ['admin', 'other doctor', 'cancelled', 'draft', 'legacy',
     if (scenario === 'invalid signature') evidence = verified({ verification: { integrity: 'invalid' } });
     await setup(page, { role, prescription, evidence });
     const writes = [];
-    page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()); });
+    page.on('request', request => { if (request.method() === 'POST' && !isWorkspaceBackgroundRequest(request)) writes.push(request.url()); });
     await page.goto('/prescriptions/' + rxId);
     await expect(page.getByText('Fictional diagnosis', { exact: true })).toBeVisible();
     if (scenario === 'admin') await expect(page.getByText('Snapshot Patient', { exact: true })).toBeVisible();

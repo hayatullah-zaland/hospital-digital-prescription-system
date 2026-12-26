@@ -1,0 +1,83 @@
+/* د چاپ سپینه پاڼه د رنګ بڼې له بدلون سره نه تیاره کېږي. */
+.prescription-print-dialog {
+  width: min(960px, calc(100vw - 24px));
+  height: calc(100dvh - 24px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--canvas);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.prescription-print-dialog::backdrop { background: rgb(2 6 23 / 65%); }
+.rx-preview-toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; background: var(--canvas); }
+.rx-preview-toolbar h2 { font-size: 18px; font-weight: 700; }
+.rx-preview-toolbar > div > p { margin-top: 5px; font-size: 12px; color: var(--muted); }
+.rx-preview-toolbar > .field-error { width: 100%; }
+.rx-preview-actions { display: flex; align-items: center; gap: 8px; }
+.prescription-paper { --rx-brand: var(--color-primary); display: flex; flex-direction: column; width: min(210mm, 100%); min-height: 297mm; margin: 0 auto; background: #fff; color: #1e293b; font-size: 14px; line-height: 1.6; box-shadow: 0 12px 40px #0f172a1a; overflow-wrap: anywhere; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.rx-paper-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px 36px; background: var(--rx-brand); color: #fff; break-inside: avoid; }
+.rx-hospital-text { min-width: 0; }
+.rx-hospital-text h2 { font-size: 28px; font-weight: 800; line-height: 1.35; }
+.rx-hospital-text p { margin-top: 5px; font-size: 12px; white-space: pre-wrap; }
+.rx-hospital-logo { display: grid; flex-shrink: 0; width: 80px; height: 80px; place-items: center; overflow: hidden; border-radius: 50%; background: #fff; color: var(--rx-brand); padding: 4px; }
+.rx-hospital-logo img { width: 100%; height: 100%; object-fit: contain; }
+.rx-paper-body { padding: 28px 36px; }
+.rx-doctor-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: 20px; border-bottom: 1px solid #cbd5e1; break-inside: avoid; }
+.rx-doctor-row h3 { margin-top: 3px; font-size: 18px; font-weight: 700; }
+.rx-doctor-row > div > p:not(.rx-field-title) { margin-top: 4px; }
+.rx-field-title { color: #64748b; font-size: 11px; font-weight: 600; }
+.rx-reference { text-align: end; }
+.rx-reference .rx-field-title:not(:first-child) { margin-top: 12px; }
+.rx-reference-id { font-size: 11px; overflow-wrap: anywhere; }
+.rx-patient-box { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr) minmax(0, 1fr); gap: 18px; margin-top: 20px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; break-inside: avoid; }
+.rx-patient-name { font-weight: 700; }
+.rx-diagnosis { margin-top: 18px; }
+.rx-diagnosis > p:last-child, .rx-patient-notes > p:last-child { margin-top: 4px; white-space: pre-wrap; }
+.rx-symbol { margin: 18px 0 8px; color: var(--rx-brand); font-size: 34px; font-family: Georgia, serif; line-height: 1; }
+.rx-medicine-list { list-style: none; margin: 0; padding: 0; }
+.rx-medicine-list > li { margin-top: 14px; padding: 0 0 16px; border-bottom: 1px solid #e2e8f0; break-inside: avoid; }
+.rx-medicine-heading { display: flex; align-items: flex-start; gap: 12px; }
+.rx-medicine-number { display: grid; flex-shrink: 0; width: 26px; height: 26px; place-items: center; border: 1px solid #cbd5e1; border-radius: 50%; color: var(--rx-brand); font-size: 12px; font-weight: 700; }
+.rx-medicine-heading h3 { font-size: 15px; font-weight: 700; }
+.rx-medicine-heading p { margin-top: 2px; font-size: 12px; color: #475569; }
+.rx-medicine-directions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0 38px; }
+.rx-medicine-directions dt { color: #64748b; font-size: 11px; }
+.rx-medicine-directions dd { margin-top: 3px; font-size: 13px; white-space: pre-wrap; }
+.rx-instructions { margin: 10px 0 0 38px; font-size: 12px; white-space: pre-wrap; }
+.rx-patient-notes { margin-top: 20px; padding: 14px 16px; background: #f8fafc; border-left: 3px solid var(--rx-brand); }
+.rx-paper-footer { margin-top: auto; padding-top: 12px; break-inside: avoid; }
+.rx-signed-line { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 0 36px; padding-top: 14px; border-top: 1px solid #cbd5e1; font-size: 12px; }
+.rx-signed-line > div > p:last-child { font-weight: 700; }
+.rx-demo-notice { margin: 14px 36px; color: #64748b; font-size: 10px; }
+.rx-contact-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 10px 36px; background: var(--rx-brand); color: #fff; font-size: 11px; }
+@media screen and (max-width: 600px) {
+  .prescription-print-dialog { width: calc(100vw - 12px); height: calc(100dvh - 12px); padding-inline: 8px; border-radius: 12px; }
+  .rx-preview-toolbar h2 { font-size: 16px; }
+  .rx-preview-toolbar .button-primary { min-height: 44px; font-size: 13px; }
+  .rx-paper-header { gap: 12px; padding: 22px 18px; }
+  .rx-hospital-text h2 { font-size: 21px; }
+  .rx-hospital-logo { width: 58px; height: 58px; }
+  .rx-paper-body { padding: 22px 18px; }
+  .rx-doctor-row { gap: 12px; }
+  .rx-doctor-row h3 { font-size: 16px; }
+  .rx-patient-box { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rx-medicine-directions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rx-signed-line { margin-inline: 18px; }
+  .rx-demo-notice { margin-inline: 18px; }
+  .rx-contact-strip { padding-inline: 18px; }
+}
+
+/* یوازې پرانیستې نسخه چاپوو؛ Sidebar، چټ او نور شخصي معلومات نه چاپېږي. */
+@media print {
+  @page { size: A4; margin: 12mm; background: #fff; }
+  html:has(.prescription-print-dialog[open]), body:has(> .prescription-print-dialog[open]) { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; color-scheme: light !important; scrollbar-gutter: auto !important; }
+  body:has(> .prescription-print-dialog[open]) > :not(.prescription-print-dialog) { display: none !important; }
+  .prescription-print-dialog[open] { position: static; inset: auto; display: block; width: 100%; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: visible; background: #fff; }
+  .prescription-print-dialog::backdrop, .rx-preview-toolbar { display: none !important; }
+  .prescription-paper { width: 100%; min-height: 270mm; margin: 0; box-shadow: none; }
+}

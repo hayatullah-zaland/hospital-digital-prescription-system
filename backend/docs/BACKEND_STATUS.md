@@ -1,5 +1,11 @@
 # د Backend اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ اوونیز بیک‌اپ: Google Apps Script قالب، admin-only شخصي setup ډاونلوډ،
+محدود job token، رمز شوی export، ګډ lease او د Drive رسید ورزیات شول. د بیک‌اپ حالت
+له snapshot/restore څخه ایستل کېږي. ۲۲ اړوند backend/سکرېپټ ازموینې بریالۍ دي.
+د Google حساب یو ځل اجازه او لومړنی Drive رسید لا د کاروونکي کار دی؛ تر هغه اتومات اجرا فعاله نه ګڼو.
+ګامونه او حدود په [WEEKLY_BACKUP_GOOGLE_DRIVE_PS.md](WEEKLY_BACKUP_GOOGLE_DRIVE_PS.md) کې دي.
+
 د ۲۰۲۶-۱۲-۲۶ وروستی OTP ترتیب: Login → Forgot password اوس د لینک پر ځای
 شپږ عددي کوډ غواړي. د کاروونکي په ښکاره انتخاب **ټول OTP د اډمین عمومي ایمیل
 ته ځي**؛ اډمین هویت تاییدوي او د سم حساب کوډ ورکوي. My account هم همدا

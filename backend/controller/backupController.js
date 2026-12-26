@@ -5,14 +5,19 @@ import User from '../models/User.js';
 import AuditLog from '../models/AuditLog.js';
 import AuthSession, { sessionIdleMs } from '../models/AuthSession.js';
 import { createDatabaseBackup, backupLimits } from '../databaseBackup.js';
+import AutomaticBackup from '../models/AutomaticBackup.js';
+import { automaticBackupConfig } from './automaticBackupController.js';
 
 let preparing = false;
 
 export async function getBackupStatus(req, res) {
   try {
     const latest = await AuditLog.findOne({ action: 'database_backup_prepared' }).sort({ at: -1 }).select('at -_id').lean();
+    const weekly = await AutomaticBackup.findById('weekly').lean();
     res.json({ lastPreparedAt: latest?.at || null, maxMiB: backupLimits.maxBytes / 1024 / 1024,
-      maxRecords: backupLimits.maxRecords, automatic: false });
+      maxRecords: backupLimits.maxRecords, automatic: Boolean(automaticBackupConfig() && weekly?.connectedAt),
+      automaticConfigured: Boolean(automaticBackupConfig()), lastAutomaticStoredAt: weekly?.lastStoredAt || null,
+      nextAutomaticAt: weekly?.nextRunAt || null, automaticError: weekly?.lastError || '', driveFileId: weekly?.driveFileId || '' });
   } catch { res.status(500).json({ message: 'Unable to load backup status. Try again.' }); }
 }
 

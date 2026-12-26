@@ -12,6 +12,12 @@
 
 ## ۱. اوسنی حالت
 
+د ۲۰۲۶-۱۲-۲۶ اوونیز بیک‌اپ: موجوده encrypted snapshot بیا کارول کېږي؛ Google Apps Script
+هره شنبه د کابل ۲–۳ بجې په شخصي Drive کې فایل ساتي. اډمین اوسنی پاسورډ تایید او private setup
+اخلي؛ درې محدود token-only POST لارې connect/run/receipt د job لپاره دي. لومړی Google اجازه
+او Drive رسید لا اړین دي. `AutomaticBackup` یوازې د مهالویش حالت ساتي او له restore څخه ایستل کېږي.
+۲۲ اړوند ازموینې بریالۍ دي؛ [د نښلولو لارښود](WEEKLY_BACKUP_GOOGLE_DRIVE_PS.md) تعقیب کړئ.
+
 د ۲۰۲۶-۱۲-۲۶ وروستی recovery ترتیب: Forgot password د عامو POST
 `/api/auth/forgot-password` او `/api/auth/reset-password` له لارې د حساب ایمیل،
 شپږ عددي OTP او نوي پاسورډ بهیر کاروي؛ پخوانی token-only reset بند شو.

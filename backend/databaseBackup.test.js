@@ -15,6 +15,8 @@ import bcrypt from 'bcrypt';
 import User from './models/User.js';
 import AuthSession from './models/AuthSession.js';
 import AuditLog from './models/AuditLog.js';
+import AutomaticBackup from './models/AutomaticBackup.js';
+import { nextWeeklyBackup } from './controller/automaticBackupController.js';
 import settingsRoutes from './routes/hospitalSettingsRoutes.js';
 import { createDatabaseBackup, openDatabaseBackup, restoreDatabaseBackup, backupLimits } from './databaseBackup.js';
 import { attestPrescription, verifyPrescriptionSignature, signatureNotice, signatureKeyId } from './controller/prescriptionSignature.js';
@@ -23,6 +25,9 @@ import { prescriptionSafetyContent, hashSafetyValue } from './controller/prescri
 const password = 'FictionalAccountPassword123!';
 const backupPassword = 'Separate fictional backup password 123!';
 const previousSecret = process.env.JWT_SECRET;
+const weeklyKeys = ['WEEKLY_BACKUP_TOKEN', 'WEEKLY_BACKUP_PASSWORD', 'WEEKLY_BACKUP_APP_URL'];
+const previousWeekly = {};
+const weeklyToken = 'b'.repeat(64);
 const EJSON = mongoose.mongo.BSON.EJSON;
 let folder, mongo, server, baseUrl, connectionUri, actor, token, hash;
 let serial = 0;
@@ -39,6 +44,10 @@ async function request(method = 'POST', body = { password, backupPassword, reaso
 }
 before(async () => {
   process.env.JWT_SECRET = 'isolated-backup-test-secret';
+  for (const key of weeklyKeys) previousWeekly[key] = process.env[key];
+  process.env.WEEKLY_BACKUP_TOKEN = weeklyToken;
+  process.env.WEEKLY_BACKUP_PASSWORD = backupPassword;
+  process.env.WEEKLY_BACKUP_APP_URL = 'https://hospital.example.test';
   folder = await mkdtemp(path.join(tmpdir(), 'hospital-rx-backup-tests-'));
   const probe = net.createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
@@ -61,7 +70,7 @@ before(async () => {
   baseUrl = 'http://127.0.0.1:' + server.address().port;
 }, { timeout: 90000 });
 beforeEach(async () => {
-  await User.deleteMany({}); await AuthSession.deleteMany({}); await AuditLog.deleteMany({});
+  await User.deleteMany({}); await AuthSession.deleteMany({}); await AuditLog.deleteMany({}); await AutomaticBackup.deleteMany({});
   const admin = await account('hospital_admin'); actor = admin.user; token = admin.token;
 });
 after(async () => {
@@ -73,6 +82,7 @@ after(async () => {
     assert.ok(path.basename(folder).startsWith('hospital-rx-backup-tests-'));
     await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+  for (const key of weeklyKeys) { if (previousWeekly[key] === undefined) delete process.env[key]; else process.env[key] = previousWeekly[key]; }
   if (previousSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = previousSecret;
 });
@@ -283,4 +293,71 @@ test('backup requests have an account-bound limit, including incorrect approval 
   const response = await request();
   assert.equal(response.status, 429);
   assert.equal(await AuditLog.countDocuments(), 0);
+});
+
+async function weekly(path, body = {}, bearer = weeklyToken) {
+  return fetch(baseUrl + '/api/settings/backups/automatic' + path, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + bearer }, body: JSON.stringify(body) });
+}
+
+test('weekly job accepts only its dedicated token and validates every request', async () => {
+  for (const bearer of ['', token, 'a'.repeat(64), 'é'.repeat(64)]) assert.equal((await weekly('/run', {}, bearer)).status, 401);
+  assert.equal((await weekly('/connect', [])).status, 400);
+  assert.equal((await weekly('/connect?collection=users')).status, 400);
+  assert.equal((await weekly('/run', { password: 'ignored' })).status, 400);
+  assert.equal((await weekly('/run')).status, 409);
+});
+
+test('Google Drive setup is a private authenticated export, never the archive recovery password', async () => {
+  async function setup(bearer, body) { return fetch(baseUrl + '/api/settings/backups/drive-setup', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + bearer }, body: JSON.stringify(body) }); }
+  const patient = await account('patient');
+  assert.equal((await setup(patient.token, { password })).status, 403);
+  assert.equal((await setup(token, { password: 'wrong' })).status, 403);
+  assert.equal((await setup(token, { password, recipient: 'attacker' })).status, 400);
+  const response = await setup(token, { password });
+  assert.equal(response.status, 200); assert.equal(response.headers.get('cache-control'), 'no-store');
+  const script = await response.text();
+  assert.ok(script.includes(weeklyToken)); assert.ok(script.includes('https://hospital.example.test/api/settings/backups/automatic'));
+  assert.ok(!script.includes(backupPassword)); assert.ok(!script.includes('__BACKUP_TOKEN__'));
+  assert.equal((await AuditLog.findOne()).action, 'database_backup_setup_downloaded');
+  assert.ok(!JSON.stringify(await AuditLog.findOne()).includes(weeklyToken));
+});
+
+test('weekly backup is encrypted and becomes saved only after a matching Drive receipt', async () => {
+  assert.equal((await (await request('GET')).json()).automatic, false);
+  assert.equal((await weekly('/connect')).status, 200);
+  let status = await (await request('GET')).json();
+  assert.equal(status.automatic, true); assert.equal(status.lastAutomaticStoredAt, null);
+  const response = await weekly('/run'); assert.equal(response.status, 200);
+  const runId = response.headers.get('x-backup-run-id');
+  const archive = await openDatabaseBackup(Buffer.from(await response.arrayBuffer()), backupPassword);
+  assert.ok(!archive.collections.some(item => ['automaticbackups', 'authsessions', 'passwordrecoveries', 'passwordchangeotps'].includes(item.name)));
+  status = await (await request('GET')).json(); assert.equal(status.lastAutomaticStoredAt, null);
+  assert.equal((await weekly('/receipt', { runId: '00000000-0000-4000-8000-000000000000', fileId: 'fictional-drive-file-123' })).status, 409);
+  const receipt = { runId, fileId: 'fictional-drive-file-123' };
+  assert.equal((await weekly('/receipt', receipt)).status, 200);
+  status = await (await request('GET')).json();
+  assert.ok(status.lastAutomaticStoredAt); assert.ok(status.nextAutomaticAt); assert.equal(status.driveFileId, receipt.fileId);
+  assert.ok(!JSON.stringify(status).includes(weeklyToken)); assert.ok(!JSON.stringify(status).includes(backupPassword));
+  assert.equal((await weekly('/run')).status, 204);
+  const stored = await AutomaticBackup.findById('weekly');
+  assert.equal((await weekly('/receipt', receipt)).status, 200);
+  assert.equal((await AutomaticBackup.findById('weekly')).lastStoredAt.getTime(), stored.lastStoredAt.getTime());
+});
+
+test('concurrent automatic runs have one export and failed audit releases the lease', async () => {
+  await weekly('/connect');
+  const create = AuditLog.create;
+  AuditLog.create = async () => { throw new Error('Fictional audit failure'); };
+  try { assert.equal((await weekly('/run')).status, 503); } finally { AuditLog.create = create; }
+  assert.equal((await AutomaticBackup.findById('weekly')).lastError, 'prepare_failed');
+  const responses = await Promise.all([weekly('/run'), weekly('/run')]);
+  assert.deepEqual(responses.map(item => item.status).sort(), [200, 409]);
+  assert.equal(await AuditLog.countDocuments({ action: 'database_backup_automatic_prepared' }), 1);
+});
+
+test('Saturday Kabul schedule handles UTC boundaries and year changes', () => {
+  assert.equal(nextWeeklyBackup(new Date('2026-12-25T21:29:00Z')).toISOString(), '2026-12-25T21:30:00.000Z');
+  assert.equal(nextWeeklyBackup(new Date('2026-12-25T21:30:00Z')).toISOString(), '2027-01-01T21:30:00.000Z');
+  assert.equal(nextWeeklyBackup(new Date('2026-12-26T12:00:00Z')).toISOString(), '2027-01-01T21:30:00.000Z');
 });

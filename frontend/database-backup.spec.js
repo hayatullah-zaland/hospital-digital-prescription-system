@@ -97,14 +97,62 @@ for (const [language, width, height] of [['en', 2560, 1440], ['ps', 390, 844], [
     await page.setViewportSize({ width, height }); await setup(page, 'hospital_admin', language);
     await page.goto('/settings');
     await expect(page.getByRole('heading', { name: t('Database backup'), exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: t('Weekly Google Drive backup'), exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: t('Download Google Drive setup'), exact: true })).toBeDisabled();
     await page.locator('#settings-backups').scrollIntoViewIfNeeded();
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     const bounds = await page.locator('#settings-backups').boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
     await page.getByText(t('How to restore a backup'), { exact: true }).click();
     await expect(page.getByText(t('Old login sessions are excluded. Users must sign in again after recovery.'), { exact: true })).toBeVisible();
-    await page.locator('#settings-backups').screenshot({ path: info.outputPath('backup-' + language + '.png') });
+    await page.getByRole('heading', { name: t('Weekly Google Drive backup'), exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('backup-' + language + '.png') });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
   });
 }
+
+test('weekly private setup requires a password, clears it and stays pending Google authorization', async ({ page }, info) => {
+  await setup(page); const writes = [];
+  await page.route('**/api/settings/backups', route => route.fulfill({ json: { automaticConfigured: true, automatic: false } }));
+  await page.route('**/api/settings/backups/drive-setup', route => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: '// Fictional private setup fixture' });
+  });
+  await page.goto('/settings');
+  await expect(page.getByText('Ready to connect Google Drive', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Download Google Drive setup', exact: true }).click();
+  await expect(page.getByText('Enter your current password.', { exact: true })).toBeVisible(); expect(writes).toHaveLength(0);
+  await page.getByLabel('Confirm administrator password', { exact: true }).fill(password);
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download Google Drive setup', exact: true }).click();
+  const download = await downloading; expect(download.suggestedFilename()).toBe('hospital-rx-weekly-backup.gs');
+  await download.saveAs(info.outputPath('fictional-setup.gs'));
+  expect(writes).toEqual([{ password }]);
+  await expect(page.getByLabel('Confirm administrator password', { exact: true })).toHaveValue('');
+  await expect(page.getByText('Private setup downloaded. Complete Google authorization, then refresh this status.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ready to connect Google Drive', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(password);
+});
+
+test('weekly status shows a stored receipt and warns when a scheduled backup is overdue', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/settings/backups', route => route.fulfill({ json: { automaticConfigured: true, automatic: true,
+    lastAutomaticStoredAt: '2025-01-01T08:00:00Z', nextAutomaticAt: '2025-01-04T21:30:00Z', driveFileId: 'fictional-file-id' } }));
+  await page.goto('/settings');
+  await expect(page.getByText('Google Drive schedule connected', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open saved backup', exact: true })).toHaveAttribute('href', 'https://drive.google.com/file/d/fictional-file-id/view');
+  await expect(page.getByText('Check Google Apps Script executions. The latest automatic backup needs attention.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No automatic backup saved yet', { exact: true })).toHaveCount(0);
+});
+
+test('wrong weekly setup password stays on settings without a repeated write', async ({ page }) => {
+  await setup(page); let writes = 0;
+  await page.route('**/api/settings/backups', route => route.fulfill({ json: { automaticConfigured: true, automatic: false } }));
+  await page.route('**/api/settings/backups/drive-setup', route => { writes++; return route.fulfill({ status: 403, json: { message: 'Your current password is incorrect.' } }); });
+  await page.goto('/settings'); await page.getByLabel('Confirm administrator password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Download Google Drive setup', exact: true }).click();
+  await expect(page.getByText('Your current password is incorrect.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Confirm administrator password', { exact: true })).toHaveValue('');
+  await expect(page).toHaveURL(/\/settings$/); expect(writes).toBe(1);
+});

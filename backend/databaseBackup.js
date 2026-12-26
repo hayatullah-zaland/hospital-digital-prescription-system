@@ -9,7 +9,7 @@ const compress = promisify(gzip);
 const decompress = promisify(gunzip);
 const magic = Buffer.from('HRXBACKUP1\n');
 export const backupLimits = { maxBytes: 20 * 1024 * 1024, maxRecords: 50000, maxCollections: 100 };
-const excludedCollections = ['authsessions', 'backuprestorejobs', 'passwordrecoveries', 'passwordchangeotps'];
+const excludedCollections = ['authsessions', 'backuprestorejobs', 'passwordrecoveries', 'passwordchangeotps', 'automaticbackups'];
 const collectionOptions = ['validator', 'validationLevel', 'validationAction', 'collation'];
 
 function failure(message, status = 400) {

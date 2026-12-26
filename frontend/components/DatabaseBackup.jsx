@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { appointmentTime } from '../appointments.js';
 import api from '../http.js';
+import WeeklyBackupSetup from './WeeklyBackupSetup.jsx';
 
 const schema = z.object({
   password: z.string().min(1, 'Enter your current password.').max(128, 'Enter your current password.'),
@@ -66,7 +67,8 @@ export default function DatabaseBackup() {
       <div className="rounded-xl border border-line bg-canvas p-4"><p className="text-xs text-muted">{t('Backup mode')}</p><p className="mt-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} className="text-success" aria-hidden="true" />{t('Manual · password protected')}</p></div>
       <div className="rounded-xl border border-line bg-canvas p-4"><p className="text-xs text-muted">{t('Last prepared backup')}</p><p className="mt-2 text-sm font-semibold">{statusError ? t('Unable to load backup status. Try again.') : !status ? t('Loading…') : status.lastPreparedAt ? appointmentTime(status.lastPreparedAt, locale) : t('No backup prepared yet')}</p>{statusError && <button type="button" onClick={() => setAttempt(value => value + 1)} className="mt-2 inline-flex items-center gap-1 text-xs text-accent"><RefreshCw size={13} aria-hidden="true" />{t('Retry')}</button>}</div>
     </div>
-    <p className="mt-4 text-xs leading-6 text-muted">{t('Small database backup: up to 20 MiB of archive data and 50,000 records. Automatic scheduling is not enabled.')}</p>
+    <p className="mt-4 text-xs leading-6 text-muted">{t('Small database backup: up to 20 MiB of archive data and 50,000 records.')}</p>
+    <WeeklyBackupSetup status={status} onRefresh={() => setAttempt(value => value + 1)} />
     <form className="mt-5" onSubmit={handleSubmit(download)}>
       <fieldset disabled={isSubmitting} className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <legend className="sr-only">{t('Protect your backup')}</legend>

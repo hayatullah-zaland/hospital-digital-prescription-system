@@ -2,6 +2,8 @@
 export const auditLabels = {
   user_password_recovered: 'Password recovered by email',
   database_backup_prepared: 'Database backup prepared',
+  database_backup_setup_downloaded: 'Google Drive backup setup downloaded',
+  database_backup_automatic_prepared: 'Automatic database backup prepared',
   user_profile_updated: 'User profile updated', user_password_changed: 'User password changed', user_password_reset: 'User password reset', user_deleted: 'User deleted',
   report_viewed: 'Report viewed', report_exported: 'Report exported', hospital_settings_updated: 'Hospital settings updated', prescription_signed: 'Academic prescription signed',
   pharmacy_created: 'Pharmacy created', pharmacy_updated: 'Pharmacy updated', pharmacy_approved: 'Pharmacy approved', pharmacy_suspended: 'Pharmacy suspended', pharmacy_member_granted: 'Pharmacy member granted', pharmacy_member_revoked: 'Pharmacy member revoked',

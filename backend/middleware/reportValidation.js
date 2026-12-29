@@ -1,6 +1,14 @@
 import validator from 'validator';
 import mongoose from 'mongoose';
 import { auditActions } from '../models/AuditLog.js';
+import { appointmentStatuses } from '../models/Appointment.js';
+
+export const reportStatusOptions = {
+  appointments: appointmentStatuses,
+  prescriptions: ['draft', 'signed', 'legacy'],
+  'safety-checks': ['clear', 'warning', 'unknown'],
+  patients: ['male', 'female', 'other', 'unspecified'],
+};
 
 // راپور او audit دواړه هماغه bounded کابل موده کاروي.
 function readPeriod(from, to) {
@@ -16,17 +24,27 @@ function readPeriod(from, to) {
 }
 
 export function validateReportQuery(req, res, next) {
-  if (!['appointments', 'prescriptions', 'safety-checks'].includes(req.params.type)) return res.status(404).json({ message: 'Report not found' });
-  if (req.user.role === 'receptionist' && req.params.type !== 'appointments') return res.status(403).json({ message: 'Receptionists can view appointment reports only' });
+  const type = req.params.type;
+  if (!['appointments', 'prescriptions', 'safety-checks', 'patients', 'dispensing'].includes(type)) return res.status(404).json({ message: 'Report not found' });
+  let roles = ['hospital_admin', 'doctor'];
+  if (type === 'appointments') roles = ['hospital_admin', 'doctor', 'receptionist'];
+  if (type === 'patients') roles = ['hospital_admin', 'receptionist'];
+  if (type === 'dispensing') roles = ['hospital_admin', 'hospital_pharmacist', 'external_pharmacist'];
+  if (!roles.includes(req.user.role)) return res.status(403).json({ message: 'Your account cannot access this report' });
   for (const field of Object.keys(req.query)) {
-    if (!['from', 'to', 'format'].includes(field) || typeof req.query[field] !== 'string') return res.status(400).json({ message: 'Invalid report query' });
+    const allowed = ['from', 'to', 'format', 'status'];
+    if (type === 'dispensing') allowed.push('pharmacyId');
+    if (!allowed.includes(field) || typeof req.query[field] !== 'string') return res.status(400).json({ message: 'Invalid report query' });
   }
   let format = req.query.format;
   if (format === undefined) format = 'json';
-  if (!['json', 'csv'].includes(format)) return res.status(400).json({ message: 'format must be json or csv' });
+  if (!['json', 'csv', 'print'].includes(format)) return res.status(400).json({ message: 'format must be json, csv or print' });
+  const status = req.query.status;
+  if (status !== undefined && !reportStatusOptions[type]?.includes(status)) return res.status(400).json({ message: 'Invalid report status' });
+  if (type === 'dispensing' && (typeof req.query.pharmacyId !== 'string' || !validator.isMongoId(req.query.pharmacyId))) return res.status(400).json({ message: 'Choose an authorized pharmacy' });
   const period = readPeriod(req.query.from, req.query.to);
   if (period.message) return res.status(400).json({ message: period.message });
-  req.reportQuery = { type: req.params.type, format, period };
+  req.reportQuery = { type, format, period, status };
   next();
 }
 

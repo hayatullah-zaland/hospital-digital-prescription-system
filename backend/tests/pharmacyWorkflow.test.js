@@ -496,6 +496,53 @@ test('inventory reports share pharmacy scope, audit exports and fail closed when
   await request('GET', route, 'hospital_pharmacist', undefined, 500);
   stub.mock.restore();
 });
+
+test('inventory reports show medicine labels, expiry alerts and safe filtered CSV cells', async () => {
+  await Medicine.updateOne({ _id: medicine._id }, { $set: { name: '=TRAINING()' } });
+  await InventoryBatch.create({ pharmacy: pharmacy._id, medicine: medicine._id, batchNumber: 'REPORT-NEAR', quantity: 6, expiresAt: new Date(Date.now() + 86400000), receivedBy: users.hospital_pharmacist._id });
+  const route = '/reports/inventory?pharmacyId=' + pharmacy.id;
+  const { report } = await request('GET', route + '&stock=low', 'hospital_pharmacist');
+  assert.equal(report.rows.length, 1);
+  assert.equal(report.rows[0].medicineName, '=TRAINING()');
+  assert.equal(report.rows[0].expiringUnits, 6);
+  assert.equal(report.pharmacyName, pharmacy.name);
+  assert.equal((await request('GET', route + '&stock=expired', 'hospital_pharmacist')).report.rows.length, 0);
+  await request('GET', route + '&stock=invalid', 'hospital_pharmacist', undefined, 400);
+  const csv = await fetch(baseUrl + '/api' + route + '&format=csv', { headers: { Authorization: 'Bearer ' + tokens.hospital_pharmacist } });
+  assert.match(await csv.text(), /"'=TRAINING\(\)"/);
+  assert.ok((await request('GET', route + '&format=print', 'hospital_pharmacist')).report);
+});
+
+test('dispensing reports count partial events and units without patient details and enforce pharmacy scope', async context => {
+  const transmission = await accepted();
+  const batch = await stock(20);
+  await request('POST', txPath(transmission) + '/dispense', 'hospital_pharmacist', dispensing(batch, 4), 201);
+  await request('POST', txPath(transmission) + '/dispense', 'hospital_pharmacist', dispensing(batch, 6, 3), 201);
+  const route = '/reports/dispensing?pharmacyId=' + pharmacy.id;
+  const { report } = await request('GET', route, 'hospital_pharmacist');
+  assert.equal(report.total, 2);
+  assert.equal(report.units, 10);
+  assert.equal(report.uniquePrescriptions, 1);
+  assert.equal(report.topMedicines[0].units, 10);
+  assert.equal(report.scope, 'own_pharmacy_records');
+  assert.equal(report.comparison.previousTotal, 0);
+  assert.equal(JSON.stringify(report).includes(patient.id), false);
+  assert.equal(JSON.stringify(report).includes(patient.name), false);
+  for (const role of ['otherPharmacist', 'external_pharmacist']) await request('GET', route, role, undefined, 404);
+  for (const role of ['doctor', 'receptionist', 'patient']) await request('GET', route, role, undefined, 403);
+  await request('GET', route + '&status=dispensed', 'hospital_pharmacist', undefined, 400);
+  await request('GET', '/reports/dispensing', 'hospital_admin', undefined, 400);
+  const printed = await request('GET', route + '&format=print', 'hospital_pharmacist');
+  assert.equal(printed.report.total, 2);
+  assert.equal(await AuditLog.countDocuments({ action: 'report_exported', 'report.type': 'dispensing', 'report.format': 'print' }), 1);
+  const csv = await fetch(baseUrl + '/api' + route + '&format=csv', { headers: { Authorization: 'Bearer ' + tokens.hospital_pharmacist } });
+  const exported = await csv.text();
+  assert.match(exported, /summary,dispensing,own_pharmacy_records,simulated,,2,10/);
+  assert.match(exported, /not for actual patient care/);
+  assert.match(exported, /previous_total,count_change,percent_change/);
+  context.mock.method(AuditLog, 'create', () => { throw new Error('private audit failure'); });
+  await request('GET', route + '&format=print', 'hospital_pharmacist', undefined, 500);
+});
 test('signed corrections preserve old content, cancel delivery and produce a linked draft requiring new approval', async () => {
   await linkPatient();
   const original = await signedPrescription();

@@ -171,6 +171,48 @@ test('doctor reports scope appointments, prescriptions and safety attempts to th
   }
 });
 
+test('status filters and previous-period comparison keep the same doctor scope', async () => {
+  for (const doctor of [users.doctor, users.doctor, users.otherDoctor]) {
+    await Appointment.create({ patient: patient._id, doctor: doctor._id, startAt: '2026-11-28T06:00:00Z', endAt: '2026-11-28T06:30:00Z', status: 'scheduled', isBooked: false, createdBy: users.receptionist._id });
+  }
+  const { report } = await request('GET', '/api/reports/appointments' + reportPeriod + '&status=scheduled', 'doctor');
+  assert.equal(report.total, 1);
+  assert.equal(report.comparison.previousTotal, 2);
+  assert.equal(report.comparison.percent, -50);
+  assert.equal(report.comparison.period.from, '2026-11-28');
+  assert.equal(report.filters.status, 'scheduled');
+  assert.equal((await AuditLog.findOne().lean()).report.status, 'scheduled');
+  await request('GET', '/api/reports/prescriptions' + reportPeriod + '&status=completed', 'doctor', undefined, 400);
+});
+
+test('patient registration reports allow administrative roles without leaking patient details', async () => {
+  const before = await Patient.findById(patient._id).lean();
+  await Patient.collection.updateOne({ _id: patient._id }, { $set: { createdAt: new Date('2026-11-29T08:00:00Z'), gender: 'female' } });
+  try {
+    for (const role of ['hospital_admin', 'receptionist']) {
+      const { report } = await request('GET', '/api/reports/patients' + reportPeriod + '&status=female', role);
+      assert.equal(report.total, 1);
+      assert.equal(report.byStatus.female, 1);
+      assert.equal(report.comparison.percent, null);
+      assert.equal(JSON.stringify(report).includes(patient.id), false);
+      assert.equal(JSON.stringify(report).includes('Private'), false);
+    }
+    for (const role of ['doctor', 'hospital_pharmacist', 'external_pharmacist', 'patient']) await request('GET', '/api/reports/patients' + reportPeriod, role, undefined, 403);
+    await Patient.collection.updateOne({ _id: patient._id }, { $unset: { gender: 1 } });
+    assert.equal((await request('GET', '/api/reports/patients' + reportPeriod + '&status=unspecified', 'hospital_admin')).report.total, 1);
+  } finally { await Patient.collection.updateOne({ _id: patient._id }, { $set: { createdAt: before.createdAt, gender: before.gender } }); }
+});
+
+test('print prepares fresh scoped JSON and records an export audit before responding', async context => {
+  const { report } = await request('GET', '/api/reports/appointments' + reportPeriod + '&format=print', 'doctor');
+  assert.equal(report.total, 1);
+  assert.equal((await AuditLog.findOne().lean()).report.format, 'print');
+  assert.equal((await AuditLog.findOne().lean()).action, 'report_exported');
+  context.mock.method(AuditLog, 'create', () => { throw new Error('audit unavailable'); });
+  const failed = await request('GET', '/api/reports/appointments' + reportPeriod + '&format=print', 'doctor', undefined, 500);
+  assert.equal(failed.report, undefined);
+});
+
 test('receptionist can report on appointments but cannot read or export clinical counters', async () => {
   assert.equal((await request('GET', '/api/reports/appointments' + reportPeriod, 'receptionist')).report.total, 6);
   for (const type of ['prescriptions', 'safety-checks']) {
@@ -212,7 +254,7 @@ test('safety reports explicitly count historical simulated attempts rather than 
 
 test('CSV exports have scoped summary/daily rows and preserve simulated notices even when empty', async () => {
   const own = await csvRequest('prescriptions', 'doctor');
-  assert.match(own.text, /^row_type,report_type,scope,mode,notice,date,status,count\r\n/);
+  assert.match(own.text, /^row_type,report_type,scope,mode,notice,date,status,count,period_from,period_to,previous_total,count_change,percent_change\r\n/);
   assert.match(own.text, /summary,prescriptions,own_doctor_records,not_applicable,"Prescription counts include academic simulated approvals and legacy records; not clinical authorization\.",,all,2/);
   assert.equal(own.text.includes('Private'), false);
   assert.equal(own.text.includes(patient.id), false);

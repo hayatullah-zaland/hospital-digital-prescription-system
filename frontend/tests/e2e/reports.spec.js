@@ -43,6 +43,13 @@ async function generate(page) {
   await expect(page.getByRole('heading', { name: 'Displayed report', exact: true })).toBeVisible();
 }
 
+async function expectReportFits(page) {
+  const result = await page.evaluate(() => ({ fits: document.documentElement.scrollWidth <= innerWidth,
+    wide: Array.from(document.querySelectorAll('main *')).filter(node => node.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(node => ({ tag: node.tagName, name: node.getAttribute('class'), width: node.getBoundingClientRect().width, text: node.textContent.slice(0, 45) })),
+  }));
+  expect(result.fits, JSON.stringify(result.wide)).toBe(true);
+}
+
 test('date validation rejects impossible dates and reversed or oversized inclusive periods', () => {
   expect(validReportDate('2026-02-30')).toBe(false); expect(validReportDate('2026-02-29')).toBe(false);
   expect(validReportDate('2028-02-29')).toBe(true);
@@ -69,18 +76,20 @@ test('appointment aggregate charts and rows use explicit dates without scope ide
   await page.goto('/reports'); await generate(page);
   expect(queries).toEqual([{ from: period.from, to: period.to, format: 'json' }]);
   await expect(page.getByRole('heading', { name: 'Counts by status', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Daily totals chart' }).locator('li[title="2026-12-01: 3"]')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Daily totals chart' }).locator('g[data-date="2026-12-01"][data-count="3"]')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Daily totals chart' }).locator('g[data-date="2026-12-15"][data-count="0"]')).toHaveCount(1);
   await expect(page.getByRole('table')).toContainText('Completed');
   await expect(page.getByText('Hospital administration', { exact: true })).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: testInfo.outputPath('reports-desktop.png'), fullPage: true });
+  await expect(page.locator('.report-results .section-summary-card dd').first()).toHaveText('4');
+  await page.getByRole('region', { name: 'Daily totals chart' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('reports-desktop.png'), fullPage: false, animations: 'disabled' });
   expect(unexpected).toEqual([]);
 });
 
 for (const [role, expected] of [
-  ['hospital_admin', ['Appointment report', 'Prescription report', 'Historical safety check report', 'Inventory report']],
+  ['hospital_admin', ['Appointment report', 'Patient registration report', 'Prescription report', 'Historical safety check report', 'Dispensing report', 'Inventory report']],
   ['doctor', ['Appointment report', 'Prescription report', 'Historical safety check report']],
-  ['receptionist', ['Appointment report']], ['hospital_pharmacist', ['Inventory report']], ['external_pharmacist', ['Inventory report']],
+  ['receptionist', ['Appointment report', 'Patient registration report']], ['hospital_pharmacist', ['Inventory report', 'Dispensing report']], ['external_pharmacist', ['Inventory report', 'Dispensing report']],
 ]) test(role + ' sees only allowed report types', async ({ page }) => {
   const unexpected = await setup(page, role); await page.goto('/reports');
   await expect(page.getByLabel('Report type').locator('option')).toHaveText(expected);
@@ -174,7 +183,7 @@ for (const status of [403, 404, 409, 500]) test('report failure ' + status + ' h
   await page.goto('/reports'); await generate(page); failed = true;
   await page.getByRole('button', { name: 'Generate report', exact: true }).click(); await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Displayed report' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Download CSV', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Download CSV', exact: true })).toHaveCount(0);
   failed = false; await page.getByRole('button', { name: 'Generate report', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Displayed report' })).toBeVisible();
 });
 
@@ -197,6 +206,140 @@ for (const language of ['ps', 'fa']) test(language + ' report chart and table fi
   await page.goto('/reports'); await page.getByRole('button', { name: translations[language]['Generate report'], exact: true }).click();
   await expect(page.getByRole('heading', { name: translations[language]['Displayed report'], exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: testInfo.outputPath('reports-' + language + '-mobile.png'), fullPage: true });
+  await expect(page.locator('.report-results .section-summary-card dd').first()).toHaveText(/^[4۴٤]$/);
+  await expectReportFits(page);
+  await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: testInfo.outputPath('reports-' + language + '-mobile.png'), fullPage: false, animations: 'disabled' });
+});
+
+test('date presets and status selection are sent to every scoped export', async ({ page }) => {
+  await setup(page); const queries = [];
+  await page.clock.install({ time: new Date('2026-12-14T20:30:00Z') });
+  await page.route('**/api/reports/appointments?*', route => {
+    const params = Object.fromEntries(new URL(route.request().url()).searchParams); queries.push(params);
+    return params.format === 'csv' ? route.fulfill({ contentType: 'text/csv', body: 'date,count\r\n2026-12-15,1' }) : route.fulfill({ json: report() });
+  });
+  await page.goto('/reports'); await page.getByRole('button', { name: 'Last 7 days', exact: true }).click();
+  await expect(page.getByLabel('From date (Kabul)')).toHaveValue('2026-12-09');
+  await page.getByLabel('Status', { exact: true }).selectOption('completed');
+  await page.getByRole('button', { name: 'Generate report', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Displayed report' })).toBeVisible();
+  const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download CSV', exact: true }).click(); await download;
+  expect(queries).toEqual([{ format: 'json', from: '2026-12-09', to: '2026-12-15', status: 'completed' }, { format: 'csv', from: '2026-12-09', to: '2026-12-15', status: 'completed' }]);
+});
+
+for (const role of ['hospital_admin', 'receptionist']) test(role + ' registration report has gender filtering and period comparison', async ({ page }) => {
+  await setup(page, role);
+  const data = report('patients'); data.report.byStatus = { female: 4 };
+  data.report.rows = [{ date: '2026-12-01', status: 'female', count: 4 }];
+  data.report.comparison = { previousTotal: 2, change: 2, percent: 100, period: { from: '2026-11-16', to: '2026-11-30' } };
+  data.report.filters = { status: 'female' };
+  await page.route('**/api/reports/patients?*', route => route.fulfill({ json: data }));
+  await page.goto('/reports'); await page.getByLabel('Report type').selectOption('patients');
+  await page.getByLabel('Gender', { exact: true }).selectOption('female'); await generate(page);
+  await expect(page.getByRole('table')).toContainText('Female');
+  await expect(page.getByText('+100%', { exact: true })).toBeVisible();
+});
+
+test('pharmacist dispensing reports require a pharmacy and show events separately from prescriptions', async ({ page }, testInfo) => {
+  await setup(page, 'hospital_pharmacist'); let query;
+  const data = report('dispensing', 'own_pharmacy_records');
+  Object.assign(data.report, { total: 2, units: 10, uniquePrescriptions: 1, pharmacy: pharmacyId, pharmacyName: 'Fictional pharmacy', byStatus: { dispense_event: 2 }, rows: [{ date: '2026-12-01', status: 'dispense_event', count: 2, units: 10 }], topMedicines: [{ name: 'Fictional medicine', code: 'DEMO-A', units: 10 }] });
+  await page.route('**/api/reports/dispensing?*', route => { query = Object.fromEntries(new URL(route.request().url()).searchParams); return route.fulfill({ json: data }); });
+  await page.goto('/reports'); await page.getByLabel('Report type').selectOption('dispensing');
+  await page.getByRole('button', { name: 'Generate report', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Choose an approved active pharmacy');
+  await page.getByLabel('Choose pharmacy', { exact: true }).selectOption(pharmacyId); await generate(page);
+  expect(query.pharmacyId).toBe(pharmacyId); expect(query.from).toBe(period.from);
+  await expect(page.getByText('Distinct prescriptions supplied', { exact: true })).toBeVisible();
+  await expect(page.getByRole('table')).toContainText('Dispensing operations');
+  await expect(page.getByRole('heading', { name: 'Medicines supplied' })).toBeVisible();
+  await page.locator('.report-chart-grid').scrollIntoViewIfNeeded();
+  await expect(page.locator('.report-results .section-summary-card dd').first()).toHaveText('2');
+  await page.screenshot({ path: testInfo.outputPath('dispensing-report.png'), animations: 'disabled' });
+});
+
+test('search and sorting are local while audited printing includes all report rows, not just the visible page', async ({ page }) => {
+  await setup(page); const queries = [];
+  const data = report(); data.report.period = { ...period, to: '2026-12-30', days: 30 }; data.report.total = 30;
+  data.report.rows = Array.from({ length: 30 }, (_, i) => ({ date: '2026-12-' + String(i + 1).padStart(2, '0'), status: 'completed', count: i + 1 }));
+  await page.addInitScript(() => { window.printedRows = 0; window.print = () => { window.printedRows = document.querySelectorAll('.report-print-document tbody tr').length; window.printedTotal = document.querySelector('.report-print-document .section-summary-card dd').textContent; window.dispatchEvent(new Event('afterprint')); }; });
+  await page.route('**/api/reports/appointments?*', route => { queries.push(new URL(route.request().url()).searchParams.get('format')); return route.fulfill({ json: data }); });
+  await page.goto('/reports'); await generate(page);
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(25);
+  await page.getByLabel('Search report rows').fill('2026-12-05');
+  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Print / Save PDF', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.printedRows)).toBe(30);
+  expect(await page.evaluate(() => window.printedTotal)).toBe('30');
+  expect(queries).toEqual(['json', 'print']);
+  await page.getByLabel('Search report rows').clear();
+  await page.getByLabel('Sort rows by').selectOption('count');
+  await expect(page.getByRole('table').locator('tbody tr').first()).toContainText('2026-12-30');
+});
+
+test('a denied print export clears stale results and never invokes printing', async ({ page }) => {
+  await setup(page); await page.addInitScript(() => { window.printCount = 0; window.print = () => window.printCount++; });
+  await page.route('**/api/reports/appointments?*', route => new URL(route.request().url()).searchParams.get('format') === 'print' ? route.fulfill({ status: 403, json: {} }) : route.fulfill({ json: report() }));
+  await page.goto('/reports'); await generate(page);
+  await page.getByRole('button', { name: 'Print / Save PDF', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await page.evaluate(() => window.printCount)).toBe(0);
+  await expect(page.getByRole('heading', { name: 'Displayed report' })).toHaveCount(0);
+});
+
+test('stock filters preserve pharmacy scope and show catalog names instead of raw IDs', async ({ page }, testInfo) => {
+  await setup(page, 'hospital_pharmacist'); let query;
+  const data = structuredClone(stock);
+  Object.assign(data.report.rows[0], { medicineName: 'Fictional Medicine Alpha', medicineCode: 'TRAIN-A', expiringUnits: 5, lowStock: true });
+  await page.route('**/api/reports/inventory?*', route => { query = Object.fromEntries(new URL(route.request().url()).searchParams); return route.fulfill({ json: data }); });
+  await page.goto('/reports'); await page.getByLabel('Stock condition').selectOption('low');
+  await page.getByLabel('Choose pharmacy', { exact: true }).selectOption(pharmacyId);
+  await page.getByRole('button', { name: 'Generate report', exact: true }).click();
+  await expect(page.getByRole('table')).toContainText('Fictional Medicine Alpha');
+  expect(query).toEqual({ format: 'json', pharmacyId, stock: 'low' });
+  await page.locator('.report-chart-grid').scrollIntoViewIfNeeded();
+  await expect(page.locator('.report-results .section-summary-card dd').first()).toHaveText('30');
+  await page.screenshot({ path: testInfo.outputPath('inventory-report.png'), animations: 'disabled' });
+});
+
+for (const [width, height] of [[320, 740], [2560, 1440]]) test('report workspace fits ' + width + 'px and renders both chart views', async ({ page }, testInfo) => {
+  await setup(page); await page.setViewportSize({ width, height }); await page.goto('/reports'); await generate(page);
+  await page.getByRole('button', { name: 'Bar chart', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Bar chart', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.report-results .section-summary-card dd').first()).toHaveText('4');
+  await expectReportFits(page);
+  await page.screenshot({ path: testInfo.outputPath('reports-' + width + '.png'), fullPage: false, animations: 'disabled' });
+});
+
+test('switching report type cancels a pending print without printing the next workspace', async ({ page }) => {
+  await setup(page); let release;
+  await page.addInitScript(() => { window.printCount = 0; window.print = () => window.printCount++; });
+  await page.route('**/api/reports/appointments?*', async route => {
+    if (new URL(route.request().url()).searchParams.get('format') === 'print') { await new Promise(resolve => { release = resolve; }); await route.fulfill({ json: report() }).catch(() => {}); }
+    else await route.fulfill({ json: report() });
+  });
+  await page.goto('/reports'); await generate(page);
+  await page.getByRole('button', { name: 'Print / Save PDF', exact: true }).click();
+  await expect.poll(() => Boolean(release)).toBe(true);
+  await page.getByLabel('Report type').selectOption('inventory'); release();
+  await expect(page.getByLabel('Stock condition')).toBeVisible();
+  await expect(page.locator('.report-print-document')).toHaveCount(0);
+  expect(await page.evaluate(() => window.printCount)).toBe(0);
+});
+
+test('print layout isolates the complete branded report and preserves text in dark mode', async ({ page }, testInfo) => {
+  await setup(page, 'hospital_admin', 'ps');
+  const data = report();
+  await page.addInitScript(() => { window.print = () => { window.reportPrintReady = true; }; });
+  await page.route('**/api/reports/appointments?*', route => route.fulfill({ json: data }));
+  await page.goto('/reports');
+  await page.getByRole('button', { name: translations.ps['Generate report'], exact: true }).click();
+  await page.getByRole('button', { name: translations.ps['Print / Save PDF'], exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.reportPrintReady)).toBe(true);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.app-shell')).toBeHidden();
+  await expect(page.locator('.report-print-document')).toBeVisible();
+  await expect(page.locator('.report-print-document tbody tr')).toHaveCount(3);
+  await expect(page.locator('.report-print-document .section-summary-card dd').first()).toHaveText(/^[4۴٤]$/);
+  await page.screenshot({ path: testInfo.outputPath('report-print-ps.png'), fullPage: true, animations: 'disabled' });
 });

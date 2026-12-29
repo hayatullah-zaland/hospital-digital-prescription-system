@@ -32,11 +32,14 @@ export const auditEntrySchema = new mongoose.Schema({
   changes: { type: [changeSchema], default: undefined, immutable: true },
   report: {
     type: new mongoose.Schema({
-      type: { type: String, enum: ['appointments', 'prescriptions', 'safety-checks', 'inventory'], required: true },
+      type: { type: String, enum: ['appointments', 'prescriptions', 'safety-checks', 'inventory', 'patients', 'dispensing'], required: true },
       from: { type: String, required: true },
       to: { type: String, required: true },
       scope: { type: String, enum: ['hospital_administration', 'own_doctor_records', 'own_pharmacy_records'], required: true },
-      format: { type: String, enum: ['json', 'csv'], required: true },
+      format: { type: String, enum: ['json', 'csv', 'print'], required: true },
+      status: { type: String },
+      pharmacyId: { type: mongoose.Schema.Types.ObjectId },
+      stock: { type: String, enum: ['low', 'expiring', 'expired', 'out'] },
     }, { _id: false }),
     default: undefined, immutable: true,
   },

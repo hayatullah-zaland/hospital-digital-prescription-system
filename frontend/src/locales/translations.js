@@ -4,10 +4,12 @@ import { messageTranslations } from '../utils/messages.js';
 import { backupTranslations } from './backupTranslations.js';
 import { recoveryTranslations } from './recoveryTranslations.js';
 import { ddinterTranslations } from './ddinterTranslations.js';
+import { reportTranslations } from './reportTranslations.js';
 
 // د انګلیسي متن پښتو او دري ژباړې؛ د ناروغ شخصي معلومات نه ژباړو.
 export const translations = {
   ps: {
+    ...reportTranslations.ps,
     ...ddinterTranslations.ps,
     ...recoveryTranslations.ps,
     ...backupTranslations.ps,
@@ -1534,6 +1536,7 @@ export const translations = {
     'Cancel': 'پرېږده',
   },
   fa: {
+    ...reportTranslations.fa,
     ...ddinterTranslations.fa,
     ...recoveryTranslations.fa,
     ...backupTranslations.fa,

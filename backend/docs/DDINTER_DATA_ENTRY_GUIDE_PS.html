@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>د DDInter د معلوماتو داخلولو بشپړ پښتو لارښود</title>
+<style>
+@font-face { font-family: Guide; src: url('../../frontend/src/assets/fonts/BahijZar-Regular.woff2'); font-weight: 400; }
+@font-face { font-family: Guide; src: url('../../frontend/src/assets/fonts/BahijZar-Bold.woff2'); font-weight: 700; }
+* { box-sizing: border-box; }
+@page { size: A4; margin: 0; }
+body { margin: 0; background: #e8edf5; color: #17243b; font-family: Guide, serif; font-size: 17px; line-height: 1.65; }
+.page { width: 210mm; height: 297mm; padding: 15mm 17mm 16mm; margin: 6mm auto; background: white; position: relative; break-after: page; overflow: hidden; }
+.page:last-child { break-after: auto; }
+.topline { border-top: 5px solid #4f46e5; padding-top: 10px; display: flex; justify-content: space-between; gap: 16px; font-size: 15px; color: #65728a; }
+.content { padding-top: 11px; }
+h1 { margin: 14px 0 11px; font-size: 36px; line-height: 1.55; color: #26348b; }
+h2 { margin: 12px 0 11px; font-size: 28px; line-height: 1.55; color: #26348b; }
+h3 { margin: 12px 0 5px; font-size: 20px; line-height: 1.5; }
+p { margin: 5px 0 8px; }
+ul, ol { margin: 5px 0 10px; padding-inline-start: 24px; }
+li { padding-inline-start: 4px; margin: 3px 0; }
+strong { font-weight: 700; }
+.eyebrow { color: #4f46e5; font-size: 16px; font-weight: 700; }
+.lead { font-size: 22px; color: #344766; }
+.note, .box { border: 1px solid #dce3ef; border-radius: 9px; padding: 11px 15px; margin: 10px 0; }
+.note { background: #eef0ff; border-color: #cfd5ff; }
+.success { background: #edf9f3; border-color: #c6ead7; }
+.warning { background: #fff7e8; border-color: #ead9b5; }
+.small { font-size: 16px; line-height: 1.65; }
+.tiny { font-size: 14px; line-height: 1.6; }
+.latin, code { font-family: Arial, sans-serif; direction: ltr; unicode-bidi: isolate; }
+.latin { text-align: left; }
+.sample { direction: ltr; unicode-bidi: isolate; text-align: left; background: #f4f6fa; border: 1px solid #dce3ef; padding: 9px 13px; margin: 8px 0; border-radius: 7px; font: 13.5px/1.7 Arial, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tag { display: inline-block; background: #eef0ff; border: 1px solid #d7dcff; border-radius: 5px; padding: 1px 7px; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 15.5px; line-height: 1.55; }
+th { background: #eef0ff; font-weight: 700; color: #26348b; }
+th, td { border: 1px solid #dce3ef; padding: 6px 10px; text-align: right; vertical-align: top; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid .box { margin: 3px 0; }
+a { color: #3444aa; text-decoration: none; }
+.footer { position: absolute; inset-inline: 17mm; bottom: 8mm; border-top: 1px solid #dce3ef; padding-top: 6px; display: flex; justify-content: space-between; font-size: 14px; color: #65728a; }
+.checks { list-style-type: square; }
+@media print { body { background: white; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+
+<section class="page">
+<div class="topline"><span>د روغتون د ډیجیټلي نسخې سیستم</span><span>د عملي ازموینې لارښود</span></div>
+<main class="content">
+<p class="eyebrow">له ننوتلو تر پایلو - ګام په ګام</p>
+<h1>د درملو د تداخل د مرجع<br>د معلوماتو داخلولو بشپړ لارښود</h1>
+<p class="lead">د DDInter نوې برخې لپاره، په روانه پښتو</p>
+<div class="sample">Hospital Digital Prescription Management System
+DDInter Reference Check | Guide version: 2026-12-29</div>
+<div class="note"><strong>د دې لارښود ساحه:</strong> دلته یوازې د DDInter نوې مرجع‌یي برخه تشریح کېږي. د مریض ثبت، ملاقات، نسخه او درملتون د ټول سیستم جلا برخې دي.</div>
+<p>په دې پاڼه کې «ډیټا انټري» د دوا لټون او ټاکلو ته ویل کېږي. نوې دوا یا د مریض ریکارډ نه ثبتوې. سیستم د خپلو ساتل شوو معلوماتو له مخې د ټاکل شوو دواوو جوړې ګوري.</p>
+<table>
+<thead><tr><th>څوک یې کارولای شي؟</th><th>اجازه</th></tr></thead>
+<tbody>
+<tr><td>د روغتون اډمین</td><td>مرجع لوستل، لټون او کتنه</td></tr>
+<tr><td>ډاکټر</td><td>مرجع لوستل، لټون او کتنه</td></tr>
+<tr><td>د روغتون فارمسست</td><td>مرجع لوستل، لټون او کتنه</td></tr>
+<tr><td>ریسپشن، مریض او بهرنی فارمسست</td><td>دې پاڼې ته لاسرسی نه لري</td></tr>
+</tbody></table>
+<h3>د لوستلو ترتیب</h3>
+<p class="small">ننوتل او د پاڼې پېژندنه؛ د دواوو لټون او ټاکنه؛ پنځه تمرینونه؛ د پایلو او سرچینې لوستل؛ تېروتنې او وروستی چک.</p>
+<div class="note warning small"><strong>مهم:</strong> دا غیرتجارتي تعلیمي مرجع ده. د حساسیت، دوز، د استعمال لارې او د مریض د تاریخچې بشپړه کتنه نه کوي. بې‌اخطاره یا نامعلومه پایله د خوندي‌والي تصدیق نه دی.</div>
+</main>
+<div class="footer"><span>نسخه: ۲۰۲۶-۱۲-۲۹</span><span>پاڼه ۱ له ۷</span></div>
+</section>
+
+<section class="page">
+<div class="topline"><span>پیل او د پاڼې پېژندنه</span><span>لومړی دا برخه عملي کړه</span></div>
+<main class="content">
+<h2>۱. سیستم ته ننوځه او مرجع خلاصه کړه</h2>
+<ol>
+<li>د سیستم لاندې پته په براوزر کې خلاصه کړه.</li>
+<li>د خپل موجود، فعال او مجاز حساب په ایمیل، پاسورډ او سم رول ننوځه. د بل کس حساب مه کاروه.</li>
+<li>په اړخیزه مېنو کې د تداخل قواعد خلاص کړه؛ بیا د DDInter مرجع‌یي کتنې تڼۍ ووهه.</li>
+</ol>
+<div class="sample">https://bost-lt3e.onrender.com/
+Interaction rules → DDInter reference check</div>
+<p>ډاکټر د خپلې مسودې د خوندي‌والي له برخې هم د مرجع لینک پرانیستلای شي. د مریض معلومات ورسره نه انتقالېږي. د دې جلا کتنې لپاره د مریض یا ملاقات نوی ثبت شرط نه دی.</p>
+<div class="sample">Direct page: https://bost-lt3e.onrender.com/interaction-reference</div>
+<h3>۲. د پاڼې مهمې برخې وپېژنه</h3>
+<table>
+<thead><tr><th>پر پرده نوم</th><th>معنا او کار</th></tr></thead>
+<tbody>
+<tr><td class="latin">Reference drugs</td><td>په ساتل شوې مرجع کې د دواوو شمېر</td></tr>
+<tr><td class="latin">Listed reference pairs</td><td>په مرجع کې د ثبت شوو جوړو شمېر؛ د ټولو ممکنه جوړو پوښښ نه دی</td></tr>
+<tr><td class="latin">Selected drugs</td><td>ستا د ټاکل شوو دواوو شمېر؛ تر پنځو پورې</td></tr>
+<tr><td class="latin">Search DDInter drugs</td><td>د دوا د اصلي نوم یا پېژندشمېرې د لیکلو ځای</td></tr>
+<tr><td class="latin">Review your selection</td><td>ستا ټاکل شوې دواوې؛ نومونه یې بیا وګوره</td></tr>
+<tr><td class="latin">Reference results</td><td>د جوړو د کتنې پایلې</td></tr>
+<tr><td class="latin">Source, date and license</td><td>د سرچینې نوم، نېټې او د استعمال جواز</td></tr>
+</tbody></table>
+<div class="note small">که ژبه پښتو وي، متنونه ژباړل کېږي. د دواوو اصلي نومونه او د سرچینې کچې په خپل اصلي شکل پاتې کېږي. انګلیسي نومونه په دې سند کې په جلا بکسونو کې دي، څو له پښتو سره ګډوډ نه شي.</div>
+<p class="small">که آنلاین نوې برخه نه ښکاري، براوزر په لاندې ډول تازه کړه. که ستونزه پاتې وي، اډمین دې په Render کې د نوې نسخې خپرېدل وګوري.</p>
+<div class="sample">Hard refresh: Ctrl + Shift + R</div>
+</main>
+<div class="footer"><span>ننوتل او د پاڼې پېژندنه</span><span>پاڼه ۲ له ۷</span></div>
+</section>
+
+<section class="page">
+<div class="topline"><span>د معلوماتو داخلولو اصلي بهیر</span><span>هره ټاکنه په دقت وګوره</span></div>
+<main class="content">
+<h2>۳. دوا ولټوه، وټاکه او کتنه وکړه</h2>
+<h3>لومړی ګام: د لټون متن ولیکه</h3>
+<p>د دوا اصلي انګلیسي نوم یا د DDInter پېژندشمېره ولیکه. لږ تر لږه دوه او تر سلو تورو پورې منل کېږي. بیا د لټون تڼۍ ووهه؛ د داخلولو تڼۍ هم لټون پیلوي.</p>
+<div class="sample">DDInter1 → Search / Enter</div>
+<h3>دوهم ګام: دقیقه پایله ورزیاته کړه</h3>
+<p>د پایلې نوم او پېژندشمېره دواړه وګوره. د هماغې دوا د زیاتولو تڼۍ ووهه. دوا د ټاکنې په برخه کې راځي او په لټون کې یې تڼۍ د ټاکل شوې دوا حالت ښيي.</p>
+<div class="sample">Add → Selected</div>
+<p>د بلې دوا لپاره نوی لټون وکړه. پخوانۍ ټاکنه ساتل کېږي. یوه دوا دوه ځله نه زیاتېږي. پنځه دواوې چې پوره شي، د نورو دواوو د زیاتولو تڼۍ بندېږي.</p>
+<h3>درېیم ګام: ټاکل شوې دواوې بیا وګوره</h3>
+<p>د دوا نوم یوازې په ورته والي مه ټاکه. د روغتون د دواوو خیالي نوملړ له دې مرجع سره اتومات نه نښلول کېږي. د DDInter پېژندشمېره د مریض، حساب یا MongoDB پېژندشمېره نه ده.</p>
+<h3>څلورم ګام: د جوړو کتنه پیل کړه</h3>
+<p>له دوو تر پنځو بېلابېلې دواوې وټاکه، بیا لاندې تڼۍ ووهه. له دوو کمو دواوو سره د کتنې تڼۍ فعاله نه وي.</p>
+<div class="sample">Check reference pairs</div>
+<table><thead><tr><th>ټاکل شوې دواوې</th><th>کتل کېدونکې جوړې</th></tr></thead><tbody>
+<tr><td>۲ دواوې</td><td>۱ جوړه</td></tr><tr><td>۳ دواوې</td><td>۳ جوړې</td></tr><tr><td>۴ دواوې</td><td>۶ جوړې</td></tr><tr><td>۵ دواوې</td><td>۱۰ جوړې</td></tr>
+</tbody></table>
+<div class="note success small"><strong>چک:</strong> هره دوا د نورو ټولو ټاکل شوو دواوو سره یو ځل پرتله کېږي. په مرجع کې د دوا موجودیت د هغې د ټولو جوړو د معلوماتو موجودیت نه ثابتوي.</div>
+</main>
+<div class="footer"><span>لټون، ټاکنه او کتنه</span><span>پاڼه ۳ له ۷</span></div>
+</section>
+
+<section class="page">
+<div class="topline"><span>عملي تمرینونه ۱ او ۲</span><span>له تمه شوو پایلو سره</span></div>
+<main class="content">
+<h2>۴. لومړۍ دوه بشپړې ازموینې</h2>
+<div class="note warning small">لاندې دواوې یوازې د سافټویر د ازموینې لپاره د مرجع بېلګې دي. د یوځای استعمال، نسخې جوړولو یا د چا د درملنې سپارښتنه نه دي. تمه شوې پایلې د ۲۰۲۶-۱۲-۲۹ د ساتل شوې کاپۍ مطابق دي.</div>
+<h3>تمرین ۱: د ثبت شوې جوړې موندل</h3>
+<ol>
+<li>پخوانۍ ټاکنه پاکه کړه؛ لومړۍ لاندې پېژندشمېره ولټوه، نوم یې وګوره او ورزیاته یې کړه.</li>
+<li>دوهمه پېژندشمېره ولټوه، نوم یې وګوره او ورزیاته یې کړه.</li>
+<li>د جوړو د کتنې تڼۍ ووهه او پایله ولوله.</li>
+</ol>
+<div class="sample">Clear selection
+DDInter1     | Abacavir
+DDInter1263  | Naltrexone
+Check reference pairs</div>
+<div class="box success"><strong>تمه شوې پایله:</strong> یوه جوړه کتل کېږي او هماغه یوه جوړه په موجوده مرجع کې ثبت شوې ده. د سرچینې ثبت شوې کچه لاندې ده.</div>
+<div class="sample">Listed interaction
+Source level: Moderate
+1 of 1 pairs listed.</div>
+<h3>تمرین ۲: د نه ثبت شوې جوړې حالت</h3>
+<p>ټاکنه پاکه کړه. لاندې دوه پېژندشمېرې یو په بل پسې ولټوه، ورزیاتې یې کړه او بیا کتنه وکړه.</p>
+<div class="sample">DDInter1  | Abacavir
+DDInter2  | Abaloparatide</div>
+<div class="box"><strong>تمه شوې پایله:</strong> یوه جوړه کتل کېږي، خو په دې کاپي کې ثبت شوې نه ده. د نه ثبت شوې جوړې لپاره د تداخل کچه نه جوړېږي.</div>
+<div class="sample">Unknown: pair not in this download
+0 of 1 pairs listed.</div>
+<p class="small"><strong>مهمه معنا:</strong> دا نامعلوم حالت دی. له دې پایلې څخه د دواوو د خوندي ګډ استعمال نتیجه مه اخله.</p>
+</main>
+<div class="footer"><span>ثبت شوې او نامعلومه جوړه</span><span>پاڼه ۴ له ۷</span></div>
+</section>
+
+<section class="page">
+<div class="topline"><span>عملي تمرینونه ۳، ۴ او ۵</span><span>ټاکنه او بیا کتنه</span></div>
+<main class="content">
+<h2>۵. څو دواوې او د ټاکنې بدلون</h2>
+<h3>تمرین ۳: درې دواوې</h3>
+<p>ټاکنه پاکه کړه. لاندې درې پېژندشمېرې جلا جلا ولټوه او ورزیاتې یې کړه؛ بیا د جوړو کتنه وکړه.</p>
+<div class="sample">DDInter1, DDInter1263, DDInter2</div>
+<p><strong>تمه شوې پایله:</strong> درې جوړې ښکاري. یوه جوړه ثبت شوې ده او دوه جوړې نامعلومې دي. د دواوو د ټاکلو ترتیب د جوړو د شمېر معنا نه بدلوي.</p>
+<h3>تمرین ۴: پنځه دواوې او د ټاکنې حد</h3>
+<p>ټاکنه بیا پاکه کړه. لاندې پنځه دواوې د پېژندشمېرو په لټون سره ورزیاتې کړه؛ بیا کتنه وکړه.</p>
+<table>
+<thead><tr><th>د لټون پېژندشمېره</th><th>په پایله کې نوم</th></tr></thead>
+<tbody>
+<tr><td class="latin">DDInter1</td><td class="latin">Abacavir</td></tr>
+<tr><td class="latin">DDInter1263</td><td class="latin">Naltrexone</td></tr>
+<tr><td class="latin">DDInter2</td><td class="latin">Abaloparatide</td></tr>
+<tr><td class="latin">DDInter3</td><td class="latin">Abametapir (topical)</td></tr>
+<tr><td class="latin">DDInter4</td><td class="latin">Abarelix</td></tr>
+</tbody></table>
+<p><strong>تمه شوې پایله:</strong> لس جوړې کتل کېږي. په اوسني فایل کې یوه ثبت شوې او نهه نامعلومې دي. د شپږمې دوا د زیاتولو تڼۍ باید بنده وي.</p>
+<h3>تمرین ۵: یوه دوا لرې کړه او بیا کتنه وکړه</h3>
+<ol>
+<li>له پورته پنځو دواوو څخه یوه د نوم ترڅنګ د لرې کولو په تڼۍ پاکه کړه.</li>
+<li>پخوانۍ پایله باید سمدستي ورکه شي؛ اوس څلور دواوې پاتې دي.</li>
+<li>بیا کتنه وکړه؛ شپږ جوړې باید ښکاره شي. پایله د نوې ټاکنې مطابق ولوله.</li>
+<li>ټوله ټاکنه پاکه کړه؛ نوملړ او پایلې پاکېږي او د کتنې تڼۍ بندېږي.</li>
+</ol>
+<div class="sample">Remove (×) → Check reference pairs → Clear selection</div>
+<div class="note small">په دې تمرین کې هم د مریض په ریکارډ، نسخه او درملتون کې هېڅ بدلون نه کېږي. د دوا زیاتول یا لرې کول یوازې د دې پاڼې ټاکنه بدلوي.</div>
+</main>
+<div class="footer"><span>درې دواوې، پنځه دواوې او بیا کتنه</span><span>پاڼه ۵ له ۷</span></div>
+</section>
+
+<section class="page">
+<div class="topline"><span>د پایلې سمه معنا او سرچینه</span><span>دا برخه حتماً ولوله</span></div>
+<main class="content">
+<h2>۶. پایلې او د سرچینې نېټه څنګه ولولو؟</h2>
+<table><thead><tr><th>پر پرده متن</th><th>سمه معنا</th></tr></thead><tbody>
+<tr><td class="latin">Listed interaction</td><td>په ساتل شوې کاپي کې د دواوو دا جوړه ثبت شوې ده؛ اصلي سرچینه او مسلکي ارزونه وګوره.</td></tr>
+<tr><td class="latin">Source level</td><td>د سرچینې ثبت شوې کچه ده. سیستم نوې طبي کچه نه اټکلوي.</td></tr>
+<tr><td class="latin">Major / Moderate / Minor</td><td>د سرچینې د شدت نومونه دي او په اصلي شکل ښودل کېږي. یوازې له رنګ یا نوم څخه د درملنې پرېکړه مه کوه.</td></tr>
+<tr><td class="latin">Unknown</td><td>که د سرچینې د کچې په ځای وي، ثبت شوې اړیکه نامعلومه کچه لري. که جوړه نه وي ثبت، د هغې په اړه په دې کاپي کې معلومات نشته.</td></tr>
+<tr><td class="latin">Checked at</td><td>هغه وخت چې ستا اوسنی انتخاب وکتل شو؛ د طبي معلوماتو د تازه کېدو وخت نه دی.</td></tr>
+</tbody></table>
+<h3>د سرچینې معلومات پرانیزه</h3>
+<div class="sample">Source, date and license</div>
+<ul>
+<li><strong>سرچینه:</strong> د DDInter 2.0 نوم او د معلوماتو د چمتو کوونکي یادونه.</li>
+<li><strong>د تازه کېدو ښودل شوې نېټه:</strong> د سرچینې پر کورپاڼه ښودل شوې نېټه؛ په دې کاپي کې د ۲۰۲۴ کال د مې ۱۴ ده.</li>
+<li><strong>د ډاونلوډ وخت:</strong> هغه وخت چې فایلونه د دې پروژې لپاره اخیستل شوي؛ د طبي محتوا د تازه کېدو تضمین نه دی.</li>
+<li><strong>جواز:</strong> غیرتجارتي استعمال، د سرچینې یادونه او د جواز نور شرایط. تجارتي استعمال جلا اجازه غواړي.</li>
+</ul>
+<h3>اصلي مرجع ته تلل</h3>
+<p>لاندې تڼۍ د DDInter خپله وېب پاڼه په نوي ټب کې پرانیزي. هلته دواوې بیا ټاکه؛ د دې سیستم انتخابونه ورسره اتومات نه لېږل کېږي. اصلي پاڼه انټرنېټ غواړي.</p>
+<div class="sample">Open original checker
+https://ddinter2.scbdd.com/inter-checker/</div>
+<div class="note warning small"><strong>حدود:</strong> دا پایله د حساسیت تایید، دوز ټاکلو، د مریض د تاریخچې ارزونې، د نسخې لاسلیک یا د دوا سپارلو اجازه نه ده. په ټاکنه کې د یوې دوا د استعمال د لارې لیکل هم د مریض د لارې یا دوز د ارزولو معنا نه لري.</div>
+</main>
+<div class="footer"><span>د پایلو معنا، نېټې او محدودیتونه</span><span>پاڼه ۶ له ۷</span></div>
+</section>
+
+<section class="page">
+<div class="topline"><span>تېروتنې، ساتنه او وروستی چک</span><span>د تمرین بشپړول</span></div>
+<main class="content">
+<h2>۷. عامې ستونزې او د ازموینې وروستۍ کتنه</h2>
+<table class="small"><thead><tr><th>ستونزه</th><th>څه وکړم؟</th></tr></thead><tbody>
+<tr><td>پایله نه موندل کېږي</td><td>دوا په اصلي انګلیسي نوم یا DDInter ID ولټوه. ښايي په دې محدوده کاپي کې نه وي؛ جعلي نوم یا خپله طبي قاعده مه جوړوه.</td></tr>
+<tr><td>ډېرې پایلې راځي</td><td>لټون مشخص کړه؛ یوازې لومړۍ شل پایلې ښودل کېږي.</td></tr>
+<tr><td>د کتنې تڼۍ بنده ده</td><td>لږ تر لږه دوه بېلابېلې دواوې وټاکه. د روانې کتنې بشپړېدو ته انتظار وکړه.</td></tr>
+<tr><td>د زیاتولو تڼۍ بنده ده</td><td>هماغه دوا مخکې ټاکل شوې یا پنځه ټاکنې پوره دي.</td></tr>
+<tr><td>مرجع نه لوستل کېږي یا کتنه ناکامه شي</td><td>شبکه وګوره او بیا هڅه وکړه. که دوام وکړي، اډمین ته یې ووایه؛ د ناکامۍ پایله «خوندي» مه ګڼئ.</td></tr>
+<tr><td>د لاسرسي اجازه نشته</td><td>د خپل حساب رول وګوره. د اډمین، ډاکټر او د روغتون فارمسست رولونه اجازه لري.</td></tr>
+<tr><td>له تازه کولو وروسته ټاکنه ورکه شوه</td><td>دا عادي ده؛ ټاکنه او پایله په همدې پاڼه کې موقتي دي. دواوې بیا وټاکه.</td></tr>
+</tbody></table>
+<h3>څه ساتل کېږي او څه نه ساتل کېږي؟</h3>
+<p class="small">د مرجع اصلي کاپي له پروژې سره ساتل شوې ده. د دې کتنې انتخابونه او پایلې د مریض په ډیټابیس یا تاریخچه کې نه ثبتېږي؛ د خوندي کولو جلا تڼۍ نه لري. د روغتون د نسخې پخوانۍ ازمایښتي کتنه جلا بهیر دی.</p>
+<h3>د بشپړې ازموینې نښې</h3>
+<ul class="checks small">
+<li>په مجاز حساب ننوتل او د پاڼې سم پرانیستل.</li>
+<li>په نوم او پېژندشمېره لټون، د سمې دوا ټاکنه او د تکرار مخنیوی.</li>
+<li>د پنځو تمرینونو پایلې د لارښود مطابق، د نامعلوم حالت له څرګندولو سره.</li>
+<li>د ټاکنې له بدلولو وروسته د زړې پایلې پاکېدل؛ د پنځو دواوو حد.</li>
+<li>د سرچینې نېټې، جواز او محدودیتونو لوستل؛ د طبي تایید ادعا نه کول.</li>
+</ul>
+<p class="small">د تمرین نېټه، خپل رول، د تمرین شمېره او بریا/ستونزه په جلا یادښت کې ولیکه. پاسورډ، token او د مریض شخصي معلومات په یادښت یا سکرین‌شاټ کې مه اچوه.</p>
+<p class="tiny">سرچینې: د پروژې د DDInter اوسنی مرجع‌یي فایل او د پاڼې چلند. د سرچینې جواز:</p>
+<div class="latin tiny"><a href="https://ddinter2.scbdd.com/terms/">https://ddinter2.scbdd.com/terms/</a></div>
+</main>
+<div class="footer"><span>تمرین بشپړ شو - پایلې له مسؤول کس سره وارزوئ</span><span>پاڼه ۷ له ۷</span></div>
+</section>
+</body>
+</html>

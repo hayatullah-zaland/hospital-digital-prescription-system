@@ -2,6 +2,14 @@
 
 نېټه: ۲۰۲۶-۱۲-۲۹
 
+د کاروونکي لپاره [بشپړ اووه مخیز پښتو PDF لارښود](DDINTER_DATA_ENTRY_GUIDE_PS.pdf)
+او [د چاپ وړ اصلي بڼه](DDINTER_DATA_ENTRY_GUIDE_PS.html) هم شته. پنځه مسلسل
+تمرینونه، تمه شوې پایلې، د تڼیو معنا او د ستونزو حل پکې شامل دي.
+
+د لارښود د بیا جوړولو لپاره د frontend د development dependencies او Edge
+په موجودیت کې، د backend له فولډر څخه `node scripts/buildDDInterGuide.mjs`
+وچلوئ. سکرېپټ تر PDF جوړولو مخکې د پاڼو د محتوا حدود ګوري.
+
 ## څه جوړ شول؟
 
 اوس د سیستم دننه له رسمي DDInter عامو CSV معلوماتو څخه د دواوو لټون او

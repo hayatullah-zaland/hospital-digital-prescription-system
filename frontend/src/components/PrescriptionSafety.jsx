@@ -3,6 +3,7 @@ import { usePreferences } from '../contexts/PreferencesContext.jsx';
 import { appointmentTime } from '../utils/appointments.js';
 import api from '../api/http.js';
 import PrescriptionSigning from './PrescriptionSigning.jsx';
+import { Link } from 'react-router';
 
 const statuses = { warning: 'Simulated warning', unknown: 'Insufficient simulated data', clear: 'No warning in covered simulated data' };
 const freshnessLabels = { current: 'Current at last read', stale: 'Outdated evidence', incomplete: 'Incomplete coverage' };
@@ -113,6 +114,7 @@ export default function PrescriptionSafety({ record, onSigned, onBusyChange }) {
     <p className="mt-4 rounded-xl border border-line bg-canvas p-4 text-sm leading-7 text-soft">{t('Simulated results are unsuitable for actual patient care. Clear does not establish clinical safety or authorize signing or dispensing.')}</p>
     <div className="mt-5 flex flex-wrap gap-3"><button type="button" disabled={busy || signing} className="button-primary" onClick={createCheck}>{t('Run new simulated check')}</button><button type="button" disabled={busy || signing} className="button-secondary" onClick={() => setRequest({ id: 'latest', attempt: request.attempt + 1 })}>{t('Read latest check')}</button></div>
     <form onSubmit={readCheck} className="mt-5 flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><label htmlFor="safety-check-id" className="text-sm font-semibold">{t('Saved safety check ID')}</label><input id="safety-check-id" value={checkId} onChange={event => setCheckId(event.target.value)} disabled={busy || signing} maxLength={24} className="form-input mt-2 w-full" dir="ltr" /></div><button type="submit" disabled={busy || signing} className="button-secondary">{t('Read saved check')}</button></form>
+    <Link to="/interaction-reference" className="mt-4 inline-block text-sm font-semibold text-accent underline">{t('DDInter reference check')}</Link>
     {busy && <p role="status" className="mt-5 text-sm text-soft">{t('Loading safety result…')}</p>}
     {error && <p role="alert" className="mt-5 rounded-xl bg-danger-soft p-4 text-sm leading-7 text-danger">{t(error)}</p>}
     {empty && <p role="status" className="mt-5 rounded-xl bg-canvas p-4 text-sm text-soft">{t('No saved safety check yet. Run a new simulated check for this draft.')}</p>}

@@ -6,6 +6,9 @@
 شرطونه، د mappings طرحه او د ډاکټر/فارمسست د منلو ازموینې په
 [د طبي سرچینې د نښلولو تګلاره](CLINICAL_SAFETY_INTEGRATION_PS.md) کې دي.
 
+اوس [د DDInter جلا تعلیمي مرجع](DDINTER_REFERENCE_PS.md) هم شته؛ د دې
+API د simulated پایلو ځای نه نیسي او د لاسلیک شواهد نه جوړوي.
+
 دا برخه د catalog Draft د یوه مشخص revision لپاره د حساسیت او تعامل ګډه
 پایله په `SafetyCheck` collection کې ساتي. معلومات **simulated** دي او د
 واقعي ناروغ د درملنې لپاره مناسب نه دي. حتی `clear` د واقعي خوندي والي

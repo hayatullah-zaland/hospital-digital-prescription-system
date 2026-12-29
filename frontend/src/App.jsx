@@ -29,6 +29,7 @@ const PrescriptionsPage = lazy(() => import('./pages/PrescriptionsPage.jsx'));
 const PrescriptionDetailsPage = lazy(() => import('./pages/PrescriptionDetailsPage.jsx'));
 const PrescriptionFormPage = lazy(() => import('./pages/PrescriptionFormPage.jsx'));
 const InteractionRulesPage = lazy(() => import('./pages/InteractionRulesPage.jsx'));
+const DDInterReferencePage = lazy(() => import('./pages/DDInterReferencePage.jsx'));
 const InteractionRuleDetailsPage = lazy(() => import('./pages/InteractionRuleDetailsPage.jsx'));
 const PharmaciesPage = lazy(() => import('./pages/PharmaciesPage.jsx'));
 const PharmacyDetailsPage = lazy(() => import('./pages/PharmacyDetailsPage.jsx'));
@@ -93,6 +94,7 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute allowedRoles={['hospital_admin', 'hospital_pharmacist', 'doctor']} />}>
             <Route path="/interaction-rules" element={<InteractionRulesPage />} />
+            <Route path="/interaction-reference" element={<DDInterReferencePage />} />
             <Route path="/interaction-rules/:id" element={<InteractionRuleDetailsPage />} />
             <Route path="/medicines" element={<CatalogPage key="medicines" isMedicine />} />
             <Route path="/medicines/:id" element={<CatalogDetailsPage key="medicine" isMedicine />} />

@@ -61,6 +61,7 @@ export default function InteractionRulesPage() {
   }
   return <section>
     <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-accent"><ShieldAlert size={18} aria-hidden="true" />{t('Academic demonstration')}</p><h1 className="mt-3 text-3xl font-bold">{t('Interaction rules')}</h1><p className="mt-3 text-sm leading-7 text-soft">{t('Browse fixed simulated ingredient-pair rules. Missing rules remain unknown in safety checks; never invent clinical interaction evidence.')}</p></div><button type="button" disabled={busy} className="button-secondary" onClick={() => { if (!creating || window.confirm(t('Discard your unsaved changes and reload this record?'))) setAttempt(attempt + 1); }}><RefreshCw size={16} aria-hidden="true" />{t('Refresh rules')}</button></div>
+    <Link to="/interaction-reference" className="button-primary mt-5">{t('DDInter reference check')}</Link>
     <RegistrationNotice record={savedRecord} />
     {data && <SectionSummary total={data.pagination.total} records={data.rules} metrics={[{ label: 'Simulated warnings', value: data.rules.filter(item => item.outcome === 'warning').length }, { label: 'Fictional no-interaction rules', value: data.rules.filter(item => item.outcome === 'no_demo_interaction').length }]} />}
     <CatalogNotice />

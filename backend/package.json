@@ -5,6 +5,7 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
+    "reference:import": "node scripts/importDDInter.js",
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",

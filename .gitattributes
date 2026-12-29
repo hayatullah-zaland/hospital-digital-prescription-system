@@ -1,2 +1,3 @@
 # Preserve PDF bytes across Windows and other operating systems.
 *.pdf binary
+backend/config/ddinter-reference.json.gz binary

@@ -36,11 +36,11 @@
 
 | شمېره | مریض | نسخه | درملتون | وروستی حالت |
 | --- | --- | --- | --- | --- |
-| 1 | [D29A Demo Patient Ahmad](https://bost-lt3e.onrender.com/patients/6b335973a4377da80c138dc3) | [نسخه 1](https://bost-lt3e.onrender.com/prescriptions/6b335a79a4377da80c1390e1) | [درملتون 1](https://bost-lt3e.onrender.com/pharmacies/6b3359b6a4377da80c138e96) | completed / dispensed |
-| 2 | [D29A Demo Patient Laila](https://bost-lt3e.onrender.com/patients/6b335976a4377da80c138de0) | [نسخه 2](https://bost-lt3e.onrender.com/prescriptions/6b335a7ea4377da80c139154) | [درملتون 2](https://bost-lt3e.onrender.com/pharmacies/6b3359b9a4377da80c138ed7) | completed / dispensed |
-| 3 | [D29A Demo Patient Bilal](https://bost-lt3e.onrender.com/patients/6b335979a4377da80c138dfd) | [نسخه 3](https://bost-lt3e.onrender.com/prescriptions/6b335a82a4377da80c1391c7) | [درملتون 3](https://bost-lt3e.onrender.com/pharmacies/6b3359bda4377da80c138f18) | completed / dispensed |
-| 4 | [D29A Demo Patient Maryam](https://bost-lt3e.onrender.com/patients/6b33597ba4377da80c138e1a) | [نسخه 4](https://bost-lt3e.onrender.com/prescriptions/6b335a87a4377da80c13923a) | [درملتون 4](https://bost-lt3e.onrender.com/pharmacies/6b3359c1a4377da80c138f59) | completed / dispensed |
-| 5 | [D29A Demo Patient Omar](https://bost-lt3e.onrender.com/patients/6b33597ea4377da80c138e37) | [نسخه 5](https://bost-lt3e.onrender.com/prescriptions/6b335a8ca4377da80c1392ad) | [درملتون 5](https://bost-lt3e.onrender.com/pharmacies/6b3359c5a4377da80c138f9a) | completed / dispensed |
+| 1 | [Ahmed Khan](https://bost-lt3e.onrender.com/patients/6b335973a4377da80c138dc3) | [نسخه 1](https://bost-lt3e.onrender.com/prescriptions/6b335a79a4377da80c1390e1) | [درملتون 1](https://bost-lt3e.onrender.com/pharmacies/6b3359b6a4377da80c138e96) | completed / dispensed |
+| 2 | [Laila Ahmadzai](https://bost-lt3e.onrender.com/patients/6b335976a4377da80c138de0) | [نسخه 2](https://bost-lt3e.onrender.com/prescriptions/6b335a7ea4377da80c139154) | [درملتون 2](https://bost-lt3e.onrender.com/pharmacies/6b3359b9a4377da80c138ed7) | completed / dispensed |
+| 3 | [Mahmood Rahmani](https://bost-lt3e.onrender.com/patients/6b335979a4377da80c138dfd) | [نسخه 3](https://bost-lt3e.onrender.com/prescriptions/6b335a82a4377da80c1391c7) | [درملتون 3](https://bost-lt3e.onrender.com/pharmacies/6b3359bda4377da80c138f18) | completed / dispensed |
+| 4 | [Maryam Noori](https://bost-lt3e.onrender.com/patients/6b33597ba4377da80c138e1a) | [نسخه 4](https://bost-lt3e.onrender.com/prescriptions/6b335a87a4377da80c13923a) | [درملتون 4](https://bost-lt3e.onrender.com/pharmacies/6b3359c1a4377da80c138f59) | completed / dispensed |
+| 5 | [Omar Farooqi](https://bost-lt3e.onrender.com/patients/6b33597ea4377da80c138e37) | [نسخه 5](https://bost-lt3e.onrender.com/prescriptions/6b335a8ca4377da80c1392ad) | [درملتون 5](https://bost-lt3e.onrender.com/pharmacies/6b3359c5a4377da80c138f9a) | completed / dispensed |
 
 ## د ذخیرې حساب
 
@@ -56,11 +56,11 @@
 
 ## څنګه یې په سیستم کې وګورې؟
 
-۱. په خپل موجود اډمین حساب ننوځه. Patients، Doctors، Medicines، Pharmacies او Users کې D29A ولټوه.
+۱. په خپل موجود اډمین حساب ننوځه. Patients او Users کې Ahmed، Mahmood یا نور لاندې نومونه ولټوه؛ Doctors کې Abdullah او د نورو ډاکټرانو نومونه ښکاري. Medicines او Pharmacies کې لا D29A نښه د خیالي کټلاګ د پېژندنې لپاره شته.
 
 ۲. Prescriptions او Transmissions کې د همدې نویو مریضانو نومونه او وروستي حالتونه وګوره. د پورته جدول لینکونه هم د مجاز Login وروسته پرانیستل کېږي.
 
-۳. Messages کې پنځه D29A ډاکټران او له هر یوه سره یوه جلا خبره ښکاري. خبرتیاوې د خپل ترلاسه کوونکي حساب په Inbox کې وي.
+۳. Messages کې د پنځو نویو ډاکټرانو اوسني نومونه او له هر یوه سره یوه جلا خبره ښکاري. خبرتیاوې د خپل ترلاسه کوونکي حساب په Inbox کې وي.
 
 ۴. د طبي یادښتونو لپاره له اړوند doctorN او د شخصي تاریخچې لپاره له patientN حسابه ننوځه. ټول نوي ازمایښتي ایمیلونه d29a. پیل لري او example.test پای لري؛ په دې تمرین کې حقیقي ایمیل نه دی لېږل شوی.
 
@@ -75,3 +75,25 @@ Dashboard، charts او audit له پورته عملیاتو معلومات اخ
 د عملیاتو پیل: 2026-12-29T06:55:38.836Z؛ وروستۍ کتنه: 2026-12-29T07:03:14.733Z (UTC).
 
 د دې کار لپاره پرانیستل شوې ۱۴ ناستې د Logout له لارې بندې شوې؛ د کاروونکي پخوانۍ براوزري ناستې نه دي لغوه شوې. نوي ازمایښتي حسابونه د بیا Login لپاره فعال دي.
+
+## د نومونو اوسنی سمون — ۲۰۲۶-۱۲-۲۹
+
+د پروژې د خاوند په غوښتنه د همدې خیالي بېلګو د خلکو نومونه په عادي اسلامي نومونو بدل شول. دا د حقیقي کسانو د طبي معلوماتو د ثبت معنا نه لري؛ ازمایښتي یادښتونه او simulated سرچینې پر خپل ځای دي.
+
+| شمېره | مریض او د هغه حساب | ډاکټر | د مریض خپلوان |
+| --- | --- | --- | --- |
+| 1 | Ahmed Khan | Abdullah Rahmani | Abdul Rahman Khan |
+| 2 | Laila Ahmadzai | Muhammad Haroon | Safiya Ahmadzai |
+| 3 | Mahmood Rahmani | Yusuf Noori | Abdullah Rahmani |
+| 4 | Maryam Noori | Aisha Siddiqi | Zainab Noori |
+| 5 | Omar Farooqi | Ibrahim Farooqi | Ali Farooqi |
+
+د ریسپشن نوم Bilal Ahmadi، د داخلي فارمسست نوم Hamza Usmani او د بهرني فارمسست نوم Mustafa Hakimi شو.
+
+۱۳ حسابونه، د پنځو مریضانو نومونه او د هغوی د پنځو خپلوانو نومونه د موجودو مجازو PATCH لارو بدل شول. د نسخه‌لرونکو profile فیلډونو لپاره اوسنی version او د اډمین پاسورډ تایید وکارول شو. د آنلاین لوستلو ۲۸ هدفمندې کتنې بریالۍ شوې؛ دا د پورته لومړنۍ انټري له ۱۲۳ کتنو جلا دي.
+
+د ننوتلو ایمیلونه، پاسورډونه، رولونه، تلیفونونه، پتې او د ریکارډونو ID ګانې هماغه پاتې دي. د شخصي حسابونو په فایل کې اوسني نومونه تازه شول.
+
+د پنځو پخوانیو لاسلیک شوو نسخو د لاسلیک پر وخت خوندي شوي نومونه تاریخي ثابت snapshots دي؛ هلته پخواني نومونه پاتې دي. د هغو لاسلیکونه په بېرته لوستلو لا valid وو او د بشپړ signature hash پرتله یو شان وه. د نوم سمون د پخوانیو لاسلیک شوو نسخو محتوا، درملو یا سپارلو تاریخچه نه بدلوي.
+
+د نومونو وروستۍ کتنه: 2026-12-29T07:19:30.013Z (UTC).
